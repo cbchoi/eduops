@@ -68,7 +68,8 @@ quality_context: ISO 9001 draft documented information
 | Implementation | [Implementation milestones](06-implementation/implementation-milestones.md) | Claude/Codex-reviewed M0..M8 implementation milestone structure with M1A UI shell demonstration gate |
 | Implementation | [M0 source scaffold evidence](06-implementation/m0-source-scaffold-evidence.md) | TDD evidence and validation commands for the initial Rust/npm/fixture source scaffold |
 | Implementation | [M1 SLICE-A local skeleton evidence](06-implementation/m1-slice-a-local-skeleton-evidence.md) | Gate result and controlled evidence summary for `GATE-SLICE-A-LOCAL-SKELETON` |
-| Implementation | [M1A local UI shell prerequisite evidence](06-implementation/m1a-local-ui-shell-prerequisite-evidence.md) | Local UI shell prerequisite evidence and explicit Windows/Linux desktop-capture gate requirement |
+| Implementation | [M1A local UI shell prerequisite evidence](06-implementation/m1a-local-ui-shell-prerequisite-evidence.md) | Local UI shell prerequisite evidence and checkpoint record before full desktop gate closure |
+| Implementation | [M1A desktop gate closure evidence](06-implementation/m1a-desktop-gate-closure-evidence.md) | Accepted Linux desktop evidence and blocker review for `GATE-UI-SHELL-DEMO-SLICE-A` |
 | Implementation | [M1A desktop gate closure runbook](06-implementation/m1a-desktop-gate-closure-runbook.md) | User-executed Windows/Linux desktop evidence capture procedure for closing `GATE-UI-SHELL-DEMO-SLICE-A` |
 | Implementation | [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md) | Ralph-safe task order, stop conditions, and milestone gate alignment for autonomous implementation loops |
 | Implementation | [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md) | Codex/Claude/Hermes synthesis of implementation blockers and HOW-level gaps |

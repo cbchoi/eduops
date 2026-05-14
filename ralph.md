@@ -139,9 +139,8 @@ Current status:
 ```text
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
-M1A-LOCAL-PREREQ accepted; full GATE-UI-SHELL-DEMO-SLICE-A awaiting Windows or Linux desktop capture
-GATE-CLOSURE-RUNBOOK ready at docs/06-implementation/m1a-desktop-gate-closure-runbook.md
-NEXT: STOP before M2 unless Windows/Linux desktop capture evidence is returned or user explicitly authorizes proceeding with M1A full gate open
+M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
+NEXT: M2-PREP configuration and credential-reference services
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -163,6 +162,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | done in current Ralph run |
 | M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no desktop capture claim | done in current Ralph run |
 | M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and desktop-capture requirement | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` awaits Windows or Linux desktop capture | done in current Ralph run |
+| M1A-GATE-CLOSURE | M1A | Record returned Linux desktop capture evidence and close `GATE-UI-SHELL-DEMO-SLICE-A` | docs/evidence validation | M1A full gate accepted; M2 unblocked | done in current Ralph run |
+| M2-PREP | M2 | Re-read configuration and credential-reference anchors; refine first TDD task and blockers | validation-first doc/code inspection | M2 task queue may be refined | next |
 
 ## 9. Milestone Backlog Summary
 
@@ -191,6 +192,30 @@ Stop and report when any condition occurs:
 8. no pending safe task remains.
 
 ## 11. Reflection Log
+
+### 2026-05-15 — Ralph run: M1A desktop gate closure evidence
+
+Prepare result:
+- Selected task: `M1A-GATE-CLOSURE` requested by user after returning `build/evidence/ui-shell-slice-a/evidence.png`.
+- Controlled anchors checked: `ralph.md`, `ui-shell-demo-test-cards.md`, `implementation-milestones.md`, `m1a-local-ui-shell-prerequisite-evidence.md`, `m1a-desktop-gate-closure-runbook.md`, returned `run-summary.json`, and returned screenshot media.
+- Codebase evidence checked: HEAD `e34b517`, clean working tree at start, no remote configured.
+- Consistency verdict: consistent. The returned Linux desktop screenshot visibly shows the required EduOps UI fields and contains no unrelated sensitive content.
+- Missing prerequisite tasks: none for M1A gate closure.
+- User-executed command required: no further M1A closure action; user already supplied the screenshot.
+
+Do result:
+- Evidence package accepted: `build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840`.
+- Screenshot accepted: `build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840/capture/evidence.png`.
+- Screenshot SHA-256: `ce99cd76824ad7c1060539338da195054be89a8d019525c905e4115e37eb1df0`.
+- Runtime evidence: Linux, Ubuntu 24.04.4 LTS, X11 desktop session, `libwebkit2gtk-4.1-0 2.52.3-0ubuntu0.24.04.1`.
+- Run-summary gate fields: `tc_ui_shell_001=true`, `tc_ui_shell_002=true`, `tc_ui_shell_003=true`, `platform_match=true`, `remote_origin_url=<none>`, `required_human_evidence_remaining=[]`.
+- Changed files: `docs/06-implementation/m1a-desktop-gate-closure-evidence.md`, `docs/06-implementation/implementation-milestones.md`, `docs/06-implementation/m1a-local-ui-shell-prerequisite-evidence.md`, `docs/README.md`, `docs/INDEX.md`, `ralph.md`.
+
+Reflection result:
+- Task-specific gate: `GATE-UI-SHELL-DEMO-SLICE-A` accepted by controlled Linux desktop evidence.
+- Blocker review: no M1A blocker remains for M2-PREP. M2 implementation is not yet broadly unblocked until the credential implementation approach is selected or narrowed enough for a local fixture implementation. M2 still has its own risks: credential-reference-only design, secret-leak prevention, deterministic config hashing, offline/no-network assertions, and no remote/live external action.
+- Success likelihood: 83% for `M2-PREP` if the next step is limited to reading configuration/credential anchors and refining the first TDD task.
+- Continue decision: stop after closure evidence commit; next selected task is `M2-PREP`.
 
 ### 2026-05-14 — Baseline alignment
 

@@ -152,7 +152,7 @@ Every Ralph implementation task must preserve:
 
 ### M1A — Desktop shell demonstration slice
 
-**Status.** Local prerequisites accepted; full gate can now be closed by a controlled Windows or Linux desktop capture after the product target change. See [M1A local UI shell prerequisite evidence](m1a-local-ui-shell-prerequisite-evidence.md).
+**Status.** Accepted by `GATE-UI-SHELL-DEMO-SLICE-A` using controlled Linux desktop evidence; see [M1A desktop gate closure evidence](m1a-desktop-gate-closure-evidence.md). The earlier local prerequisite record remains available at [M1A local UI shell prerequisite evidence](m1a-local-ui-shell-prerequisite-evidence.md).
 
 **Objective.** Implement the first demonstrable desktop UI shell over the SLICE-A fake/local backend path, proving that a user-visible Tauri/WebView2 application can invoke controlled backend commands and display evidence without live external action.
 
@@ -204,7 +204,7 @@ Every Ralph implementation task must preserve:
 
 **Entry criteria.**
 
-- M1A local prerequisite evidence accepted; full desktop capture may be completed on Windows or Linux under the updated cross-platform gate.
+- M1A accepted by `GATE-UI-SHELL-DEMO-SLICE-A`; see [M1A desktop gate closure evidence](m1a-desktop-gate-closure-evidence.md).
 - Credential implementation choice is selected or narrowed enough for a local fixture implementation.
 
 **Output artifacts.**
