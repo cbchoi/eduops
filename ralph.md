@@ -141,7 +141,7 @@ M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-PREP complete at 19fb923 working-tree baseline; fixture-local credential-reference implementation selected for first TDD increment
-NEXT: M2-T3 credential-reference lifecycle without raw-secret persistence
+NEXT: M2-T4 invalid-config and offline/no-network fixture behavior
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -167,8 +167,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M2-PREP | M2 | Re-read configuration and credential-reference anchors; refine first TDD task and blockers | validation-first doc/code inspection | M2 task queue may be refined | done in current Ralph run |
 | M2-T1 | M2 | Add RED contract test for deterministic configuration merge and effective hash with sorted canonical JSON | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | fails for missing config record/merge/effective hash behavior | done in current Ralph run |
 | M2-T2 | M2 | Implement minimal configuration record, scope precedence, canonical serialization, merge trace, and effective hash | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | identical inputs produce byte-identical effective config and SHA-256 | done in current Ralph run |
-| M2-T3 | M2 | Add credential-reference RED/GREEN tests for reference lifecycle without raw-secret persistence | `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` | register/status/rotate/revoke evidence contains refs/fingerprints only | next |
-| M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | pending |
+| M2-T3 | M2 | Add credential-reference RED/GREEN tests for reference lifecycle without raw-secret persistence | `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` | register/status/rotate/revoke evidence contains refs/fingerprints only | done in current Ralph run |
+| M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | next |
 | M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | pending |
 
 ## 9. Milestone Backlog Summary
@@ -198,6 +198,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M2-T3 credential-reference lifecycle
+
+Prepare result:
+- Selected task: `M2-T3` credential-reference lifecycle without raw-secret persistence.
+- Controlled anchors checked: `credential-storage-contract.md`, `configuration-fixture-plan.md`, `implementation-milestones.md`, current `ralph.md`, current Git state, and `crates/eduops_credentials`.
+- Codebase evidence checked: clean working tree at HEAD `15fcdda`; `eduops_credentials` previously exposed only `CredentialAdapter` and `NoCredentialLookupAdapter`.
+- Consistency verdict: consistent. The task is fixture-local and reference-only; it does not perform OS credential lookup, GitHub login, network calls, or raw secret persistence.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` failed with unresolved imports for credential provider/store/status/request types.
+- Changed files: `crates/eduops_credentials/src/lib.rs`, `crates/eduops_credentials/tests/m2_credential_reference_contract.rs`, `ralph.md`.
+- Implementation summary: added fixture-local `CredentialReferenceStore`, provider/status enums, register/status/rotate/revoke lifecycle, redacted record rendering, dry-run registration gate, non-secret credential reference IDs, and SHA-256 fingerprints.
+- Focused GREEN: `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` passed.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`.
+
+Reflection result:
+- Task-specific gate: passed for fixture-local credential reference lifecycle.
+- Potential issues: production OS-protected credential backend remains deliberately unselected; current implementation is a local fixture reference store for tests and early gates only. Student default-deny credential access is not yet implemented beyond scope and may need an explicit later access-control task.
+- Success likelihood: 79% for `M2-T4` if scope stays limited to config safety, unknown protected-key rejection, and offline zero-network evidence.
+- Continue decision: continue after local commit.
+- Next selected task: `M2-T4` — invalid-config and offline/no-network fixture behavior.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: current M2-T3 files modified and ready to commit after validation
+- Last completed milestone/task: M2-T3 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved imports in `m2_credential_reference_contract`
+- GREEN observed: focused credential reference lifecycle contract passed
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M2-T1/M2-T2 deterministic configuration merge and effective hash
 
