@@ -139,7 +139,8 @@ Current status:
 ```text
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
-NEXT: M1A-GATE-LOCAL
+M1A-LOCAL-PREREQ accepted; full GATE-UI-SHELL-DEMO-SLICE-A blocked by Windows/WebView2 capture
+NEXT: STOP before M2 unless user explicitly authorizes proceeding with M1A full gate blocked
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -160,7 +161,7 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1A-T1 | M1A | Add RED/GREEN desktop health query contract for `session.getCapabilities` through the controlled envelope | `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` | local backend health boundary proves no-live-action IPC prerequisite | done in current Ralph run |
 | M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | done in current Ralph run |
 | M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | done in current Ralph run |
-| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | next |
+| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | done in current Ralph run |
 
 ## 9. Milestone Backlog Summary
 
@@ -399,6 +400,29 @@ Reflection result:
 - Potential issues: rendered fields are static build evidence tied to the fixture convention; the actual launched Tauri/WebView2 demonstration remains blocked without Windows capture.
 - Success likelihood: 75% for `M1A-GATE-LOCAL`; proceed only as local-prerequisite acceptance, not full M1A gate closure.
 - Continue decision: checkpoint after commit; next selected task is `M1A-GATE-LOCAL`.
+
+### 2026-05-14 — Ralph run: M1A-GATE-LOCAL local prerequisite acceptance
+
+Prepare result:
+- Selected task: `M1A-GATE-LOCAL` local prerequisite evidence and blocker record.
+- Controlled anchors checked: `ui-shell-demo-test-cards.md` Section 6 gate rule, `implementation-milestones.md` M1A acceptance gates, `ralph.md` queue.
+- Codebase evidence checked: M1A commits `e686a11`, `2bf9181`, `b8bff5e`; local tests and static UI build output.
+- Consistency verdict: local prerequisites can be accepted; full `GATE-UI-SHELL-DEMO-SLICE-A` cannot be closed on this host because Windows/WebView2 capture evidence is required.
+- Missing prerequisite tasks: Windows capture environment and reviewer/owner evidence for full gate.
+- User-executed command required: no local command required; full gate requires future user-provided Windows capture workflow.
+- Planned validation: global repo validation plus Markdown/JSON/local link validation.
+- Proceed to Do: yes, as local-prerequisite summary only.
+
+Do result:
+- Changed files: `docs/06-implementation/m1a-local-ui-shell-prerequisite-evidence.md`, `docs/06-implementation/implementation-milestones.md`, `docs/README.md`, `docs/INDEX.md`, `ralph.md`.
+- Implementation summary: recorded accepted local M1A prerequisite evidence and explicit full-gate blocker. No product behavior added in this gate task.
+
+Reflection result:
+- Task-specific gate: local prerequisite accepted; full `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked.
+- Stop reason: controlled milestone rule says Ralph shall not begin M2 until M1A gate passes; current host cannot satisfy Windows/WebView2 evidence capture.
+- Potential issues: proceeding to M2 now would relax the milestone gate. This requires explicit user authorization to proceed with M1A full gate blocked, or a Windows capture result.
+- Success likelihood: 72% for continuing into M2 without user decision because the gate condition is not fully met; below Ralph threshold.
+- Continue decision: stop. Resume with either Windows evidence-capture results for `GATE-UI-SHELL-DEMO-SLICE-A`, or explicit instruction to defer full M1A and proceed to M2.
 
 ## 12. Human Reporting Format
 
