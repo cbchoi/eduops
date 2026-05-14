@@ -141,7 +141,7 @@ M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-PREP complete at 19fb923 working-tree baseline; fixture-local credential-reference implementation selected for first TDD increment
-NEXT: M2-GATE configuration/credential gate evidence summary
+NEXT: STOP — M2 gate accepted; no prepared safe M3 task queue in this ralph.md
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -169,7 +169,7 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M2-T2 | M2 | Implement minimal configuration record, scope precedence, canonical serialization, merge trace, and effective hash | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | identical inputs produce byte-identical effective config and SHA-256 | done in current Ralph run |
 | M2-T3 | M2 | Add credential-reference RED/GREEN tests for reference lifecycle without raw-secret persistence | `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` | register/status/rotate/revoke evidence contains refs/fingerprints only | done in current Ralph run |
 | M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | done in current Ralph run |
-| M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | next |
+| M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | done in current Ralph run |
 
 ## 9. Milestone Backlog Summary
 
@@ -198,6 +198,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M2-GATE configuration and credential-reference closure
+
+Prepare result:
+- Selected task: `M2-GATE` configuration/credential gate evidence summary.
+- Controlled anchors checked: `configuration-contract.md`, `credential-storage-contract.md`, `configuration-fixture-plan.md`, `implementation-milestones.md`, existing M1/M1A evidence summary pattern, current `ralph.md`, current Git state, M2 config tests, and M2 credential tests.
+- Codebase evidence checked: clean working tree at HEAD `f642353`; M2-T1/T2/T3/T4 local commits exist; only the new evidence document and docs index links were pending during this gate task.
+- Consistency verdict: consistent. The gate records local fixture acceptance only and does not claim production OS credential backend, GitHub live authentication, GitHub clone execution, or live external action.
+- User-executed command required: no.
+- Planned validation: focused M2 tests through `cargo test --workspace`, repository-level M0/M2 validation, Markdown link/JSON validation, and `git diff --check`.
+
+Do result:
+- Changed files: `docs/06-implementation/m2-configuration-credential-evidence.md`, `docs/README.md`, `docs/INDEX.md`, `ralph.md`.
+- Evidence summary: recorded `M2-CONFIG-CREDENTIAL-REFERENCE` as accepted for deterministic configuration merge, effective hash, fixture-local credential references, invalid-config fail-safe behavior, and offline zero-call evidence.
+- Explicit non-claims: production OS credential backend, live GitHub authentication, GitHub clone execution, settings UI completeness, broader migration, and production schema-file generation remain deferred.
+- Validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`; docs JSON parse/local Markdown link validation (`required_missing=0`, `markdown_files=98`, `json_files=9`, `bad_local_links=0`).
+
+Reflection result:
+- Task-specific gate: passed. M2 is accepted for the local fixture configuration and credential-reference boundary.
+- Potential issues: M3 has not yet been decomposed into a prepared Ralph task queue in this file. Starting M3 now would require a new Prepare/refinement checkpoint against canonical document/editor/storage anchors.
+- Success likelihood: 82% for the completed M2 gate; below the threshold is not a concern for the completed task.
+- Continue decision: stop at clean milestone boundary because no prepared safe next task remains in the active queue.
+- Next selected task: none. Next safe action is an explicit M3-PREP/Ralph task-queue update if the user wants the loop to continue beyond M2.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: M2 gate docs and ralph update modified and ready to commit after validation
+- Last completed milestone/task: M2-GATE after commit
+- Current in-progress task: none after commit
+- RED observed: M2 RED observations are recorded in the M2 evidence summary and earlier task reflections
+- GREEN observed: focused M2 contracts and repository validation passed
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`; docs JSON/link validation
+- Next command to run: none for the active prepared queue; prepare M3 task queue if authorized
+- Stop condition: no pending safe task remains in current `ralph.md`
 
 ### 2026-05-15 KST — Ralph run: M2-T4 config safety and offline isolation
 

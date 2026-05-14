@@ -82,6 +82,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M1 SLICE-A local skeleton evidence](06-implementation/m1-slice-a-local-skeleton-evidence.md)
 - [M1A local UI shell prerequisite evidence](06-implementation/m1a-local-ui-shell-prerequisite-evidence.md)
 - [M1A desktop gate closure evidence](06-implementation/m1a-desktop-gate-closure-evidence.md)
+- [M2 configuration and credential reference evidence](06-implementation/m2-configuration-credential-evidence.md)
 - [M1A desktop gate closure runbook](06-implementation/m1a-desktop-gate-closure-runbook.md)
 - [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md)
 - [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)
