@@ -138,7 +138,8 @@ Current status:
 
 ```text
 M0-COMPLETE at be8c73c
-NEXT: M1-PREP / M1-T1
+M1-COMPLETE at c2621f6
+NEXT: M1A-T2
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -155,7 +156,11 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | done in current Ralph run |
 | M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | done in current Ralph run |
 | M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | done in current Ralph run |
-| M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | next |
+| M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | done in current Ralph run |
+| M1A-T1 | M1A | Add RED/GREEN desktop health query contract for `session.getCapabilities` through the controlled envelope | `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` | local backend health boundary proves no-live-action IPC prerequisite | done in current Ralph run |
+| M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | next |
+| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | queued |
+| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | queued |
 
 ## 9. Milestone Backlog Summary
 
@@ -319,6 +324,31 @@ Reflection result:
 - Potential issues: generated runtime evidence is intentionally not committed due root `/build/` ignore; controlled summary document preserves the evidence values.
 - Success likelihood: 78% for `M1A-PREP` if limited to planning/test-card alignment and no Windows UI evidence claim on Linux.
 - Continue decision: stop after this committed checkpoint; next selected task is `M1A-PREP`.
+
+### 2026-05-14 — Ralph run: M1A-PREP through M1A-T1
+
+Prepare result:
+- Selected task: `M1A-PREP`, then coherent RED/GREEN unit `M1A-T1`.
+- Controlled anchors checked: `ui-shell-demo-test-cards.md`, `process-topology-and-ipc-contract.md`, `internal-api-contract.md`, `ralph.md`, `AGENTS.md`, current desktop/UI source.
+- Codebase evidence checked: `apps/desktop`, `apps/desktop-ui`, M1 gate commit `c2621f6`, current HEAD `9f796f9`.
+- Consistency verdict: consistent for local backend health boundary only. Real Windows Tauri/WebView2 capture remains a separate gate and cannot be claimed from this Linux-local checkpoint.
+- Missing prerequisite tasks: none for `session.getCapabilities`; UI render model and SLICE-A UI action remain queued.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture`, expected unresolved desktop health query/API dependency.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` failed with unresolved `query_session_capabilities`, `SessionCapabilities`, and missing `eduops_api` dependency.
+- Changed files: `apps/desktop/Cargo.toml`, `apps/desktop/src/lib.rs`, `apps/desktop/tests/ui_shell_launch_health.rs`, `ralph.md`.
+- Implementation summary: added `SessionCapabilities` and `query_session_capabilities` local backend health query preserving `RequestEnvelope`/`ResultEnvelope`, `live_external_action=false`, fake/local adapter mode, and no direct UI filesystem/Git/network flags.
+- Focused validation: `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` passed.
+
+Reflection result:
+- Task-specific gate: passed for Linux-local M1A health-query prerequisite only.
+- Remaining M1A scope: TypeScript UI visible shell state, UI-local SLICE-A action model, local evidence summary, and Windows/WebView2 capture blocker record.
+- Potential issues: `GATE-UI-SHELL-DEMO-SLICE-A` cannot pass on this host because the controlled test cards require a named Windows evidence-capture environment and reviewer/owner.
+- Success likelihood: 80% for `M1A-T2` if scope stays limited to static TypeScript UI render/build contract.
+- Continue decision: checkpoint after commit; next selected task is `M1A-T2`.
 
 ## 12. Human Reporting Format
 

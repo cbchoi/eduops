@@ -25,6 +25,9 @@ version = "0.1.0"
 [[package]]
 name = "eduops_desktop"
 version = "0.1.0"
+dependencies = [
+ "eduops_api",
+]
 
 [[package]]
 name = "eduops_diagnostics"
