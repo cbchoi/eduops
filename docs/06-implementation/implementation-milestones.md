@@ -30,7 +30,41 @@ Implementation shall preserve the following constraints across all milestones:
 7. Configuration is deterministic and hashable; secrets are represented only as credential references.
 8. Windows desktop is the active product target.
 
-## 3. Milestone sequence
+## 3. Ralph execution alignment
+
+Ralph shall execute these milestones as checkpointed local increments, not as one unbounded autonomous run. Each iteration starts with Prepare, performs at most one coherent RED/GREEN/reflection/commit unit by default, updates `ralph.md`, and stops when the next step changes milestone scope, requires a non-delegable action, fails validation, or drops below the 75% continuation-likelihood threshold.
+
+The current executable order is:
+
+```text
+M0-COMPLETE
+  -> M1-PREP
+  -> M1-T1 RED contract for RequestEnvelope/ResultEnvelope and local course command
+  -> M1-T2 GREEN domain/API envelope primitives
+  -> M1-T3 local filesystem storage adapter
+  -> M1-T4 fake-local Git adapter and clone-only mode gate hardening
+  -> M1-T5 SLICE-A fixture runner and build/evidence/slice-a/<run-id>/run-summary.json
+  -> M1-GATE GATE-SLICE-A-LOCAL-SKELETON
+  -> M1A-PREP only after M1 gate passes
+```
+
+Ralph shall not start M1A, M2, or later milestones until the relevant prior gate is recorded in `ralph.md` and committed. M7 may run after M2 as a separate clone-only adapter branch of work, but live GitHub mode remains disabled unless a later user-executed approval gate is added.
+
+### 3.1 Ralph task-size rule
+
+Each Ralph task must be small enough to validate and commit independently. If a proposed task spans more than one crate boundary plus tests, split it before coding. Behavior tasks require observed RED first. Documentation-only alignment tasks may use validation-first checks instead of RED.
+
+### 3.2 Ralph invariant gates
+
+Every Ralph implementation task must preserve:
+
+1. `live_external_action=false` in request/evidence paths until a later approved live gate exists.
+2. No Git remote, push, repository creation, webhook, archive, or admin operation.
+3. No credential lookup or raw secret persistence.
+4. Generated evidence under `build/evidence/<slice>/<run-id>/`, with generated/transient build outputs kept out of Git unless explicitly controlled.
+5. Local commit per coherent task after focused and repository-level validation pass.
+
+## 4. Milestone sequence
 
 ### M0 — Repository scaffold and toolchain bootstrap
 
@@ -407,13 +441,13 @@ Implementation shall preserve the following constraints across all milestones:
 
 - DOCX/HWPX fidelity, converter licensing, and demo overclaim are primary risks.
 
-## 4. Recommended first development milestone
+## 5. Recommended first development milestone
 
 The first actual development milestone is **M1 — SLICE-A local skeleton**, with **M0** performed first or in the same controlled implementation branch if the implementation repository has not yet been scaffolded.
 
 This is the recommended start because the existing controlled documents already define the required stack, module layout, domain/API boundary, adapter contracts, fixture commands, evidence shape, and no-live-action constraints for SLICE-A. Later milestones depend on the runtime and evidence shape produced by M1.
 
-## 5. Milestone-gated gap closure
+## 6. Milestone-gated gap closure
 
 The following specifications are not blockers for M1, but they must be closed before the indicated milestone:
 
@@ -427,6 +461,6 @@ The following specifications are not blockers for M1, but they must be closed be
 | Rendering pipeline implementation specification | M8 | Export/demo evidence depends on rendering and projection behavior. |
 | Observability and diagnostics specification | M5 | State, submission, sync, and recovery flows require diagnosable evidence. |
 
-## 6. Traceability update rule
+## 7. Traceability update rule
 
 RTM rows may remain grouped planning coverage until their milestone produces executable tests and evidence. After each milestone, update the RTM and affected STD rows from grouped planning coverage to exact implementation evidence only when the corresponding RED/GREEN records, command outputs, evidence manifests, and risk-control checks exist.

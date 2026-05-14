@@ -67,6 +67,7 @@ quality_context: ISO 9001 draft documented information
 | Implementation | [Productization roadmap](06-implementation/productization-roadmap.md) | Increment plan from local fixture MVP through GitHub clone-only integration |
 | Implementation | [Implementation milestones](06-implementation/implementation-milestones.md) | Claude/Codex-reviewed M0..M8 implementation milestone structure with M1A UI shell demonstration gate |
 | Implementation | [M0 source scaffold evidence](06-implementation/m0-source-scaffold-evidence.md) | TDD evidence and validation commands for the initial Rust/npm/fixture source scaffold |
+| Implementation | [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md) | Ralph-ready milestone ordering, task queue, guardrails, and stop conditions from M1 onward |
 | Implementation | [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md) | Codex/Claude/Hermes synthesis of implementation blockers and HOW-level gaps |
 | Implementation | [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md) | P0/P1 controlled-document backlog and vertical-slice implementation plan |
 | Risk | [Risk register](04-risk-management/risk-register.md) | Product, operational, privacy, C/C++ execution, GitHub, student-management, and academic-integrity risks |

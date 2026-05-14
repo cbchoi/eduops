@@ -89,7 +89,7 @@ python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q
 GREEN result:
 
 ```text
-5 passed
+6 passed
 ```
 
 ## 5. M0 acceptance commands
@@ -110,7 +110,7 @@ apps/desktop-ui typecheck: desktop-ui_typecheck=ok
 apps/desktop-ui build: desktop-ui_build=ok
 eduops_fixture verify-corpus fixtures/slice-a: fixture_corpus_status=ok
 cargo test --workspace: OK; eduops_desktop no-live-action test OK; eduops_git clone-only mode-gate test OK
-pytest M0 scaffold acceptance: 5 passed
+pytest M0 scaffold acceptance: 6 passed
 ```
 
 ## 6. Boundary assertions

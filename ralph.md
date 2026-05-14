@@ -1,0 +1,207 @@
+# EduOps Ralph Loop Control Plan
+
+> **For Ralph/Hermes:** Execute this file as the active loop control document. Read this file before every Ralph loop. The loop consists of repeated **Prepare -> Do -> Reflection** cycles under the safety, runtime, quality, commit, and stop rules below.
+
+## 0. Control Metadata
+
+| Field | Value |
+|---|---|
+| Plan ID | `RALPH-EDUOPS-20260514` |
+| Scope | EduOps local develop repository implementation from M1 onward |
+| Owner | 최창범 교수 / develop |
+| Default working directory | `/home/cbchoi/workspaces/sysailab/develop/repos/eduops` |
+| Target branch | `main` |
+| Baseline commit | `be8c73c feat: add eduops M0 source scaffold` |
+| Execution mode | on-demand Discord/Hermes/Ralph loop |
+| Default runtime limit | 5 hours |
+| External side effects | disabled unless explicitly approved by user-executed command |
+| Last updated | 2026-05-14 |
+
+## 1. Purpose and Success Criteria
+
+This Ralph loop advances EduOps from the completed M0 source scaffold into fixture-backed local implementation milestones. It operates only on local repository files by default. Security-sensitive, live external, remote-publishing, credential, destructive Git, and system-risk actions are never executed directly by Ralph/Hermes.
+
+The loop is successful when:
+
+- Prepare reconstructs state from Git, this `ralph.md`, controlled docs, current code, and tests before each task.
+- Each behavior change has an observed RED test before production code.
+- Each task is a coherent local commit after focused and repository-level validation pass.
+- Reflection updates this file with task result, gate result, risks, likelihood, and next action.
+- The loop stops if success likelihood drops below 75%, validation fails, scope changes materially, a user-executed action is required, runtime budget expires, or no safe next task remains.
+
+## 2. Non-Delegable Safety Boundary
+
+Ralph/Hermes must not directly execute:
+
+- push, publish, deploy, upload, release, PR creation, or live external action;
+- Git history rewrite, force reset, destructive checkout, deletion of `.git`, or destructive filesystem sync;
+- credential/keychain/token/SSH/auth changes or raw secret lookup;
+- migrations against non-fixture data;
+- GitHub repository creation, push, archive, webhook, admin, or non-clone operation;
+- system security changes, sudoers/firewall/kernel/service security changes, or broad chmod/chown/delete commands.
+
+If such an action becomes necessary, stop and report a user-run command block with reason, risk, expected safe result, and required confirmation.
+
+## 3. Controlled Inputs and Traceability Anchors
+
+| Anchor ID | Path | Required for |
+|---|---|---|
+| `EDUOPS-IMPLEMENTATION-MILESTONES` | `docs/06-implementation/implementation-milestones.md` | milestone order, gates, dependencies |
+| `EDUOPS-M0-SOURCE-SCAFFOLD-EVIDENCE` | `docs/06-implementation/m0-source-scaffold-evidence.md` | M0 completion baseline |
+| `SWENG-EDUTECH-MODULE-LAYOUT` | `docs/02-design-planning/module-and-package-layout.md` | crate/app/source boundaries |
+| `SWENG-EDUTECH-INTERNAL-API` | `docs/02-design-planning/internal-api-contract.md` | request/result envelope, commands, audit fields |
+| `SWENG-EDUTECH-DOMAIN-IDL` | `docs/02-design-planning/canonical-domain-idl.md` | domain records and evidence types |
+| `SWENG-EDUTECH-PROCESS-IPC` | `docs/02-design-planning/process-topology-and-ipc-contract.md` | UI/core/worker boundary and envelope expectations |
+| `SWENG-EDUTECH-SLICE-A-TEST-CARDS` | `docs/03-verification-validation/slice-a-executable-test-cards.md` | M1 test-card scope |
+| `EDUOPS-UI-SHELL-DEMO-TEST-CARDS` | `docs/03-verification-validation/ui-shell-demo-test-cards.md` | M1A UI shell gate |
+
+## 4. Ralph Cycle Protocol
+
+Each iteration follows:
+
+```text
+Prepare -> Do -> Reflection -> Continue/Stop Decision
+```
+
+### 4.1 Prepare
+
+Before coding, inspect:
+
+```bash
+git status --short --branch
+git rev-parse --short HEAD
+git log --oneline -12
+```
+
+Read this file, the selected milestone section, the relevant design/test anchors, current source files, and current tests. Confirm that the working tree is clean or classify dirty files as current-task, completed-but-uncommitted, or unrelated before editing.
+
+Prepare output must state selected task, checked anchors, consistency verdict, missing prerequisites, planned RED command, and whether a user-executed action is required.
+
+### 4.2 Do
+
+For behavior changes:
+
+1. Write the smallest failing test first.
+2. Run it and verify expected RED.
+3. Implement the smallest clean change.
+4. Run focused GREEN validation.
+5. Refactor only after GREEN.
+6. Run repository-level validation.
+7. Commit locally if all gates pass.
+
+### 4.3 Reflection
+
+After each task, update Section 11 and Section 12 with:
+
+- completed task ID and commit hash;
+- RED/GREEN commands and results;
+- changed files;
+- gate result;
+- potential issues;
+- success likelihood estimate;
+- continue/stop decision;
+- next selected task.
+
+Stop if success likelihood is below 75%.
+
+## 5. Global Quality Gates
+
+Run after each implementation task unless the task-specific Prepare stage narrows scope and records why:
+
+```bash
+cargo fmt --all --check
+npm run m0:check
+cargo test --workspace
+python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q
+git diff --check
+```
+
+For documentation changes, also run Markdown local link and JSON parse validation. Generated/transient outputs such as `target/`, `apps/desktop-ui/dist/`, caches, logs, and temp files must not be staged.
+
+## 6. Commit Rule
+
+Each completed Ralph task should create one focused local commit when validation passes. Use conventional messages:
+
+```text
+feat: <implementation increment>
+test: <test-only increment>
+docs: <controlled documentation update>
+```
+
+Do not push. At milestone completion, prepare a user-run `git push` instruction only if a remote exists and the user explicitly asks for publication.
+
+## 7. Milestone Order and Gate Rules
+
+Current status:
+
+```text
+M0-COMPLETE at be8c73c
+NEXT: M1-PREP / M1-T1
+```
+
+Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
+
+## 8. Active Task Queue
+
+| ID | Milestone | Task | RED / validation-first command | Gate | Status |
+|---|---|---|---|---|---|
+| M0-DONE | M0 | Source scaffold and toolchain bootstrap | `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` | M0 scaffold validation | done at `be8c73c` |
+| M1-PREP | M1 | Re-read SLICE-A test cards, internal API, storage/git specs; confirm exact first test names and evidence schema | validation-first doc/code inspection | task queue may be refined | next |
+| M1-T1 | M1 | Add RED contract test for `RequestEnvelope`, `ResultEnvelope`, and `course.createLocalCourse` local command output shape | focused Rust/Python test expected to fail for missing behavior | RED recorded | pending |
+| M1-T2 | M1 | Implement minimal domain/API envelope primitives and local course DTOs | focused M1-T1 test | GREEN for envelope/course contract | pending |
+| M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | pending |
+| M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | pending |
+| M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | pending |
+| M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | pending |
+| M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | blocked until M1-GATE |
+
+## 9. Milestone Backlog Summary
+
+```text
+M1A — Desktop shell demonstration slice after M1
+M2  — Configuration and credential-reference services after M1A
+M3  — Canonical document path after M1 and editor bridge spec
+M4  — Roster, identity, workspace provisioning after M3
+M5  — Assignment/submission state machine after M2/M3/M4
+M6  — Advisory C/C++ runner after M5 and runner I/O contract
+M7  — GitHub clone-only adapter after M2, live disabled
+M8  — Export fixture and DEMO-1 evidence after M3/M5/M6/export spec
+```
+
+## 10. Stop Conditions
+
+Stop and report when any condition occurs:
+
+1. success likelihood < 75%;
+2. validation or focused test failure that cannot be fixed within the current task scope;
+3. dirty working tree contains unrelated changes;
+4. required controlled document or test card is missing/contradictory;
+5. next action requires a non-delegable command;
+6. task scope must cross milestone gates;
+7. runtime budget is reached;
+8. no pending safe task remains.
+
+## 11. Reflection Log
+
+### 2026-05-14 — Baseline alignment
+
+- HEAD: `be8c73c feat: add eduops M0 source scaffold`.
+- Working tree at start of alignment: clean.
+- M0 status: complete.
+- Next task: `M1-PREP`.
+- Potential issues: M1 requires exact SLICE-A test-card alignment before adding behavior; generated evidence must stay under `build/evidence/slice-a/<run-id>/`; live external behavior remains prohibited.
+- Success likelihood: 88% for M1-PREP and M1-T1 if scope remains limited to local fixture contracts.
+- Continue decision: continue to M1-PREP when user asks Ralph to proceed.
+
+## 12. Human Reporting Format
+
+Report after each committed task:
+
+```text
+- Task: <ID/title>
+- Commit: <hash/message>
+- Validation: <commands and pass/fail>
+- Status: <branch, clean/dirty, remote>
+- Next: <next task or stop reason>
+- Caveats: <scope/gate limitations>
+```
