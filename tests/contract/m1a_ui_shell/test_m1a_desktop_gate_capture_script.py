@@ -1,4 +1,6 @@
 import importlib.util
+import math
+import sys
 from pathlib import Path
 
 
@@ -65,3 +67,27 @@ def test_resolve_evidence_root_rejects_paths_outside_repo():
         assert "evidence root must stay under repo" in str(exc)
     else:
         raise AssertionError("expected SystemExit for path outside repo")
+
+
+def test_pytest_command_uses_current_python_executable():
+    module = load_capture_module()
+
+    command = module.pytest_contract_command()
+
+    assert command[0] == sys.executable
+    assert command[1:3] == ["-m", "pytest"]
+    assert "tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py" in command
+
+
+def test_capture_delay_defaults_and_accepts_non_negative_values():
+    module = load_capture_module()
+
+    assert module.validate_capture_delay(0.0) == 0.0
+    assert module.validate_capture_delay(1.25) == 1.25
+    for invalid in (-0.1, math.nan, math.inf, -math.inf):
+        try:
+            module.validate_capture_delay(invalid)
+        except SystemExit as exc:
+            assert "capture delay must be a finite non-negative number" in str(exc)
+        else:
+            raise AssertionError(f"expected SystemExit for invalid capture delay: {invalid}")

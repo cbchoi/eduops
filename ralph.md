@@ -485,7 +485,7 @@ Do result:
 Reflection result:
 - Task-specific gate: automation added for the non-human portions of `GATE-UI-SHELL-DEMO-SLICE-A` evidence capture. Candidate evidence requires an explicit non-placeholder runtime string, matching host platform, automatically captured or manually supplied media file, and `--attest-visible-ui-fields`; candidate status is not final gate closure.
 - Remaining gate requirement: visible desktop screenshot or recording plus reviewer/owner confirmation.
-- Potential issues: capture host still needs required local toolchain and desktop webview runtime.
+- Potential issues: capture host still needs required local toolchain and desktop webview runtime. If `candidate-for-review` stays false because pytest uses the wrong Python or capture happens before the UI is visible, use the script revision with `sys.executable` pytest and `--capture-delay-seconds`.
 - Success likelihood: 90% for packaging valid candidate evidence when the capture host has Rust, Node/npm, Python/pytest, and a visible desktop session.
 - Continue decision: stop before M2 until candidate evidence is returned and reviewed.
 

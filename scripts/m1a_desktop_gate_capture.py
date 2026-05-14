@@ -18,11 +18,13 @@ import argparse
 import datetime as _dt
 import hashlib
 import json
+import math
 import os
 import platform
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -284,6 +286,24 @@ def resolve_evidence_root(requested_root: Path | None, gate_platform: str) -> Pa
     return resolved
 
 
+def validate_capture_delay(value: float) -> float:
+    if not math.isfinite(value) or value < 0:
+        raise SystemExit("capture delay must be a finite non-negative number")
+    return value
+
+
+def pytest_contract_command() -> list[str]:
+    return [
+        sys.executable,
+        "-m",
+        "pytest",
+        "tests/contract/m0_scaffold/test_m0_scaffold.py",
+        "tests/contract/m1_slice_a/test_m1_slice_a_fixture_runner.py",
+        "tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py",
+        "-q",
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Collect M1A desktop UI shell gate evidence.")
     parser.add_argument("--reviewer-owner", required=True, help="Human reviewer/owner name recorded for the gate evidence.")
@@ -295,7 +315,9 @@ def main() -> int:
     parser.add_argument("--evidence-root", type=Path, help="Output evidence root. Defaults under build/evidence/ui-shell-slice-a/.")
     parser.add_argument("--skip-validations", action="store_true", help="Create environment/summary only; marks validation commands as skipped.")
     parser.add_argument("--open-ui", action="store_true", help="Open the built static UI HTML in the default browser to support manual capture.")
+    parser.add_argument("--capture-delay-seconds", type=float, default=0.0, help="Seconds to wait after --open-ui and before --auto-capture. Use this to let the UI window come forward.")
     args = parser.parse_args()
+    capture_delay_seconds = validate_capture_delay(args.capture_delay_seconds)
 
     gate_platform = detect_platform(args.platform)
     host_platform = detected_host_platform()
@@ -318,18 +340,7 @@ def main() -> int:
                 run_command(["cargo", "fmt", "--all", "--check"], logs_dir / "cargo-fmt-check.log"),
                 run_command(["npm", "run", "m0:check"], logs_dir / "npm-m0-check.log"),
                 run_command(["cargo", "test", "--workspace"], logs_dir / "cargo-test-workspace.log"),
-                run_command(
-                    [
-                        "python3" if gate_platform == "linux" else "python",
-                        "-m",
-                        "pytest",
-                        "tests/contract/m0_scaffold/test_m0_scaffold.py",
-                        "tests/contract/m1_slice_a/test_m1_slice_a_fixture_runner.py",
-                        "tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py",
-                        "-q",
-                    ],
-                    logs_dir / "pytest-contract.log",
-                ),
+                run_command(pytest_contract_command(), logs_dir / "pytest-contract.log"),
                 run_command(["npm", "--prefix", "apps/desktop-ui", "run", "build"], logs_dir / "desktop-ui-build.log"),
             ]
         )
@@ -340,6 +351,9 @@ def main() -> int:
             import webbrowser
 
             webbrowser.open(index.resolve().as_uri())
+
+    if args.auto_capture and capture_delay_seconds:
+        time.sleep(capture_delay_seconds)
 
     capture_results: list[dict[str, Any]] = []
     capture_file = args.capture_file
@@ -397,6 +411,7 @@ def main() -> int:
         "command_results": command_results,
         "capture_results": capture_results,
         "auto_capture_requested": args.auto_capture,
+        "capture_delay_seconds": capture_delay_seconds,
         "required_human_evidence_remaining": remaining,
         "headless_linux_command_output_alone_is_sufficient": False,
         "generated_at": _dt.datetime.now().isoformat(timespec="seconds"),

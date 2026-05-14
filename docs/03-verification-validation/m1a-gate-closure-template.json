@@ -24,6 +24,7 @@
   },
   "capture_results": [],
   "auto_capture_requested": false,
+  "capture_delay_seconds": 0.0,
   "human_attestation_visible_ui_fields": false,
   "candidate_for_review_is_not_gate_closure": true,
   "command_results": [],

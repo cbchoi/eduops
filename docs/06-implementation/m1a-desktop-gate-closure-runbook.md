@@ -66,6 +66,8 @@ python3 scripts/m1a_desktop_gate_capture.py \
   --platform linux \
   --platform-webview-runtime "<webkitgtk-or-tauri-linux-webview-runtime>" \
   --attest-visible-ui-fields \
+  --open-ui \
+  --capture-delay-seconds 5 \
   --auto-capture
 ```
 
@@ -77,6 +79,8 @@ python scripts/m1a_desktop_gate_capture.py `
   --platform windows `
   --platform-webview-runtime "<WebView2 Runtime version>" `
   --attest-visible-ui-fields `
+  --open-ui `
+  --capture-delay-seconds 5 `
   --auto-capture
 ```
 
@@ -91,7 +95,7 @@ python3 scripts/m1a_desktop_gate_capture.py \
   --capture-file "<path-to-screenshot-or-recording>"
 ```
 
-On Linux, `--auto-capture` uses the first available screenshot command from: `gnome-screenshot`, `grim`, `spectacle`, ImageMagick `import`, `scrot`, or `maim`. On Windows, it uses PowerShell with `System.Windows.Forms` and `System.Drawing`. Because `--auto-capture` captures the visible desktop, close or obscure unrelated sensitive windows before running it.
+On Linux, `--auto-capture` uses the first available screenshot command from: `gnome-screenshot`, `grim`, `spectacle`, ImageMagick `import`, `scrot`, or `maim`. On Windows, it uses PowerShell with `System.Windows.Forms` and `System.Drawing`. Because `--auto-capture` captures the visible desktop, close or obscure unrelated sensitive windows before running it. Use `--open-ui --capture-delay-seconds 5` to open the static EduOps UI and give the browser time to come forward before capture; increase the delay if the screenshot still captures the terminal instead of the UI.
 
 Optional helper: add `--open-ui` to open `apps/desktop-ui/dist/index.html` after the static build so the user can capture the visible UI surface.
 
