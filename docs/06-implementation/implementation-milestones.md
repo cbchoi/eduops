@@ -91,7 +91,7 @@ Implementation shall preserve the following constraints across all milestones:
 - `GitAdapter` trait and fake-local implementation.
 - GitHub mode gate that blocks non-clone operations before external request.
 - Fixture runner commands for SLICE-A.
-- Evidence package under `build/evidence/slice-a/local-skeleton/` or the controlled equivalent.
+- Evidence package under the common evidence convention `build/evidence/slice-a/<run-id>/`.
 
 **Document anchors.**
 
@@ -131,7 +131,7 @@ Implementation shall preserve the following constraints across all milestones:
 - IPC bridge from UI to the backend command/query envelope.
 - UI shell test-card implementation for `TC-UI-SHELL-001..003`.
 - Screenshot or screen-recording capture linked into the local evidence package.
-- Evidence package under `build/evidence/ui-shell/slice-a/` or the controlled equivalent.
+- Evidence package under the common evidence convention `build/evidence/ui-shell-slice-a/<run-id>/`.
 
 **Document anchors.**
 
@@ -145,11 +145,13 @@ Implementation shall preserve the following constraints across all milestones:
 **Acceptance gates.**
 
 - `GATE-UI-SHELL-DEMO-SLICE-A` passes.
-- Tauri/WebView2 app launches in the controlled Windows desktop environment or records a documented prerequisite blocker.
+- Tauri/WebView2 app launches in the controlled Windows desktop environment, with named evidence-capture environment and reviewer/owner recorded before the gate is marked complete; non-Windows hosts may record prerequisite blockers but cannot alone close the gate.
 - Frontend typecheck and production build pass.
 - UI startup performs a backend session or health query through IPC.
 - UI action executes only the fake/local SLICE-A command path.
 - UI displays local/fake mode, `live_external_action=false`, course ID, audit event ID, local evidence path, and fake Git checkpoint/status.
+- Runtime contract test asserts that the UI path emits `RequestEnvelope.live_external_action=false` and that the evidence record preserves the same value.
+- Minimal UI smoke checks cover keyboard focus on the first actionable control and a startup/render timing record; full accessibility and performance validation remain scoped to later role/editor milestones.
 - Screenshot or screen-recording evidence is linked from `run-summary.json`.
 - No direct UI filesystem, Git, network, runner, exporter, or credential side effects are observed.
 

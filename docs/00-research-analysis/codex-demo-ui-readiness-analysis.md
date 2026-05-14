@@ -83,6 +83,8 @@ M1A should pass only when:
 - `run-summary.json` links UI capture, command log, audit file, local Git status, and manifest hash.
 - fixture validation passes after the UI flow.
 
+The M0 and M1A corrections in [Implementation Milestones](../06-implementation/implementation-milestones.md), [Module and Package Layout](../02-design-planning/module-and-package-layout.md), and [UI Shell Demonstration Test Cards](../03-verification-validation/ui-shell-demo-test-cards.md) address the immediate M0/M1 UI-readiness finding by adding desktop/UI scaffold, frontend build, Tauri/WebView2 launch, IPC, captured UI evidence, and runtime no-live-action controls before M2 expansion.
+
 ## 7. Disposition
 
 The implementation milestones should be revised before starting product-code implementation so that the first visible desktop shell risk is closed immediately after SLICE-A backend evidence, not at the final demo packaging milestone.

@@ -29,6 +29,20 @@ All UI shell test cards use these controls:
 - External action flag: `live_external_action=false`.
 - Disallowed during these cards: remote Git URL use, GitHub mutation, network request, runner invocation, exporter invocation, raw credential lookup, direct UI filesystem access, and direct UI Git access.
 
+Each UI shell demonstration run should produce or link evidence under the shared evidence convention:
+
+```text
+build/evidence/<slice>/<run-id>/
+```
+
+For M1A the slice path is:
+
+```text
+build/evidence/ui-shell-slice-a/<run-id>/
+```
+
+The run shall record the named Windows evidence-capture environment and reviewer/owner before the gate is marked complete. Non-Windows hosts may record prerequisite blockers, but those blockers cannot alone close `GATE-UI-SHELL-DEMO-SLICE-A`.
+
 ## 3. TC-UI-SHELL-001 — Desktop shell launch and health query
 
 **Requirement intent.** Prove that the selected desktop stack can launch a real app shell and query backend health through the controlled IPC boundary.
@@ -56,7 +70,9 @@ or the equivalent controlled UI smoke command recorded in the evidence package.
 - UI calls the backend session or health query through IPC.
 - Backend response is returned as `ResultEnvelope`.
 - The rendered UI shows local/fake mode and `live_external_action=false`.
+- Runtime contract assertion confirms the UI path preserves `RequestEnvelope.live_external_action=false` into the backend command and evidence record.
 - No direct UI filesystem, Git, network, runner, exporter, or credential access is observed.
+- Minimal UI smoke records keyboard focus on the first actionable control and a startup/render timing observation; full accessibility and performance validation remain scoped to later role/editor milestones.
 
 **Evidence.**
 

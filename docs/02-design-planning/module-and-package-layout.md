@@ -17,7 +17,7 @@ traceability:
 
 ```text
 apps/
-  desktop/                  # Tauri app shell, WebView config, desktop assets
+  desktop/                  # Tauri app shell, WebView config, desktop assets; Cargo package name: eduops_desktop
   desktop-ui/               # TypeScript UI, editor integration, view models
 crates/
   eduops_domain/            # Canonical IDs, domain types, state tables
