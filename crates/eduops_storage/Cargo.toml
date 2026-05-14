@@ -8,5 +8,8 @@ publish.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[dependencies]
+eduops_domain = { path = "../eduops_domain" }
+
 [lints]
 workspace = true

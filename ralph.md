@@ -149,8 +149,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-PREP | M1 | Re-read SLICE-A test cards, internal API, storage/git specs; confirm exact first test names and evidence schema | validation-first doc/code inspection | task queue may be refined | done in current Ralph run |
 | M1-T1 | M1 | Add RED contract test for `RequestEnvelope`, `ResultEnvelope`, and `course.createLocalCourse` local command output shape | focused Rust/Python test expected to fail for missing behavior | RED recorded | done in current Ralph run |
 | M1-T2 | M1 | Implement minimal domain/API envelope primitives and local course DTOs | focused M1-T1 test | GREEN for envelope/course contract | done in current Ralph run |
-| M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | next |
-| M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | pending |
+| M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | done in current Ralph run |
+| M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | next |
 | M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | pending |
 | M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | pending |
 | M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | blocked until M1-GATE |
@@ -217,6 +217,31 @@ Reflection result:
 - Potential issues: current course ID generation is deterministic fixture logic, not final ID policy; storage path is a returned string only until `M1-T3`; no evidence package is claimed yet.
 - Success likelihood: 84% for `M1-T3` if scope stays limited to filesystem storage for empty course fixture.
 - Continue decision: stop after this committed checkpoint by default; next selected task is `M1-T3`.
+
+### 2026-05-14 — Ralph run: M1-T3 local storage adapter
+
+Prepare result:
+- Selected task: `M1-T3` local filesystem storage adapter for empty course fixture.
+- Controlled anchors checked: `local-storage-adapter-specification.md`, `slice-a-executable-test-cards.md`, `canonical-domain-idl.md`, `ralph.md` current queue.
+- Codebase evidence checked: `crates/eduops_storage`, `crates/eduops_domain`, M1 envelope/course contract from `d0a11ed`.
+- Consistency verdict: consistent; task does not require Git adapter or evidence package completion.
+- Missing prerequisite tasks: none.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_storage --test m1_local_storage_contract -- --nocapture`, expected unresolved imports/missing local storage types.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: `cargo test -p eduops_storage --test m1_local_storage_contract -- --nocapture` failed with unresolved `LocalStorageAdapter`, request/evidence structs, and `eduops_domain` dependency.
+- Changed files: `crates/eduops_storage/Cargo.toml`, `crates/eduops_storage/src/lib.rs`, `crates/eduops_storage/tests/m1_local_storage_contract.rs`, `ralph.md`.
+- Implementation summary: added `StorageAdapter` methods, local workspace open, course save/load, deterministic course file format, and pure Rust SHA-256 digest for local persistence evidence.
+- Focused validation: `cargo test -p eduops_storage --test m1_local_storage_contract -- --nocapture` passed.
+
+Reflection result:
+- Task-specific gate: passed for local storage save/load contract.
+- Remaining M1 scope: fake-local Git adapter, SLICE-A fixture runner, evidence package, and M1 gate.
+- Potential issues: storage serialization is an intentionally minimal fixture format, not final SQLite or canonical persistence schema.
+- Success likelihood: 82% for `M1-T4` if scope stays limited to fake-local checkpoint/status evidence and no remote operations.
+- Continue decision: checkpoint after commit; next selected task is `M1-T4`.
 
 ## 12. Human Reporting Format
 

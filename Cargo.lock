@@ -53,6 +53,9 @@ version = "0.1.0"
 [[package]]
 name = "eduops_storage"
 version = "0.1.0"
+dependencies = [
+ "eduops_domain",
+]
 
 [[package]]
 name = "eduops_workers"
