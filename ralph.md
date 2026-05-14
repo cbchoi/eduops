@@ -141,7 +141,7 @@ M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-PREP complete at 19fb923 working-tree baseline; fixture-local credential-reference implementation selected for first TDD increment
-NEXT: M2-T4 invalid-config and offline/no-network fixture behavior
+NEXT: M2-GATE configuration/credential gate evidence summary
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -168,8 +168,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M2-T1 | M2 | Add RED contract test for deterministic configuration merge and effective hash with sorted canonical JSON | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | fails for missing config record/merge/effective hash behavior | done in current Ralph run |
 | M2-T2 | M2 | Implement minimal configuration record, scope precedence, canonical serialization, merge trace, and effective hash | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | identical inputs produce byte-identical effective config and SHA-256 | done in current Ralph run |
 | M2-T3 | M2 | Add credential-reference RED/GREEN tests for reference lifecycle without raw-secret persistence | `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` | register/status/rotate/revoke evidence contains refs/fingerprints only | done in current Ralph run |
-| M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | next |
-| M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | pending |
+| M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | done in current Ralph run |
+| M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | next |
 
 ## 9. Milestone Backlog Summary
 
@@ -198,6 +198,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M2-T4 config safety and offline isolation
+
+Prepare result:
+- Selected task: `M2-T4` invalid-config and offline/no-network fixture behavior.
+- Controlled anchors checked: `configuration-contract.md` gates `G-CFR-4` and `G-CFR-5`, `configuration-fixture-plan.md` fixtures `CFG-FIX-004` and `CFG-FIX-005`, `implementation-milestones.md`, current `ralph.md`, current Git state, and `crates/eduops_config`.
+- Codebase evidence checked: clean working tree at HEAD `3ebc066`; config merge and credential reference tests already pass.
+- Consistency verdict: consistent. The task stays local and fixture-only, adding explicit failure evidence for unknown protected keys and offline zero-call evidence. No network, GitHub, credential lookup, or live external action is required.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` failed with unresolved imports for `validate_config_records`, `assert_offline_fixture_isolated`, and `OfflineFixtureRun`.
+- Changed files: `crates/eduops_config/src/lib.rs`, `crates/eduops_config/tests/m2_config_safety_contract.rs`, `ralph.md`.
+- Implementation summary: added config record validation, allowed-key registry, safe read-only error evidence, raw-secret rejection via validation, offline fixture run/evidence types, and zero network/GitHub call assertion.
+- Focused GREEN: `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` passed; existing `m2_config_merge_contract` also passed.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`.
+
+Reflection result:
+- Task-specific gate: passed for invalid protected-key fail-safe behavior and offline zero-call fixture evidence.
+- Potential issues: allowed-key registry is minimal and fixture-oriented. It should be expanded or schema-driven before broader settings UI or live adapter configuration. Production OS credential backend remains deferred.
+- Success likelihood: 78% for `M2-GATE` if it records current focused test/gate results and does not overclaim production credential storage.
+- Continue decision: continue after local commit.
+- Next selected task: `M2-GATE` — configuration/credential gate evidence summary.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: current M2-T4 files modified and ready to commit after validation
+- Last completed milestone/task: M2-T4 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved imports in `m2_config_safety_contract`
+- GREEN observed: focused config safety contract passed; config merge contract still passed
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: repository-level M2 focused validation and controlled evidence summary
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M2-T3 credential-reference lifecycle
 

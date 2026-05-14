@@ -107,6 +107,8 @@ impl EffectiveConfig {
 pub struct ConfigError {
     pub code: String,
     pub message: String,
+    pub safe_read_only_boot: bool,
+    pub network_adapter_calls: u32,
 }
 
 impl ConfigError {
@@ -116,11 +118,80 @@ impl ConfigError {
         Self {
             message: code.clone(),
             code,
+            safe_read_only_boot: false,
+            network_adapter_calls: 0,
         }
+    }
+
+    #[must_use]
+    pub fn safe_read_only(code: impl Into<String>) -> Self {
+        let mut error = Self::new(code);
+        error.safe_read_only_boot = true;
+        error
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OfflineFixtureRun {
+    pub effective_config_hash: String,
+    pub offline_mode: bool,
+    pub network_adapter_calls: u32,
+    pub github_adapter_calls: u32,
+    pub live_external_action: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OfflineFixtureEvidence {
+    pub effective_config_hash: String,
+    pub network_adapter_calls: u32,
+    pub github_adapter_calls: u32,
+    pub live_external_action: bool,
+    pub audit_event_id: String,
+}
+
+pub fn validate_config_records(records: &[ConfigRecord]) -> Result<(), ConfigError> {
+    for record in records {
+        if record.schema_version != CONFIG_SCHEMA_VERSION {
+            return Err(ConfigError::safe_read_only("EDUOPS_CONFIG_SCHEMA_VERSION"));
+        }
+        if !is_allowed_config_key(&record.key) {
+            return Err(ConfigError::safe_read_only(
+                "EDUOPS_CONFIG_UNKNOWN_PROTECTED_KEY",
+            ));
+        }
+        if looks_like_raw_secret(&record.value_json) {
+            return Err(ConfigError::safe_read_only(
+                "EDUOPS_CONFIG_RAW_SECRET_VALUE",
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub fn assert_offline_fixture_isolated(
+    run: OfflineFixtureRun,
+) -> Result<OfflineFixtureEvidence, ConfigError> {
+    if !run.offline_mode || run.live_external_action {
+        return Err(ConfigError::safe_read_only(
+            "EDUOPS_CONFIG_OFFLINE_MODE_REQUIRED",
+        ));
+    }
+    if run.network_adapter_calls != 0 || run.github_adapter_calls != 0 {
+        let mut error = ConfigError::safe_read_only("EDUOPS_CONFIG_OFFLINE_EXTERNAL_CALL");
+        error.network_adapter_calls = run.network_adapter_calls;
+        return Err(error);
+    }
+    Ok(OfflineFixtureEvidence {
+        effective_config_hash: run.effective_config_hash,
+        network_adapter_calls: run.network_adapter_calls,
+        github_adapter_calls: run.github_adapter_calls,
+        live_external_action: run.live_external_action,
+        audit_event_id: "audit_config_offline_fixture_zero_calls".to_string(),
+    })
+}
+
 pub fn merge_effective_config(records: Vec<ConfigRecord>) -> Result<EffectiveConfig, ConfigError> {
+    validate_config_records(&records)?;
     let mut ordered = records;
     ordered.sort_by(|left, right| {
         left.scope
@@ -172,6 +243,23 @@ fn canonical_effective_json(values: &BTreeMap<String, String>) -> String {
         "{{\"effective\":{{{effective}}},\"schema_version\":\"{}\"}}",
         CONFIG_SCHEMA_VERSION
     )
+}
+
+fn is_allowed_config_key(key: &str) -> bool {
+    matches!(
+        key,
+        "ui.locale"
+            | "repository.evidence_mode"
+            | "course.policy.allow_late_submission"
+            | "diagnostics.fixture_mode"
+            | "offline.enabled"
+            | "workspace.root"
+            | "evaluation.profile"
+            | "export.profile"
+            | "rendering.profile"
+            | "diagnostics.log_level"
+            | "update.channel"
+    ) || key.starts_with("x_")
 }
 
 fn looks_like_raw_secret(value_json: &str) -> bool {
