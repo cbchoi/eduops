@@ -78,6 +78,7 @@ HISYS EduOps Platform is a **Windows-only desktop** EduTech product concept that
 - [Productization roadmap](06-implementation/productization-roadmap.md)
 - [Implementation milestones](06-implementation/implementation-milestones.md)
 - [M0 source scaffold evidence](06-implementation/m0-source-scaffold-evidence.md)
+- [M1 SLICE-A local skeleton evidence](06-implementation/m1-slice-a-local-skeleton-evidence.md)
 - [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md)
 - [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)
 - [Demonstration usage scenarios](03-verification-validation/demonstration-usage-scenarios.md)

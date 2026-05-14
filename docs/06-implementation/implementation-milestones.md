@@ -109,6 +109,8 @@ Every Ralph implementation task must preserve:
 
 ### M1 — SLICE-A local skeleton
 
+**Status.** Accepted by `GATE-SLICE-A-LOCAL-SKELETON`; see [M1 SLICE-A local skeleton evidence](m1-slice-a-local-skeleton-evidence.md).
+
 **Objective.** Implement the first local-only vertical skeleton: one empty course through the storage adapter and fake-local Git adapter, with deterministic evidence output and no live external action.
 
 **Entry criteria.**
@@ -140,7 +142,7 @@ Every Ralph implementation task must preserve:
 - `GATE-SLICE-A-LOCAL-SKELETON` passes.
 - Evidence includes `live_external_action=false`.
 - No remote URL or network call is observed.
-- `run-summary.json` validates against the controlled schema.
+- `run-summary.json` required gate fields validate against the controlled evidence checklist.
 - RED-to-GREEN evidence is committed.
 
 **Risks/dependencies.**

@@ -152,8 +152,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | done in current Ralph run |
 | M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | done in current Ralph run |
 | M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | done in current Ralph run |
-| M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | next |
-| M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | blocked until M1-GATE |
+| M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | done in current Ralph run |
+| M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | next |
 
 ## 9. Milestone Backlog Summary
 
@@ -292,6 +292,31 @@ Reflection result:
 - Potential issues: gate artifact should be generated under controlled evidence path and reviewed before M1 is claimed complete.
 - Success likelihood: 76% for `M1-GATE`; proceed only if validation remains clean and no generated evidence is accidentally staged.
 - Continue decision: checkpoint after commit; next selected task is `M1-GATE`.
+
+### 2026-05-14 — Ralph run: M1-GATE local skeleton acceptance
+
+Prepare result:
+- Selected task: `M1-GATE` repository-level validation and controlled evidence summary for `GATE-SLICE-A-LOCAL-SKELETON`.
+- Controlled anchors checked: `slice-a-executable-test-cards.md`, `implementation-milestones.md`, `ralph.md`, generated `run-summary.json` checklist fields.
+- Codebase evidence checked: current commits through `4169671`, `eduops_fixture run slice-a`, M1 contract tests.
+- Consistency verdict: consistent; this task records M1 acceptance only and does not claim M1A/desktop UI.
+- Missing prerequisite tasks: none.
+- User-executed command required: no.
+- Planned gate command: `cargo run -p eduops_fixture -- run slice-a --mode local --fixture fixtures/slice-a --out build/evidence/slice-a/local-skeleton`.
+- Proceed to Do: yes.
+
+Do result:
+- Gate command/result: passed and emitted `slice_a_status=ok evidence_dir=build/evidence/slice-a/local-skeleton`.
+- Evidence values: `live_external_action=false`, `external_call_made=false`, `github_mutation_made=false`, `remote.origin.url=<none>`, `course_id=course_eduops-m0_2026-spring`.
+- Changed files: `docs/06-implementation/m1-slice-a-local-skeleton-evidence.md`, `docs/06-implementation/implementation-milestones.md`, `docs/README.md`, `docs/INDEX.md`, `ralph.md`.
+- Implementation summary: no product behavior added; gate evidence was generated under ignored `build/evidence/...` and controlled results were recorded in docs.
+
+Reflection result:
+- Task-specific gate: passed; M1 local skeleton accepted.
+- Remaining scope: M1A desktop shell demonstration slice is now unblocked for preparation, but Windows/WebView2 evidence remains a separate gate.
+- Potential issues: generated runtime evidence is intentionally not committed due root `/build/` ignore; controlled summary document preserves the evidence values.
+- Success likelihood: 78% for `M1A-PREP` if limited to planning/test-card alignment and no Windows UI evidence claim on Linux.
+- Continue decision: stop after this committed checkpoint; next selected task is `M1A-PREP`.
 
 ## 12. Human Reporting Format
 
