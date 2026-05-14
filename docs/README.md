@@ -46,6 +46,7 @@ HISYS EduOps Platform is a **Windows-only desktop** EduTech product concept that
 - [Claude design milestone analysis](00-research-analysis/claude-design-milestone-analysis.md)
 - [Codex demo UI readiness analysis](00-research-analysis/codex-demo-ui-readiness-analysis.md)
 - [Claude demo UI readiness validation](00-research-analysis/claude-demo-ui-readiness-validation.md)
+- [Hisys codebase analysis](00-research-analysis/hisys-codebase-analysis.md)
 - [Design and development plan](02-design-planning/design-and-development-plan.md)
 - [Service concept](02-design-planning/service-concept.md)
 - [Git-backed Notion-style assignment concept](02-design-planning/git-backed-notion-assignment-concept.md)
@@ -137,6 +138,8 @@ EduOps should show that it works through controlled vertical-slice demonstration
 ## Working demonstration UI readiness baseline
 
 The 2026-05-14 Codex read-only review found that M0..M8 were sufficient for backend/evidence implementation but insufficient to guarantee a demonstrable UI because early gates did not require a Tauri/WebView2 shell, TypeScript UI build, IPC smoke, or captured UI evidence. The milestone sequence now adds M1A Desktop Shell Demonstration Slice and [UI Shell Demonstration Test Cards](03-verification-validation/ui-shell-demo-test-cards.md). Claude Code validated this correction as `PASS_WITH_FINDINGS`; the non-blocking findings are recorded in [Claude Demo UI Readiness Validation](00-research-analysis/claude-demo-ui-readiness-validation.md). See [Codex Demo UI Readiness Analysis](00-research-analysis/codex-demo-ui-readiness-analysis.md).
+
+The 2026-05-14 Hisys codebase-domain run preserved the EduOps codebase analysis request and returned `needs_more_evidence` because the current Hisys codebase adapter does not yet execute a full source-inspection decision pass. The local advisory synthesis records that the repository is documentation/control-baseline ready for M0 scaffold work, but not build-ready or demo-executable because no Cargo workspace, Tauri shell, TypeScript UI, Rust crates, or fixture runner source exists yet. See [Hisys Codebase Analysis](00-research-analysis/hisys-codebase-analysis.md).
 
 ## SRS-derived design and STD baseline
 

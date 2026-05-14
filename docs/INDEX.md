@@ -27,6 +27,7 @@ quality_context: ISO 9001 draft documented information
 | Research analysis | [Claude design milestone analysis](00-research-analysis/claude-design-milestone-analysis.md) | Claude Code read-only advisory review of current design documents and milestone structure |
 | Research analysis | [Codex demo UI readiness analysis](00-research-analysis/codex-demo-ui-readiness-analysis.md) | Codex read-only advisory review of whether the milestone structure can produce a demonstrable desktop UI |
 | Research analysis | [Claude demo UI readiness validation](00-research-analysis/claude-demo-ui-readiness-validation.md) | Claude Code read-only validation of the Codex UI-readiness verdict and M1A corrective gate |
+| Research analysis | [Hisys codebase analysis](00-research-analysis/hisys-codebase-analysis.md) | Hisys codebase-domain run and advisory implementation-readiness synthesis for the EduOps develop repository |
 | Design planning | [Design and development plan](02-design-planning/design-and-development-plan.md) | Design stages, responsibilities, review gates, and outputs |
 | Design planning | [Service concept](02-design-planning/service-concept.md) | Initial architecture and workflow concept |
 | Design planning | [Git-backed Notion-style assignment concept](02-design-planning/git-backed-notion-assignment-concept.md) | Document-first branch-based concept model and repository structures |
