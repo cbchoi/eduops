@@ -1,0 +1,22 @@
+{
+  "gate": "GATE-UI-SHELL-DEMO-SLICE-A",
+  "status": "template-awaiting-windows-capture",
+  "tc_ui_shell_001": false,
+  "tc_ui_shell_002": false,
+  "tc_ui_shell_003": false,
+  "live_external_action": false,
+  "external_call_made": false,
+  "github_mutation_made": false,
+  "remote_origin_url": "<none>",
+  "windows_capture_environment": "<required>",
+  "reviewer_owner": "<required>",
+  "screenshot_or_recording": "<required>",
+  "validation_logs": {
+    "cargo_fmt_check": "<required>",
+    "npm_m0_check": "<required>",
+    "cargo_test_workspace": "<required>",
+    "pytest_contract": "<required>",
+    "desktop_ui_build": "<required>"
+  },
+  "closure_decision": "not-closed-until-required-fields-are-replaced-with-reviewed-evidence"
+}

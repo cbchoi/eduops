@@ -140,7 +140,8 @@ Current status:
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A-LOCAL-PREREQ accepted; full GATE-UI-SHELL-DEMO-SLICE-A blocked by Windows/WebView2 capture
-NEXT: STOP before M2 unless user explicitly authorizes proceeding with M1A full gate blocked
+GATE-CLOSURE-RUNBOOK ready at docs/06-implementation/m1a-windows-gate-closure-runbook.md
+NEXT: STOP before M2 unless Windows capture evidence is returned or user explicitly authorizes proceeding with M1A full gate blocked
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -423,6 +424,29 @@ Reflection result:
 - Potential issues: proceeding to M2 now would relax the milestone gate. This requires explicit user authorization to proceed with M1A full gate blocked, or a Windows capture result.
 - Success likelihood: 72% for continuing into M2 without user decision because the gate condition is not fully met; below Ralph threshold.
 - Continue decision: stop. Resume with either Windows evidence-capture results for `GATE-UI-SHELL-DEMO-SLICE-A`, or explicit instruction to defer full M1A and proceed to M2.
+
+### 2026-05-14 — Ralph run: M1A full gate closure attempt
+
+Prepare result:
+- Selected task: full closure attempt for `GATE-UI-SHELL-DEMO-SLICE-A`.
+- Controlled anchors checked: `ralph.md`, `ui-shell-demo-test-cards.md`, `m1a-local-ui-shell-prerequisite-evidence.md`, current Git state.
+- Codebase evidence checked: HEAD `9a60ab2`, clean working tree at start, M1A local prerequisite evidence.
+- Consistency verdict: the full gate cannot be closed by Ralph on this Linux-local host because the controlled test card requires a named Windows Tauri/WebView2 evidence-capture environment plus reviewer/owner.
+- Missing prerequisite tasks: user-executed Windows capture and reviewed `run-summary.json`.
+- User-executed command required: yes, for Windows capture. Ralph must not fabricate or mark this gate closed without the capture.
+- Planned action: prepare closure runbook and evidence template, not a false gate closure.
+- Proceed to Do: yes, as closure-preparation only.
+
+Do result:
+- Changed files: `docs/06-implementation/m1a-windows-gate-closure-runbook.md`, `docs/03-verification-validation/m1a-gate-closure-template.json`, `docs/06-implementation/m1a-local-ui-shell-prerequisite-evidence.md`, `docs/README.md`, `docs/INDEX.md`, `ralph.md`.
+- Implementation summary: added the user-executed Windows/WebView2 capture procedure, required evidence fields, and post-return Ralph closure workflow. The template remains explicitly `template-awaiting-windows-capture` and does not claim evidence.
+
+Reflection result:
+- Task-specific gate: not closed. Closure package is ready for user execution.
+- Stop reason: non-delegable/environment-specific action required; full closure requires evidence Ralph cannot generate on this host.
+- Potential issues: proceeding to M2 without either the returned Windows evidence or explicit user exception would violate the recorded milestone gate.
+- Success likelihood: 90% for closing the gate after valid Windows evidence is returned; 0% for legitimate closure without that evidence.
+- Continue decision: stop before M2. Resume after the user provides the Windows evidence package or explicitly authorizes M2 with the full gate blocked.
 
 ## 12. Human Reporting Format
 

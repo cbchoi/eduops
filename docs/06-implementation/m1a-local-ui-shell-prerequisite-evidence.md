@@ -119,4 +119,4 @@ JSON parse: PASS
 
 ## 5. Next action
 
-Stop before M2. The next safe action is to prepare a user-executed Windows evidence-capture run for `GATE-UI-SHELL-DEMO-SLICE-A`, or to explicitly defer Windows capture and authorize Ralph to proceed to M2 with M1A full gate still blocked.
+Stop before M2. The next safe action is to execute the [M1A Windows gate closure runbook](m1a-windows-gate-closure-runbook.md) and return the evidence package for `GATE-UI-SHELL-DEMO-SLICE-A`, or to explicitly defer Windows capture and authorize Ralph to proceed to M2 with M1A full gate still blocked.
