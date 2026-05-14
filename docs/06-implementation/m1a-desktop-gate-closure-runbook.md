@@ -58,7 +58,29 @@ Risk: marking the gate closed without real desktop capture would falsely claim a
 
 Run from the EduOps repo root on the capture host. The script automates repository/toolchain metadata, validation commands, platform runtime records, static UI build, `run-summary.json`, and `manifest.sha256` generation. The only non-automated input is the real screenshot or screen recording from the visible desktop shell.
 
-Linux example:
+Linux example with automatic screenshot capture:
+
+```bash
+python3 scripts/m1a_desktop_gate_capture.py \
+  --reviewer-owner "<name>" \
+  --platform linux \
+  --platform-webview-runtime "<webkitgtk-or-tauri-linux-webview-runtime>" \
+  --attest-visible-ui-fields \
+  --auto-capture
+```
+
+Windows PowerShell example with automatic screenshot capture:
+
+```powershell
+python scripts/m1a_desktop_gate_capture.py `
+  --reviewer-owner "<name>" `
+  --platform windows `
+  --platform-webview-runtime "<WebView2 Runtime version>" `
+  --attest-visible-ui-fields `
+  --auto-capture
+```
+
+Manual capture fallback:
 
 ```bash
 python3 scripts/m1a_desktop_gate_capture.py \
@@ -69,20 +91,11 @@ python3 scripts/m1a_desktop_gate_capture.py \
   --capture-file "<path-to-screenshot-or-recording>"
 ```
 
-Windows PowerShell example:
-
-```powershell
-python scripts/m1a_desktop_gate_capture.py `
-  --reviewer-owner "<name>" `
-  --platform windows `
-  --platform-webview-runtime "<WebView2 Runtime version>" `
-  --attest-visible-ui-fields `
-  --capture-file "<path-to-screenshot-or-recording>"
-```
+On Linux, `--auto-capture` uses the first available screenshot command from: `gnome-screenshot`, `grim`, `spectacle`, ImageMagick `import`, `scrot`, or `maim`. On Windows, it uses PowerShell with `System.Windows.Forms` and `System.Drawing`. Because `--auto-capture` captures the visible desktop, close or obscure unrelated sensitive windows before running it.
 
 Optional helper: add `--open-ui` to open `apps/desktop-ui/dist/index.html` after the static build so the user can capture the visible UI surface.
 
-The script exits with status `0` only when the evidence package is `candidate-for-review`. If the screenshot/recording, explicit non-placeholder runtime detail, matching platform, or `--attest-visible-ui-fields` confirmation is missing, it either fails argument validation or writes a partial evidence package and exits non-zero instead of fabricating closure. `candidate-for-review` is not gate closure; Ralph still reviews the media, runtime, validation logs, and owner confirmation before closing the gate.
+The script exits with status `0` only when the evidence package is `candidate-for-review`. If automatic capture fails, screenshot/recording, explicit non-placeholder runtime detail, matching platform, or `--attest-visible-ui-fields` confirmation is missing, it either fails argument validation or writes a partial evidence package and exits non-zero instead of fabricating closure. `candidate-for-review` is not gate closure; Ralph still reviews the media, runtime, validation logs, and owner confirmation before closing the gate.
 
 ### 3.2 Manual fallback commands
 

@@ -483,7 +483,7 @@ Do result:
 - Updated `docs/03-verification-validation/m1a-gate-closure-template.json` with script provenance and remaining-human-evidence fields.
 
 Reflection result:
-- Task-specific gate: automation added for the non-human portions of `GATE-UI-SHELL-DEMO-SLICE-A` evidence capture. Candidate evidence requires an explicit non-placeholder runtime string, matching host platform, media file, and `--attest-visible-ui-fields`; candidate status is not final gate closure.
+- Task-specific gate: automation added for the non-human portions of `GATE-UI-SHELL-DEMO-SLICE-A` evidence capture. Candidate evidence requires an explicit non-placeholder runtime string, matching host platform, automatically captured or manually supplied media file, and `--attest-visible-ui-fields`; candidate status is not final gate closure.
 - Remaining gate requirement: visible desktop screenshot or recording plus reviewer/owner confirmation.
 - Potential issues: capture host still needs required local toolchain and desktop webview runtime.
 - Success likelihood: 90% for packaging valid candidate evidence when the capture host has Rust, Node/npm, Python/pytest, and a visible desktop session.
