@@ -1,0 +1,167 @@
+---
+title: HISYS EduOps Platform Index
+document_id: SWENG-EDUTECH-INDEX
+version: 2.4.0
+status: draft
+date: 2026-05-14
+owner: pre-develop
+quality_context: ISO 9001 draft documented information
+---
+
+# Controlled Draft Index
+
+| Category | Document | Purpose |
+|---|---|---|
+| Requirements | [Requirements record](01-requirements/requirements-record.md) | Product-level design inputs and acceptance criteria |
+| Requirements | [Requirements analysis](01-requirements/requirements-analysis.md) | Detailed analysis of Windows-only, GitHub-first, C/C++ evaluation, student management, modes, scenarios, and LMS-excluded baseline |
+| Requirements | [Implementation requirements gap register](01-requirements/implementation-requirements-gap-register.md) | Candidate implementation requirements not yet fully promoted into SRS/IDD/STD |
+| Requirements | [Requirements breakdown structure](01-requirements/requirements-breakdown-structure.md) | Systematic grouping of student lifecycle, operating modes, and derived requirements |
+| Requirements | [Requirements traceability matrix](01-requirements/requirements-traceability-matrix.md) | SRS-to-design-to-test matrix and TDD readiness status for every FR/NFR row |
+| Requirements | [Development constraints](01-requirements/development-constraints.md) | Desktop, Windows, GitHub, student-management, C/C++ toolchain, privacy, repository, and release constraints |
+| Research analysis | [Classroom benchmark analysis](00-research-analysis/classroom-benchmark-analysis.md) | GitHub Classroom and Google Classroom benchmark for course/student-management efficiency and EduOps differentiation |
+| Research analysis | [Claude implementation requirements gap review](00-research-analysis/claude-implementation-requirements-gap-review.md) | Claude read-only review of missing, misclassified, or under-specified implementation requirements |
+| Research analysis | [Claude configuration requirements review](00-research-analysis/claude-configuration-requirements-review.md) | Claude developer-perspective review of missing configuration contracts before beta implementation |
+| Research analysis | [Requirements consistency review](00-research-analysis/requirements-consistency-review.md) | Read-only review of requirement contradictions, stale open questions, section/control defects, and recommended cleanup actions |
+| Research analysis | [SRS traceability and TDD readiness review](00-research-analysis/srs-traceability-tdd-readiness-review.md) | Review of whether SRS supports exact traceability and test-first implementation |
+| Research analysis | [Beta readiness evaluator loop record](00-research-analysis/beta-readiness-evaluator-loop.md) | Claude/Codex evaluator loop approving SLICE-A beta-directed development start after P0 contract closure |
+| Design planning | [Design and development plan](02-design-planning/design-and-development-plan.md) | Design stages, responsibilities, review gates, and outputs |
+| Design planning | [Service concept](02-design-planning/service-concept.md) | Initial architecture and workflow concept |
+| Design planning | [Git-backed Notion-style assignment concept](02-design-planning/git-backed-notion-assignment-concept.md) | Document-first branch-based concept model and repository structures |
+| Design planning | [Repository permission and assignment workflow](02-design-planning/repository-permission-workflow.md) | Permission model, sync workflow, submission branch, update model, and conflict prevention |
+| Design planning | [Data API and document model](02-design-planning/data-api-document-model.md) | Database, API, document, validation, module, and tech-stack analysis |
+| Design planning | [Fast native desktop UI baseline](02-design-planning/fast-native-desktop-ui-baseline.md) | conditional Next.js/web-stack allowance, fast UI principles, performance expectations, platform-specific UI allowance, and open UI implementation questions |
+| Design planning | [Graph table image rendering profile](02-design-planning/graph-table-image-rendering-profile.md) | Controlled rendering contract for graphs, tables, images, fallbacks, evidence, and verification fixtures |
+| Design planning | [Role-separated UI and feature model](02-design-planning/role-separated-ui-feature-model.md) | Distinct student, instructor/professor, TA, and admin UI surfaces, permissions, and feature sets |
+| Design planning | [Rendering engine strategy](02-design-planning/rendering-engine-strategy.md) | Conditional Next.js/web technology stance and HTML5/SVG/Canvas/WebGL/custom-renderer strategy |
+| Design planning | [Rendering engine cost and reuse analysis](02-design-planning/rendering-engine-cost-reuse-analysis.md) | Cost/time/reuse estimate for rendering adapter, reusable core, and full custom engine options |
+| Design planning | [Classroom efficiency optimization plan](02-design-planning/classroom-efficiency-optimization-plan.md) | Workflow/UI/fixture plan for Google-Classroom-like course management, GitHub-Classroom-like evidence, and EduOps local-first controls |
+| Design planning | [Student knowledge system and export profile](02-design-planning/student-knowledge-export-profile.md) | Notion-style assignment execution, student-owned knowledge-system formation, and controlled DOCX/HWP/HWPX export profile |
+| Design planning | [Notion-style editing requirements profile](02-design-planning/notion-style-editing-requirements-profile.md) | Controlled editor requirements for block editing, autosave, validation, Git evidence, Korean IME, export round-trip, and role/path permissions |
+| Design planning | [Software design description](02-design-planning/software-design-description.md) | Architecture, components, state model, repository topology, and SRS-to-design mapping |
+| Design planning | [Interface design description](02-design-planning/interface-design-description.md) | Logical interfaces for course, roster, assignment, workspace, rendering, submission, evaluation, feedback, audit, and override |
+| Design planning | [Student UI workflow specification](02-design-planning/student-ui-workflow-spec.md) | Student-focused dashboard, assignment, workspace, validation, submit, feedback, and sync flows |
+| Design planning | [Instructor UI workflow specification](02-design-planning/instructor-ui-workflow-spec.md) | Instructor/professor course, roster, authoring, publication, monitoring, review, feedback, export, and recovery flows |
+| Design planning | [Role permission matrix](02-design-planning/role-permission-matrix.md) | Role and scope permissions for student, instructor, TA, admin, evaluator, and sync worker |
+| Design planning | [Access control and authorization model](02-design-planning/access-control-authorization-model.md) | Scoped RBAC/policy model, protected resources, authorization decision records, and access-control fixture requirements |
+| Design planning | [Technology stack decision record](02-design-planning/technology-stack-decision-record.md) | Accepted Windows desktop-first/local-first beta stack and closure for DEC-009/DEC-010 |
+| Design planning | [Canonical domain IDL](02-design-planning/canonical-domain-idl.md) | Schema-like Course, roster, assignment, document, submission, evaluation, export, audit, and diagnostic records |
+| Design planning | [Process topology and IPC contract](02-design-planning/process-topology-and-ipc-contract.md) | Desktop shell, local backend, worker, adapter, persistence layers and command/query envelope |
+| Design planning | [Module and package layout](02-design-planning/module-and-package-layout.md) | Planned source tree, package ownership, dependency direction, and forbidden dependencies |
+| Design planning | [Internal API contract](02-design-planning/internal-api-contract.md) | First beta command/query signatures, result envelope, error model, audit and idempotency fields |
+| Design planning | [State machine implementation tables](02-design-planning/state-machine-implementation-tables.md) | Code-authoritative transition tables for lifecycle, assignment, submission, conflicts, and time |
+| Design planning | [Configuration contract](02-design-planning/configuration-contract.md) | Configuration hierarchy, schema, workspace-root, profiles, migration, and audit contract |
+| Design planning | [Credential storage contract](02-design-planning/credential-storage-contract.md) | OS-protected credential-reference, rotation, revocation, and no-raw-secret contract |
+| Design planning | [Usage scenarios](02-design-planning/usage-scenarios.md) | End-to-end user scenarios starting from student registration |
+| V&V | [Verification and validation plan](03-verification-validation/verification-validation-plan.md) | Planned evidence for requirements and scenario/risk controls |
+| V&V | [Software test description](03-verification-validation/software-test-description.md) | Concrete fixture test cases and requirements-to-test traceability |
+| V&V | [Fixture corpus and harness plan](03-verification-validation/fixture-corpus-and-harness-plan.md) | SLICE-A/B/C local fixture gates, deterministic privacy-safe fixtures, and artifact outputs |
+| V&V | [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md) | Deterministic config merge, secret leak, migration, invalid-config, and offline isolation gates |
+| V&V | [Working demonstration and evidence plan](03-verification-validation/working-demonstration-evidence-plan.md) | Controlled demo levels, DEMO-1 script, evidence package layout, and acceptance criteria for showing EduOps works |
+| Implementation | [Productization roadmap](06-implementation/productization-roadmap.md) | Increment plan from local fixture MVP through GitHub-first integration |
+| Implementation | [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md) | Codex/Claude/Hermes synthesis of implementation blockers and HOW-level gaps |
+| Implementation | [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md) | P0/P1 controlled-document backlog and vertical-slice implementation plan |
+| Risk | [Risk register](04-risk-management/risk-register.md) | Product, operational, privacy, C/C++ execution, GitHub, student-management, and academic-integrity risks |
+| Decisions | [Decision log](05-decisions/decision-log.md) | Accepted and open design-input decisions |
+
+## Traceability seed
+
+- Concept source: Discord pre-develop thread `sweng_edutech`, user idea dated 2026-05-12.
+- Product name: HISYS EduOps Platform.
+- Current baseline: Windows-only desktop Git-backed Notion-style assignment management platform with branch-based submissions, fast controlled UI direction, controlled graph/table/image rendering, role-separated student/instructor UI, scoped access control, student registration scenarios, student management, explicit operating modes, C/C++ as an evaluation profile, LMS excluded, P0 implementation contracts added, configuration/credential contracts added, requirements consistency review recorded, RTM/TDD readiness controls added, local fixture gates required, and GitHub Classroom / Google Classroom benchmark references added for efficiency optimization without promoting LMS/live integrations; differentiation expanded to Notion-style assignment execution, student knowledge-system creation, and DOCX/HWP export, with controlled editor requirements added as a core product capability.
+
+## 2026-05-14 P0 implementation-contract additions
+
+| Category | Document | Purpose |
+|---|---|---|
+| Design planning | [Technology stack decision record](02-design-planning/technology-stack-decision-record.md) | Selects the Tauri/Rust/TypeScript/editor/SQLite/Git/export/packaging beta stack |
+| Design planning | [Canonical domain IDL](02-design-planning/canonical-domain-idl.md) | Defines first implementation schemas for domain and evidence records |
+| Design planning | [Process topology and IPC contract](02-design-planning/process-topology-and-ipc-contract.md) | Defines process boundaries, lifecycle, command/query envelopes, and no-external-process rule |
+| Design planning | [Module and package layout](02-design-planning/module-and-package-layout.md) | Defines source tree and forbidden dependency directions |
+| Design planning | [Internal API contract](02-design-planning/internal-api-contract.md) | Defines first beta commands, queries, errors, audit, and idempotency |
+| V&V | [Fixture corpus and harness plan](03-verification-validation/fixture-corpus-and-harness-plan.md) | Defines SLICE-A/B/C fixture gates and privacy-safe deterministic artifact outputs |
+| Design planning | [State machine implementation tables](02-design-planning/state-machine-implementation-tables.md) | Defines lifecycle, assignment, submission, conflict, and time transition semantics |
+| Design planning | [Configuration contract](02-design-planning/configuration-contract.md) | Defines configuration scopes, precedence, schema/versioning, workspace-root, and profile controls |
+| Design planning | [Credential storage contract](02-design-planning/credential-storage-contract.md) | Defines OS-protected credential references and no-raw-secret behavior |
+| V&V | [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md) | Defines G-CFR configuration and credential verification gates |
+
+## 2026-05-13 Claude review gap-closure additions
+
+| Category | Document | Purpose |
+|---|---|---|
+| Design planning | [Knowledge topology and submission policy](02-design-planning/knowledge-topology-submission-policy.md) | Integrates `knowledge/**` into repository topology, sync, submission, privacy, and evidence rules |
+| Design planning | [Editor stack trade study](02-design-planning/editor-stack-trade-study.md) | Fixture-gated comparison of editor stack candidates and spike selection criteria |
+| Design planning | [Editor block schema baseline](02-design-planning/block-schema.md) | Canonical block schema independent of editor vendor internals |
+| Design planning | [HWP and HWPX export strategy](02-design-planning/hwp-export-strategy.md) | HWPX-first Korean document export route, converter profiles, and manifest controls |
+| Design planning | [Export fidelity acceptance criteria](02-design-planning/export-fidelity-acceptance.md) | Defines canonical-to-derived round-trip, loss categories, and export acceptance thresholds |
+| Design planning | [Evaluation execution profile](02-design-planning/evaluation-execution-profile.md) | Official/advisory evaluation locations, Windows sandbox controls, and evidence schema |
+| Design planning | [Canonical state machine profile](02-design-planning/state-machine-canonical.md) | Separates student lifecycle, submission state, and assignment release/update state |
+| Design planning | [Student knowledge policy](02-design-planning/knowledge-policy.md) | Privacy, academic integrity, reuse, retention, and visibility policy for `knowledge/**` |
+| Research analysis | [GitHub API feasibility analysis](00-research-analysis/github-api-feasibility.md) | GitHub Classroom benchmark KPI feasibility, auth, rate-limit, scale, and outage analysis |
+| Design planning | [GitHub topology and token model](02-design-planning/github-topology-and-token-model.md) | GitHub org/repository topology, naming privacy, and token handling model |
+| Design planning | [Roster schema and identity policy](02-design-planning/roster-schema-and-identity-policy.md) | Controlled CSV/JSON roster fields, encoding, validation, and GitHub identity binding |
+| Design planning | [Performance budget](02-design-planning/performance-budget.md) | Initial P50/P95 budgets for editor, dashboard, export, Git, and evaluation operations |
+| Design planning | [Korean text handling profile](02-design-planning/korean-text-handling-profile.md) | Korean IME, Unicode normalization, font fallback, search/hash stability controls |
+| Design planning | [Accessibility baseline](02-design-planning/accessibility-baseline.md) | Keyboard, focus, screen-reader, visual indicator, and artifact alternative requirements |
+| Design planning | [Repository retention and LFS policy](02-design-planning/repository-retention-and-lfs-policy.md) | Repository growth, binary artifact, generated report, archive, and LFS controls |
+
+## 2026-05-13 Notion-style storage addition
+
+| Category | Document | Purpose |
+|---|---|---|
+| Design planning | [Notion-style document storage architecture](02-design-planning/notion-style-document-storage-architecture.md) | Hybrid canonical storage model using editor JSON, deterministic Markdown projection, operation journal, local indexes, assets, and Git checkpoints |
+
+## 2026-05-13 storage gap-closure additions
+
+| Category | Document | Purpose |
+|---|---|---|
+| Design planning | [Repository retention and LFS policy](02-design-planning/repository-retention-and-lfs-policy.md) | Includes Git/LFS/local-only policy for `.eduops.json`, projection manifests, assets, autosaves, journals, and indexes |
+| Design planning | [Editor stack trade study](02-design-planning/editor-stack-trade-study.md) | Includes storage architecture conformance gate for editor toolkit selection |
+
+
+## 2026-05-14 SRS-derived design/test expansion
+
+The current package expands SRS v1.6.0 into [Software Design Description](02-design-planning/software-design-description.md) §14, [Interface Design Description](02-design-planning/interface-design-description.md) §9, [Software Test Description](03-verification-validation/software-test-description.md) §17, and [Requirements Traceability Matrix](01-requirements/requirements-traceability-matrix.md) v0.2.0.
+
+
+## 2026-05-14 Claude SRS design/STD review disposition
+
+- [Claude SRS-derived design and STD review](00-research-analysis/claude-srs-design-std-review.md) records a read-only `PASS_WITH_FINDINGS` review.
+- Disposition: no baseline contradiction; RTM/STD wording corrected from apparent exact coverage to grouped planning coverage; production coding remains blocked until executable SLICE-A test cards exist.
+
+
+## 2026-05-14 GitHub integration implementation requirement disposition
+
+- [GitHub Integration Implementation Requirements Review](00-research-analysis/github-integration-implementation-requirements-review.md): product-level SRS is sufficient for direction, but GitHub modules require implementation-level adapter requirements before coding.
+- [GitHub Adapter Specification](02-design-planning/github-adapter-specification.md): defines fake/local, mock, dry-run, sandbox, and live modes; credential-reference boundary; operations; result fields; errors; audit; and `GH-FIX-*` TDD gates.
+
+
+## GitHub adapter SRS promotion note
+
+SRS §19 promotes GitHub adapter implementation requirements and downstream traceability into SDD §15, IDD §10, STD §18/§19, and RTM §8.
+
+
+## 2026-05-14 GitHub adapter SDD progress
+
+- [GitHub Adapter Software Design Description](02-design-planning/github-adapter-software-design-description.md): detailed SDD for `EDUOPS-FR-080..084` and `EDUOPS-NFR-034..036`, including component decomposition, mode state machine, operation design, data structures, submission-state boundary, privacy naming, retry/error behavior, security/audit, module placement, and implementation slices.
+- [Software Design Description](02-design-planning/software-design-description.md) §15 now references the detailed GitHub adapter SDD as the controlled design handoff.
+
+
+## 2026-05-14 Ralph-loop readiness review
+
+- [Ralph Loop Readiness Review](00-research-analysis/ralph-loop-readiness-review.md): Claude and Codex advisory review concluded the current package should not yet run a product-code Ralph loop. The next approved loop is a controlled documentation/test-card closure loop for executable SLICE-A/GH-SLICE-0 test cards, fixture/harness schema, and build/dev baseline.
+
+
+## 2026-05-14 Ralph-loop closure package
+
+- [SLICE-A and GH-SLICE-0 Executable Test Cards](03-verification-validation/slice-a-executable-test-cards.md)
+- [Build, Packaging, and Release Engineering Baseline](06-implementation/build-packaging-release-engineering.md)
+- [Git Adapter Specification](02-design-planning/git-adapter-specification.md)
+- [Local Storage Adapter Specification](02-design-planning/local-storage-adapter-specification.md)
+- Fixture corpus: `fixtures/shared/`, `fixtures/slice-a/`, `fixtures/github/fake-local-no-network/`, `fixtures/schema/run-summary.schema.json`
+
+
+## 2026-05-14 GitHub clone-only clarification
+
+- [GitHub Clone-Only Baseline Review](00-research-analysis/github-clone-only-baseline-review.md)
+- [GitHub Adapter Specification](02-design-planning/github-adapter-specification.md) — clone-only adapter contract
+- [GitHub Adapter Software Design Description](02-design-planning/github-adapter-software-design-description.md) — clone-only SDD

@@ -1,0 +1,44 @@
+# Local runtime and dependency environments
+.venv/
+venv/
+env/
+node_modules/
+
+# Python caches and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Repository-root build/generated/transient outputs
+/build/
+/dist/
+*.egg-info/
+target/
+.cache/
+.tmp/
+tmp/
+
+# Logs and local process files
+*.log
+*.pid
+*.sock
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.template
+*.pem
+*.key
+*.secret

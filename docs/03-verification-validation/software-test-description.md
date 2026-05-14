@@ -1,0 +1,362 @@
+---
+title: Software Test Description
+document_id: SWENG-EDUTECH-STD
+version: 1.0.0
+status: draft
+date: 2026-05-14
+owner: pre-develop
+quality_context: ISO 9001 draft documented information
+---
+
+# Software Test Description
+
+## 1. Purpose
+
+This document defines implementation-readiness tests for the EduOps baseline. It complements the V&V plan by listing concrete fixture scenarios and acceptance expectations.
+
+## 2. Test environment assumptions
+
+- Local project fixture with one course, one section, one instructor, one TA, one admin/operator, and at least five students.
+- GitHub operations may be simulated by a local Git backend until live connector approval.
+- Rendering tests use local fixtures and do not depend on remote-only rendering.
+- Evaluation tests use safe C/C++ sample programs and resource-limited harnesses.
+
+## 3. Test case seed set
+
+| Test ID | Scenario | Expected evidence |
+|---|---|---|
+| STD-001 | Import valid roster | Roster import record, file hash, accepted rows |
+| STD-002 | Reject invalid roster rows | Rejected row report, no invalid active student |
+| STD-003 | Student claims GitHub identity | Pending binding record |
+| STD-004 | Instructor approves identity | Bound student record and duplicate check evidence |
+| STD-005 | Provision workspace | Workspace path, submission namespace, permission evidence |
+| STD-006 | Publish assignment version | Assignment version ref/SHA and release record |
+| STD-007 | Student opens assignment | Read-only assignment view and rendered graph/table/image artifacts |
+| STD-008 | Student edits workspace | Workspace commit only modifies allowed paths |
+| STD-009 | Student receives assignment update | Update notice and assignment-only sync |
+| STD-010 | Workspace preservation | Student work unchanged after assignment sync |
+| STD-011 | Student submits | Submission branch/tag/snapshot/metadata exist |
+| STD-012 | Offline queued submission | Queued state not shown as confirmed |
+| STD-013 | Remote confirmation | Pushed/confirmed states become visible only after backend evidence |
+| STD-014 | C program passes evaluation | Toolchain profile, logs, result evidence |
+| STD-015 | C++ compile failure | Controlled failure evidence and feedback candidate |
+| STD-016 | Infinite loop/malicious fixture | Timeout/resource-limit evidence |
+| STD-017 | TA reviews submission | Review note/rubric draft without unauthorized controls |
+| STD-018 | Instructor releases feedback | Release record and student-visible feedback |
+| STD-019 | Student UI cannot access instructor controls | UI and backend permission denial evidence |
+| STD-020 | Instructor UI cannot edit student workspace silently | Blocked action or authorized override flow |
+| STD-021 | Large table renders | Responsive table view and export consistency |
+| STD-022 | Graph renders with fallback | Source, renderer profile, snapshot/fallback evidence |
+| STD-023 | Missing image detected | Warning, blocked export or explicit missing evidence |
+| STD-024 | Audit export | Grade/evidence/audit package with SHAs and redaction |
+| STD-025 | Manual override | Reason/scope/actor/before-after audit record |
+| STD-026 | Default-deny access control | Missing role/scope/resource/action denies protected request |
+| STD-027 | Direct-call permission bypass attempt | Backend/application authorization denies action hidden from UI |
+| STD-028 | Authorization decision audit | Identity/export/override decisions produce authorization decision records |
+
+## 4. Requirements-to-test traceability
+
+| Requirement group | Test coverage |
+|---|---|
+| Course/student management | STD-001..STD-005 |
+| Assignment/workspace/sync | STD-006..STD-010 |
+| Submission/evidence | STD-011..STD-013, STD-024 |
+| Evaluation | STD-014..STD-016 |
+| Review/feedback | STD-017..STD-018 |
+| Role separation and access control | STD-019..STD-020, STD-026..STD-028 |
+| Rendering | STD-007, STD-021..STD-023 |
+| Recovery/manual override | STD-025 |
+
+## 5. Acceptance baseline
+
+A prototype is not implementation-ready until all fixture tests have a pass/fail harness, expected evidence files, and documented known gaps. Live GitHub or live evaluation side effects require separate approval after local fixture gates pass.
+
+## 6. Classroom benchmark fixture tests
+
+| Test ID | Trace | Test objective | Acceptance seed |
+|---|---|---|---|
+| STD-029 | EDUOPS-FR-036, EDUOPS-NFR-015 | Verify 30-student course operations dashboard and roster/provisioning status counts. | Dashboard counts match fixture records and exception queue. |
+| STD-030 | EDUOPS-FR-037 | Verify repository/evidence view hides Git CLI complexity while preserving SHA/branch/status traceability. | Instructor can reconstruct a submission from UI evidence. |
+| STD-031 | EDUOPS-FR-038 | Verify bulk operations with per-record exception handling. | Valid records complete; invalid records remain blocked with reason/audit. |
+| STD-032 | EDUOPS-FR-039, EDUOPS-FR-040 | Verify assignment publication/update preview, diff, acknowledgement, and no-overwrite evidence. | `workspace/**` unchanged and update evidence complete. |
+| STD-033 | EDUOPS-FR-041 | Verify unified feedback release/export flow. | Draft feedback hidden until release; export links evaluation/rubric evidence. |
+
+## 7. Student knowledge and export fixture tests
+
+| Test ID | Trace | Test objective | Acceptance seed |
+|---|---|---|---|
+| STD-034 | EDUOPS-FR-042 | Verify Notion-style execution blocks and required-block validation. | Planning, decision, experiment, code, graph, table, image, and reflection blocks validate and export to canonical Markdown. |
+| STD-035 | EDUOPS-FR-043, EDUOPS-NFR-017 | Verify student-owned knowledge workspace. | `knowledge/**` notes, links, references, and index are student-editable, privacy-scoped, and not overwritten by assignment sync. |
+| STD-036 | EDUOPS-FR-044, EDUOPS-FR-046, EDUOPS-NFR-016 | Verify DOCX report export. | DOCX preserves Korean/English text, headings, code, tables, images, citations, and manifest hash/source SHA. |
+| STD-037 | EDUOPS-FR-045, EDUOPS-FR-046, EDUOPS-NFR-016 | Verify HWP/HWPX export or controlled fallback. | HWPX/HWP output validates required content or records explicit converter/profile warning without losing canonical evidence. |
+| STD-038 | EDUOPS-FR-046, EDUOPS-NFR-017 | Verify export privacy/redaction and manifest evidence. | Export manifest includes source SHA, template version, tool profile, content hash, warnings, redaction profile, actor, and timestamp. |
+
+## 8. Editor fixture tests
+
+| Test ID | Trace | Test objective | Acceptance seed |
+|---|---|---|---|
+| STD-039 | EDUOPS-FR-047, EDUOPS-FR-051 | Verify controlled block editor capabilities. | Text, code, table, graph, image, reference, experiment, decision, reflection, and report placeholder blocks preserve block IDs and payloads. |
+| STD-040 | EDUOPS-FR-048 | Verify autosave/checkpoint/undo/redo/history recovery. | Student restores a prior checkpoint linked to Git evidence without Git CLI. |
+| STD-041 | EDUOPS-FR-049 | Verify editor validation. | Required blocks, citations, assets, report sections, privacy/redaction, deadline, and export readiness checks produce actionable results. |
+| STD-042 | EDUOPS-FR-050 | Verify editor permission enforcement. | Student cannot edit assignment originals/protected metadata; instructor cannot silently edit student content; direct-call bypass is denied. |
+| STD-043 | EDUOPS-NFR-018 | Verify Korean IME and editor performance. | Korean/English mixed text, large table, diagram, image, code/log blocks remain responsive under the accepted performance budget. |
+| STD-044 | EDUOPS-NFR-019 | Verify editor JSON/Markdown/rendered/export round-trip. | Round-trip preserves content or records explicit loss/warning records and export manifest references. |
+
+## 9. Claude review gap-closure test seeds
+
+| Test ID | Scenario | Expected evidence |
+|---|---|---|
+| STD-045 | Knowledge topology submission inclusion | `knowledge/**` sync protection, submission scope, metadata, and privacy redaction evidence |
+| STD-046 | Canonical block schema validation | Stable block IDs, types, privacy classes, source payloads, export bindings, and validation states |
+| STD-047 | Export fidelity acceptance | DOCX/HWPX/HWP derived output maps required blocks and records warning/loss categories |
+| STD-048 | Evaluation execution profile | Advisory local pre-check cannot become official evidence; official runner records sandbox/toolchain/log evidence |
+| STD-049 | Canonical state machine transitions | Queued, pushed, confirmed, evaluated, reopened, and feedback states are enforced separately from lifecycle |
+| STD-050 | GitHub feasibility dry-run | Auth model, rate-limit, retry, naming privacy, and token-reference checks pass in sandbox/dry-run |
+| STD-051 | Korean text handling | IME composition, Unicode normalization, font fallback, search/hash stability, and export records pass |
+| STD-052 | Accessibility baseline | Keyboard, focus, screen-reader labels, alt text, and non-color-only indicators pass core workflows |
+| STD-053 | Roster schema identity binding | UTF-8 roster import, duplicate detection, GitHub claim approval, and provisioning evidence pass |
+| STD-054 | Performance budget | Editor/autosave/Git/dashboard/export/evaluation P50/P95 seed measurements are recorded |
+| STD-055 | Repository retention | Generated reports/logs/assets follow retention/LFS/artifact policy and do not bloat canonical evidence unnecessarily |
+
+## 10. Notion-style storage test seeds
+
+| Test ID | Scenario | Expected evidence |
+|---|---|---|
+| STD-056 | Save canonical document | Editor JSON snapshot, Markdown projection, hashes, schema version, and Git checkpoint link exist |
+| STD-057 | Replay operation journal after crash | Latest autosaved revision restored with no block ID loss |
+| STD-058 | Reorder and edit blocks | Stable block IDs preserve feedback, validation, export bindings, and evidence refs |
+| STD-059 | Rebuild local indexes | Search/render/block indexes deleted and rebuilt from canonical JSON/Markdown/assets |
+| STD-060 | Submit/export materialized revision | Submission/export rejects stale in-memory state and uses checkpointed canonical revision |
+
+## 11. Storage gap-closure test seeds
+
+| Test ID | Scenario | Expected evidence |
+|---|---|---|
+| STD-061 | Markdown projection profile determinism | LF/NFC/GFM-compatible output and identical hash across repeated runs |
+| STD-062 | Lossy typed block projection | Projection manifest records warning/fallback while JSON preserves full semantics |
+| STD-063 | Artifact Git inclusion policy | Canonical JSON/MD/manifest tracked; indexes/autosaves/journals ignored or materialized by rule |
+| STD-064 | Block identity clone/split/merge/delete | Bindings and lineage preserved through template update and tombstone lifecycle |
+| STD-065 | Schema migration and downgrade rejection | Older schema migrates with audit; downgrade and failed migration are blocked/quarantined |
+| STD-066 | Asset privacy and search filter | `student_private` asset/content excluded from unauthorized search/LFS/export |
+| STD-067 | Local storage cleanup | Withdrawal/archive/device-handoff fixture removes or protects journals, autosaves, indexes |
+
+## 12. Implementation executability tests
+
+| Test ID | Scenario | Acceptance expectation |
+|---|---|---|
+| STD-068 | P0 implementation contract presence check | Technology stack, process topology, module/package layout, canonical domain IDL, internal API contract, fixture harness, and state-machine implementation documents exist and are linked. |
+| STD-069 | Vertical-slice gate check | SLICE-A/B plans reference fake/local adapters and block live GitHub/evaluation actions. |
+| STD-070 | Machine-checkable contract readiness check | P0/P1 documents identify schemas, signatures, fixture paths, or validation commands required before implementation. |
+
+## 13. Gap-register promotion tests
+
+| Test ID | Scenario | Acceptance expectation |
+|---|---|---|
+| STD-071 | Gap-register status synchronization | P0 implementation candidates are marked with status and trace to `EDUOPS-FR-067` or related promoted requirements. |
+| STD-072 | Local fixture gate definition | [Fixture corpus and harness plan](fixture-corpus-and-harness-plan.md) defines SLICE-A/B/C IDs, pass/fail criteria, artifacts, commands, and no-live-action blockers. |
+| STD-073 | Privacy-safe fixture data | [Fixture corpus and harness plan](fixture-corpus-and-harness-plan.md) defines deterministic fixture rules with no real PII, credentials, or live service identifiers. |
+| STD-074 | State/time/conflict promotion check | [State machine implementation tables](../02-design-planning/state-machine-implementation-tables.md) promote transition tables, sync conflict handling, and authoritative time semantics before student/submission implementation slices. |
+
+## 14. Working demonstration tests
+
+| Test ID | Scenario | Acceptance expectation |
+|---|---|---|
+| STD-075 | DEMO-1 local fixture run | One instructor, one privacy-safe student, one assignment, one workspace edit, one checkpoint, one local submission snapshot, one advisory C++ result, and one export manifest complete without live external action. |
+| STD-076 | Demo evidence package | `run-summary.json`, command log, validation log, artifacts, Git evidence, and warning/limitation records are present. |
+| STD-077 | Demo claim boundary | DEMO-0 is labeled as storyboard only; DEMO-1/2 are local fixture demonstrations; DEMO-3 is sandbox-only and not production integration evidence. |
+
+## 15. Configuration contract tests
+
+| Test ID | Trace | Scenario | Acceptance expectation |
+|---|---|---|---|
+| STD-078 | EDUOPS-CVR-005 | Deterministic configuration merge | App-default, system, user, course, repository, and runtime override fixture inputs produce byte-identical effective config and hash across repeated runs. |
+| STD-079 | EDUOPS-CVR-006 | Secret leak scan | Logs, Git files, exports, diagnostics, and generated manifests contain no raw token/secret fixture values. |
+| STD-080 | EDUOPS-CVR-007 | Configuration migration | Schema migration preserves required keys, records before/after hashes, and rejects unsafe downgrade. |
+| STD-081 | EDUOPS-CVR-008 | Invalid configuration handling | Unknown protected keys and malformed values produce explicit errors and safe read-only or blocked boot behavior. |
+| STD-082 | EDUOPS-CVR-009 | Offline isolation | Offline mode fixture records zero live GitHub/network adapter calls. |
+| STD-083 | EDUOPS-CNFR-011 | Student protected-config denial | Student actor cannot read credential keys or protected course/repository policy values and a denial audit event is recorded. |
+
+
+## 16. Traceability and TDD governance tests
+
+| Test ID | Trace | Scenario | Acceptance expectation |
+|---|---|---|---|
+| STD-084 | EDUOPS-FR-078, EDUOPS-NFR-033 | Requirements traceability matrix completeness | Every SRS `EDUOPS-FR-*` and `EDUOPS-NFR-*` row appears in the RTM with Exact, Grouped, or Gap status; implementation-start candidates must have an exact test or fixture anchor. |
+| STD-085 | EDUOPS-FR-079, EDUOPS-NFR-032 | TDD evidence record check | Implementation evidence for a behavior includes requirement ID, design anchor, exact test command, expected RED failure, observed GREEN pass, and refactor/regression command. |
+
+## 17. SRS-derived exact test design matrix
+
+This section adds SRS-derived test-design anchors. These anchors do not replace `STD-001..STD-085`; they provide a per-requirement planning index. Claude read-only review on 2026-05-14 found that these rows are grouped planning anchors, not executable TDD test cards. A behavior is coding-ready only when the selected row is converted into an executable fixture command with requirement-specific expected RED output and GREEN evidence.
+
+| Test anchor | Requirement ID | Base STD group | Acceptance focus | Expected RED condition |
+|---|---|---|---|---|
+| `STD-SRS-FR-001` | `EDUOPS-FR-001` | STD-001..STD-005 | Fixture course metadata validates without LMS credentials. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-002` | `EDUOPS-FR-002` | STD-001..STD-005 | Roster import record includes file hash, schema version, actor, timestamp, validation result, and rejected rows. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-003` | `EDUOPS-FR-003` | STD-001..STD-005 | Student registry fixture validates required/optional fields and redaction behavior. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-004` | `EDUOPS-FR-004` | STD-001..STD-005 | Two students cannot be approved with the same GitHub identity unless an override record exists. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-005` | `EDUOPS-FR-005` | STD-001..STD-005 | State-transition tests reject invalid transitions. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-006` | `EDUOPS-FR-006` | STD-001..STD-005 | Provisioning evidence links roster ID, GitHub identity, workspace path, repository/branch, and assignment instance. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-007` | `EDUOPS-FR-007` | STD-001..STD-005 | Student dashboard fixture shows consistent state across assignment, GitHub, and evaluation records. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-008` | `EDUOPS-FR-008` | STD-001..STD-005 | Status changes affect submission eligibility and are audit logged. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-009` | `EDUOPS-FR-009` | STD-006..STD-013 | Instructor can version and reuse a C/C++ problem package across at least two assignment instances. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-010` | `EDUOPS-FR-010` | STD-006..STD-013 | Instance metadata records source problem version, course, section, release window, due date, and C/C++ evaluation profile. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-011` | `EDUOPS-FR-011` | STD-006..STD-013 | Each workspace contains read-only assignment content and a writable C/C++ work area. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-012` | `EDUOPS-FR-012` | STD-006..STD-013 | Attempted edits to assignment areas are blocked or redirected to the workspace area. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-013` | `EDUOPS-FR-013` | STD-006..STD-013 | Commit metadata links student, assignment instance, assignment version, timestamp, and action type. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-014` | `EDUOPS-FR-014` | STD-006..STD-013 | Submission evidence includes commit SHA, assignment version, student workspace snapshot, eligibility/late status, and confirmation state. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-015` | `EDUOPS-FR-015` | STD-006..STD-013 | Update test shows changed assignment files and unchanged student files, with conflict/notice record if needed. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-016` | `EDUOPS-FR-016` | STD-006..STD-013 | Windows desktop notification and in-app change log are generated for an assignment update. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-017` | `EDUOPS-FR-017` | STD-014..STD-018, STD-024 | Evaluation run records input snapshot SHA, compiler/toolchain profile, command, result, logs, and generated feedback. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-018` | `EDUOPS-FR-018` | STD-014..STD-018, STD-024 | Evaluation evidence includes compiler name/version, standard flag, build profile, OS, and timeout/resource limits. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-019` | `EDUOPS-FR-019` | STD-014..STD-018, STD-024 | Review view links submitted files, history, compile/test results, rubric entries, and feedback record. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-020` | `EDUOPS-FR-020` | STD-014..STD-018, STD-024 | Feedback release evidence includes reviewer, rubric version, timestamp, visible result set, and affected student IDs. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-021` | `EDUOPS-FR-021` | STD-014..STD-018, STD-024 | Audit export contains actor, action, timestamp, object ID, Git SHA where applicable, before/after state where applicable, and outcome. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-022` | `EDUOPS-FR-022` | STD-014..STD-018, STD-024 | CSV/JSON exchange fixtures pass validation, redaction, and traceability checks without LMS credentials. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-023` | `EDUOPS-FR-023` | STD-019..STD-028 | A fixture GitHub configuration can be validated without exposing raw secrets. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-024` | `EDUOPS-FR-024` | STD-019..STD-028 | Git backend interface tests pass against a GitHub fixture and a local/self-hosted-Git simulator. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-025` | `EDUOPS-FR-025` | STD-019..STD-028 | Permission matrix tests cover allowed and blocked actions for each mode. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-026` | `EDUOPS-FR-026` | STD-019..STD-028 | UI scenario shows visible mode/context before publish, submit, evaluate, export, and override actions. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-027` | `EDUOPS-FR-027` | STD-019..STD-028 | Confirmation evidence is recorded for high-impact transitions. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-028` | `EDUOPS-FR-028` | STD-019..STD-028 | Offline submission queue test distinguishes queued, pushed, and confirmed states. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-029` | `EDUOPS-FR-029` | STD-019..STD-028 | Override requires actor, reason, scope, timestamp, affected record, and before/after state. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-030` | `EDUOPS-FR-030` | STD-019..STD-028 | Traceability tests map a submission snapshot back to the bank item, assignment version, instance, workspace commit, and submission branch/tag. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-031` | `EDUOPS-FR-031` | STD-019..STD-028 | A fixture assignment round-trips editor JSON to Markdown export and submission branch snapshot. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-032` | `EDUOPS-FR-032` | STD-019..STD-028 | Automatic validation fixtures produce pass/fail evidence for each check. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-033` | `EDUOPS-FR-033` | STD-019..STD-028 | Rendering fixtures verify graph fallback/source, table layout/large-table behavior, image path/caption/missing-file handling, and export/submission evidence consistency. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-034` | `EDUOPS-FR-034` | STD-019..STD-028 | Role UI fixtures verify that each role sees only allowed navigation/actions and that blocked functions are inaccessible through UI and backend permission checks. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-035` | `EDUOPS-FR-035` | STD-019..STD-028 | Access-control fixtures verify default-deny behavior, role/scope checks, high-impact confirmations, audit events, and direct-call denial independent of UI hiding. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-036` | `EDUOPS-FR-036` | STD-029..STD-033 | Dashboard fixture shows counts, exceptions, and drilldowns for a 30-student course. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-037` | `EDUOPS-FR-037` | STD-029..STD-033 | Instructor can inspect repository, branch, SHA, submission, and evaluation evidence from the UI. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-038` | `EDUOPS-FR-038` | STD-029..STD-033 | Batch operation fixture completes valid records and isolates invalid records with reason/evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-039` | `EDUOPS-FR-039` | STD-029..STD-033 | Publication/update fixture produces a preview and audit packet before applying changes. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-040` | `EDUOPS-FR-040` | STD-029..STD-033 | Correction fixture shows `assignment/**` changed, `workspace/**` unchanged, and acknowledgement records present. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-041` | `EDUOPS-FR-041` | STD-029..STD-033 | Feedback release fixture keeps draft feedback hidden and records release/export evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-042` | `EDUOPS-FR-042` | STD-034..STD-038 | Editor JSON, canonical Markdown, and block-validation fixtures preserve required block semantics. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-043` | `EDUOPS-FR-043` | STD-034..STD-038 | Knowledge fixture creates `knowledge/index.md`, linked notes, and source/evidence references without modifying `assignment/**`. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-044` | `EDUOPS-FR-044` | STD-034..STD-038 | DOCX fixture preserves headings, Korean/English text, tables, images, code blocks, citations, and export manifest/hash. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-045` | `EDUOPS-FR-045` | STD-034..STD-038 | HWPX/HWP fixture either validates generated output or records a controlled unsupported-profile warning without losing canonical evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-046` | `EDUOPS-FR-046` | STD-034..STD-038 | Export manifest fixture validates traceability and privacy/redaction fields. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-047` | `EDUOPS-FR-047` | STD-039..STD-044 | Editor fixture supports role-specific authoring/execution/review modes without exposing blocked actions. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-048` | `EDUOPS-FR-048` | STD-039..STD-044 | Student recovery fixture restores a prior checkpoint and links it to a Git commit without Git CLI use. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-049` | `EDUOPS-FR-049` | STD-039..STD-044 | Validation fixture reports actionable missing/invalid blocks and blocks unsafe export/submission. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-050` | `EDUOPS-FR-050` | STD-039..STD-044 | Direct-call and UI-bypass tests deny unauthorized edits independent of UI hiding. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-051` | `EDUOPS-FR-051` | STD-039..STD-044 | Editor fixture preserves these blocks through editor JSON, canonical Markdown, rendered preview, and export mapping. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-001` | `EDUOPS-NFR-001` | STD-001..STD-028, STD-084..STD-085 | Supported OS matrix states Windows-only and packaging tests run on Windows. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-002` | `EDUOPS-NFR-002` | STD-001..STD-028, STD-084..STD-085 | Scripted usability scenario shows save/submit/update flows through UI. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-003` | `EDUOPS-NFR-003` | STD-001..STD-028, STD-084..STD-085 | Audit export can map a submission to Git SHAs and assignment source version. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-004` | `EDUOPS-NFR-004` | STD-001..STD-028, STD-084..STD-085 | Local storage, export, logs, token references, and evaluation artifacts pass privacy review. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-005` | `EDUOPS-NFR-005` | STD-001..STD-028, STD-084..STD-085 | Test harness demonstrates no access outside permitted workspace paths and no uncontrolled process execution. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-006` | `EDUOPS-NFR-006` | STD-001..STD-028, STD-084..STD-085 | Offline scenario records local commits and later syncs without data loss. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-007` | `EDUOPS-NFR-007` | STD-001..STD-028, STD-084..STD-085 | Malicious/buggy fixture programs are contained and produce controlled failure evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-008` | `EDUOPS-NFR-008` | STD-001..STD-028, STD-084..STD-085 | Installation/configuration scenario completes without any LMS connector. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-009` | `EDUOPS-NFR-009` | STD-001..STD-028, STD-084..STD-085 | Student registry, roster import, identity binding, status changes, and export records pass privacy/audit checks. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-010` | `EDUOPS-NFR-010` | STD-001..STD-028, STD-084..STD-085 | Mode-switching and permission tests pass for all defined modes. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-011` | `EDUOPS-NFR-011` | STD-001..STD-028, STD-084..STD-085 | UI responsiveness tests show long-running Git/validation/evaluation jobs execute asynchronously with progress/error reporting and no UI-thread blocking. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-012` | `EDUOPS-NFR-012` | STD-001..STD-028, STD-084..STD-085 | Rendering performance/fallback tests pass for complex graph, wide/large table, local image, missing image, blocked path, and mixed-document fixtures. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-013` | `EDUOPS-NFR-013` | STD-001..STD-028, STD-084..STD-085 | Student, instructor/professor, TA, and admin/operator permission tests confirm that UI hiding is not the sole access-control mechanism. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-014` | `EDUOPS-NFR-014` | STD-001..STD-028, STD-084..STD-085 | Authorization decision records link actor, role, scope, resource, action, decision, reason, timestamp, and audit event where applicable. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-015` | `EDUOPS-NFR-015` | STD-029..STD-044 | Benchmark report records EDUOPS-BM-001..010 measurements and pass/fail evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-016` | `EDUOPS-NFR-016` | STD-029..STD-044 | Export tests compare source commit, manifest hash, rendered content, warnings, and canonical evidence links. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-017` | `EDUOPS-NFR-017` | STD-029..STD-044 | Knowledge promotion/export fixtures verify scope, redaction, citation/source fields, and instructor visibility policy. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-018` | `EDUOPS-NFR-018` | STD-029..STD-044 | Editor performance fixtures verify no normal UI blocking and controlled degradation/warnings. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-019` | `EDUOPS-NFR-019` | STD-029..STD-044 | Round-trip fixtures compare hashes, block IDs, assets, rendered output, and export warnings. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-052` | `EDUOPS-FR-052` | STD-045..STD-055 | Fixture proves assignment sync never overwrites `knowledge/**`, and submitted knowledge artifacts are traceable through submission metadata. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-053` | `EDUOPS-FR-053` | STD-045..STD-055 | Editor spike compares candidate stack against Korean IME, schema, export, performance, accessibility, and packaging gates. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-054` | `EDUOPS-FR-054` | STD-045..STD-055 | Fixture validates block IDs, types, source payloads, privacy class, export bindings, and warning records. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-055` | `EDUOPS-FR-055` | STD-045..STD-055 | Export fixture maps required blocks to output sections and records loss/warning categories. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-056` | `EDUOPS-FR-056` | STD-045..STD-055 | Evaluation fixture records runner profile, sandbox policy, toolchain, logs, resource limits, and authoritative status. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-057` | `EDUOPS-FR-057` | STD-045..STD-055 | UI/API tests reject treating queued/pushed work as confirmed submission and preserve assignment update acknowledgement state. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-058` | `EDUOPS-FR-058` | STD-045..STD-055 | Knowledge policy fixture verifies visibility levels and promotion/redaction decision evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-059` | `EDUOPS-FR-059` | STD-045..STD-055 | GitHub sandbox/dry-run evidence exists before KPI is marked production-ready. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-060` | `EDUOPS-FR-060` | STD-045..STD-055 | Import fixture validates encoding, duplicates, required fields, privacy flags, approval, and provisioning evidence. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-020` | `EDUOPS-NFR-020` | STD-045..STD-055 | Redaction/visibility tests pass for student-private, submission-evidence, course-review, and example-candidate levels. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-021` | `EDUOPS-NFR-021` | STD-045..STD-055 | Candidate cannot pass D5 unless all critical editor fixtures pass or have accepted mitigations. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-022` | `EDUOPS-NFR-022` | STD-045..STD-055 | Export manifest fixture contains all required fields and no silent loss of required blocks. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-023` | `EDUOPS-NFR-023` | STD-045..STD-055 | Performance fixture records hardware profile and verifies seed thresholds or controlled warnings. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-024` | `EDUOPS-NFR-024` | STD-045..STD-055 | Accessibility fixture validates core workflows before classroom pilot. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-061` | `EDUOPS-FR-061` | STD-056..STD-067 | Fixture saves one document and verifies JSON hash, Markdown hash, stable block IDs, and Git checkpoint metadata. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-062` | `EDUOPS-FR-062` | STD-056..STD-067 | Crash-recovery fixture replays journal operations to restore the latest autosaved revision. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-063` | `EDUOPS-FR-063` | STD-056..STD-067 | Fixture deletes local indexes and rebuilds them from canonical JSON/Markdown/assets without evidence loss. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-025` | `EDUOPS-NFR-025` | STD-056..STD-067 | Repeated materialization of the same block graph produces identical JSON/projection hashes under the pinned projection profile: GFM/CommonMark-compatible Markdown, LF line endings, NFC Unicode normalization, stable frontmatter order, deterministic table/list/code-fence formatting, and explicit lossy-block warnings. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-026` | `EDUOPS-NFR-026` | STD-056..STD-067 | Reorder/edit fixture keeps comments, validation, export mappings, and evidence links attached to the intended block IDs. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-064` | `EDUOPS-FR-064` | STD-056..STD-067 | Fixtures preserve comment, feedback, export, validation, and evidence bindings through template cloning, update, reorder, split/merge, and deletion. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-065` | `EDUOPS-FR-065` | STD-056..STD-067 | Migration fixtures upgrade an older schema, reject unsafe downgrade, quarantine failed migration, and preserve hashes/audit records. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-066` | `EDUOPS-FR-066` | STD-056..STD-067 | Repository-policy fixture verifies which artifacts are tracked, ignored, LFS-managed, local-only, encrypted, or exportable by privacy class. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-027` | `EDUOPS-NFR-027` | STD-056..STD-067 | Projection manifest lists lossless/lossy/fallback blocks with severity and the JSON source hash. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-028` | `EDUOPS-NFR-028` | STD-056..STD-067 | Fixture verifies at-rest protection setting, lifecycle deletion trigger, and no instructor/global search exposure for `student_private` content. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-067` | `EDUOPS-FR-067` | STD-068..STD-083 | All P0 documents, including `configuration-contract.md` and `credential-storage-contract.md`, exist, are linked from INDEX, and are referenced by the roadmap before SLICE-A implementation. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-068` | `EDUOPS-FR-068` | STD-068..STD-083 | SLICE-A/B fixture gates pass before any live connector is enabled. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-029` | `EDUOPS-NFR-029` | STD-068..STD-083 | P0/P1 documents include schemas/signatures/commands or explicitly justify manual-only controls. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-069` | `EDUOPS-FR-069` | STD-068..STD-083 | Register rows for P0 candidates include status and promotion trace. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-070` | `EDUOPS-FR-070` | STD-068..STD-083 | `EDUOPS-CVR-001` and `EDUOPS-CVR-002` are promoted into STD/V&V before SLICE-A. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-071` | `EDUOPS-FR-071` | STD-068..STD-083 | P0/P1 documents or SRS sections cover transition tables, sync conflict rules, and time service semantics. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-072` | `EDUOPS-FR-072` | STD-068..STD-083 | Gap register maps each adapter/taxonomy to a candidate ID and target control document. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-073` | `EDUOPS-FR-073` | STD-068..STD-083 | [Configuration Contract](../02-design-planning/configuration-contract.md) defines scopes, precedence, protected keys, schema versioning, migration, and audit behavior. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-074` | `EDUOPS-FR-074` | STD-068..STD-083 | Configuration fixture proves first-run boot and invalid-root handling. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-075` | `EDUOPS-FR-075` | STD-068..STD-083 | [Credential Storage Contract](../02-design-planning/credential-storage-contract.md) and secret-leak fixtures pass. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-076` | `EDUOPS-FR-076` | STD-068..STD-083 | [Internal API Contract](../02-design-planning/internal-api-contract.md) includes configuration and credential command/query signatures. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-077` | `EDUOPS-FR-077` | STD-068..STD-083 | Configuration fixture plan covers the key families before affected implementation slices. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-030` | `EDUOPS-NFR-030` | STD-068..STD-083 | [Configuration Fixture Plan](../03-verification-validation/configuration-fixture-plan.md) defines `CFG-FIX-001..007` and STD-078..083. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-NFR-031` | `EDUOPS-NFR-031` | STD-068..STD-083 | Access-control and configuration fixtures record allowed/denied `ConfigSet` and credential queries. | Requirement-specific executable fixture command is still required; until then this row is a grouped planning anchor, not RED evidence. |
+| `STD-SRS-FR-078` | `EDUOPS-FR-078` | STD-084..STD-085 | [Requirements Traceability Matrix](../01-requirements/requirements-traceability-matrix.md) exists, is linked from README/INDEX, and marks each SRS requirement as Exact, Grouped, or Gap before implementation. | A task without RTM/test-first evidence fails the governance check. |
+| `STD-SRS-FR-079` | `EDUOPS-FR-079` | STD-084..STD-085 | Implementation task evidence records requirement ID, design anchor, test command, expected RED failure, GREEN pass result, and refactor/regression command. | A task without RTM/test-first evidence fails the governance check. |
+| `STD-SRS-NFR-032` | `EDUOPS-NFR-032` | STD-084..STD-085 | Commit or evidence package includes failing-test evidence before the implementation change and passing-test evidence after the minimal implementation. | A task without RTM/test-first evidence fails the governance check. |
+| `STD-SRS-NFR-033` | `EDUOPS-NFR-033` | STD-084..STD-085 | RTM row status is Exact or a slice-specific test card exists before coding starts. | A task without RTM/test-first evidence fails the governance check. |
+
+### 17.1 Claude review disposition
+
+The `STD-SRS-*` rows are not proof of executable tests. They identify where each SRS row should be converted into a concrete test card. For implementation, a row must be supplemented with fixture path, exact command, expected failure output for RED, expected evidence path for GREEN, and no-live-action assertion where applicable.
+
+## 18. TDD execution evidence record
+
+For each implemented behavior, the implementation evidence package shall include:
+
+| Field | Required content |
+|---|---|
+| Requirement ID | One or more `EDUOPS-FR-*` / `EDUOPS-NFR-*` IDs from the SRS. |
+| Design anchor | SDD component and IDD interface row. |
+| Test anchor | Exact `STD-*` or `STD-SRS-*` anchor. |
+| RED command/output | Focused test command and failure output showing the missing behavior. |
+| GREEN command/output | Focused test command and passing output after minimal implementation. |
+| Refactor/regression command/output | Related/full validation proving no regression. |
+| Evidence artifacts | Fixture inputs, run summary, audit event, manifests, hashes, and no-live-action flag where applicable. |
+
+
+## 18. GitHub adapter implementation fixture gates
+
+These gates refine `STD-050`, `STD-079`, `STD-082`, `STD-084`, and `STD-085` for GitHub integration modules. They are exact fixture targets that must be converted into executable test commands before GitHub adapter source-code implementation.
+
+| Test ID | Trace | Scenario | Acceptance expectation |
+|---|---|---|---|
+| STD-086 | GH-FIX-001, EDUOPS-CIR-006, EDUOPS-CVR-009 | Fake-local GitHub mode network denial | Test harness proves zero network calls and zero external side effects for fake-local adapter mode. |
+| STD-087 | GH-FIX-002, EDUOPS-CIR-006 | Mock HTTP GitHub response handling | Mock server fixtures cover success, auth failure, scope denial, rate limit, secondary rate limit, timeout, and retry ceiling. |
+| STD-088 | GH-FIX-003, EDUOPS-FR-059 | GitHub privacy naming policy | Repository, branch, team, and ref names reject raw student IDs or visible PII and use pseudonymous controlled IDs. |
+| STD-089 | GH-FIX-004, EDUOPS-FR-075, EDUOPS-NFR-031 | GitHub credential non-leakage | Raw credential fixture values do not appear in logs, Git files, exports, diagnostics, result envelopes, or audit text. |
+| STD-090 | GH-FIX-005, EDUOPS-FR-028 | GitHub submission state boundaries | Queued, pushed, and confirmed states remain distinct and cannot be promoted without adapter evidence. |
+| STD-091 | GH-FIX-006, EDUOPS-FR-068 | Sandbox/live mutation gate | Repository creation, collaborator invitation, branch protection, webhook/check-run, and submission-ref mutation are blocked until explicit sandbox/live approval. |
+
+
+## 19. SRS-promoted GitHub adapter requirement anchors
+
+| Test anchor | Requirement ID | Base STD gate | Acceptance focus | Expected RED condition |
+|---|---|---|---|---|
+| `STD-SRS-FR-080` | `EDUOPS-FR-080` | STD-086, STD-091 | Adapter mode defaults to fake-local and blocks unauthorized sandbox/live modes. | A missing or bypassed adapter-mode gate permits a network call or live mutation attempt. |
+| `STD-SRS-FR-081` | `EDUOPS-FR-081` | STD-087 | Required GitHub operations return controlled result envelopes in mock-http mode. | A required operation lacks idempotency, side-effect class, audit fields, or mock response handling. |
+| `STD-SRS-FR-082` | `EDUOPS-FR-082` | STD-089 | Credential reference flow never exposes raw credential values. | A raw credential fixture value appears in any adapter-visible artifact. |
+| `STD-SRS-FR-083` | `EDUOPS-FR-083` | STD-090 | Queued, pushed, and confirmed submission states remain distinct. | A queued or pushed-only record is represented as confirmed without adapter evidence. |
+| `STD-SRS-FR-084` | `EDUOPS-FR-084` | STD-091 | Sandbox/live mutation requires explicit gate approval. | Repository, collaborator, branch-policy, webhook/check-run, or submission-ref mutation proceeds without approval evidence. |
+| `STD-SRS-NFR-034` | `EDUOPS-NFR-034` | STD-086, STD-087 | Fake-local and mock-http fixtures pass before sandbox/live connector action. | GitHub code requires a live service to pass local tests. |
+| `STD-SRS-NFR-035` | `EDUOPS-NFR-035` | STD-088 | Visible GitHub names avoid raw student identifiers and visible PII. | Raw roster/student identifier appears in planned repository, branch, team, or ref names. |
+| `STD-SRS-NFR-036` | `EDUOPS-NFR-036` | STD-087 | Error taxonomy and retry/terminal behavior are deterministic under mock responses. | Rate-limit, auth, scope, timeout, privacy, or gate-denial response is unclassified or silently retried indefinitely. |
+
+
+## 20. Executable SLICE-A and GH-SLICE-0 test cards
+
+[SLICE-A and GH-SLICE-0 Executable Test Cards](slice-a-executable-test-cards.md) close the first Ralph-loop readiness gap by defining exact commands, fixture paths, RED conditions, GREEN evidence paths, and no-live-action assertions for:
+
+- `TC-SLICE-A-001` local skeleton gate;
+- `TC-SLICE-A-002` evidence schema gate;
+- `TC-SLICE-A-003` fixture corpus/hash/privacy gate;
+- `TC-GH-000` fake-local GitHub no-network gate.
+
+These cards are the only approved entry points for a product-code Ralph loop until additional cards are reviewed and committed.
