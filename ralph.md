@@ -469,6 +469,26 @@ Reflection result:
 - Success likelihood: 88% for closing M1A on Linux if a visible desktop session and webview runtime evidence are available.
 - Continue decision: stop before M2 until Windows/Linux desktop capture evidence is returned, or user explicitly authorizes proceeding with M1A full gate open.
 
+### 2026-05-14 — Ralph run: automate human-provided gate evidence capture
+
+Prepare result:
+- Selected task: create a user-executable automation script for gate evidence that still needs human-provided desktop capture.
+- Controlled anchors checked: `m1a-desktop-gate-closure-runbook.md`, `m1a-gate-closure-template.json`, `ralph.md`, current Git state.
+- Consistency verdict: consistent with non-delegable safety boundary. The script may collect metadata, run validations, build the UI, copy a user-supplied capture, and generate summaries; it must not fabricate human observation evidence.
+- Missing prerequisite tasks: actual screenshot/recording still must be produced by a human in a visible Windows or Linux desktop session.
+
+Do result:
+- Added `scripts/m1a_desktop_gate_capture.py`.
+- Updated `docs/06-implementation/m1a-desktop-gate-closure-runbook.md` to make the script the primary capture path.
+- Updated `docs/03-verification-validation/m1a-gate-closure-template.json` with script provenance and remaining-human-evidence fields.
+
+Reflection result:
+- Task-specific gate: automation added for the non-human portions of `GATE-UI-SHELL-DEMO-SLICE-A` evidence capture. Candidate evidence requires an explicit non-placeholder runtime string, matching host platform, media file, and `--attest-visible-ui-fields`; candidate status is not final gate closure.
+- Remaining gate requirement: visible desktop screenshot or recording plus reviewer/owner confirmation.
+- Potential issues: capture host still needs required local toolchain and desktop webview runtime.
+- Success likelihood: 90% for packaging valid candidate evidence when the capture host has Rust, Node/npm, Python/pytest, and a visible desktop session.
+- Continue decision: stop before M2 until candidate evidence is returned and reviewed.
+
 ## 12. Human Reporting Format
 
 Report after each committed task:
