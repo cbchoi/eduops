@@ -139,7 +139,7 @@ Current status:
 ```text
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
-NEXT: M1A-T2
+NEXT: M1A-T3
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -158,8 +158,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | done in current Ralph run |
 | M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | done in current Ralph run |
 | M1A-T1 | M1A | Add RED/GREEN desktop health query contract for `session.getCapabilities` through the controlled envelope | `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` | local backend health boundary proves no-live-action IPC prerequisite | done in current Ralph run |
-| M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | next |
-| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | queued |
+| M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | done in current Ralph run |
+| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | next |
 | M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | queued |
 
 ## 9. Milestone Backlog Summary
@@ -349,6 +349,31 @@ Reflection result:
 - Potential issues: `GATE-UI-SHELL-DEMO-SLICE-A` cannot pass on this host because the controlled test cards require a named Windows evidence-capture environment and reviewer/owner.
 - Success likelihood: 80% for `M1A-T2` if scope stays limited to static TypeScript UI render/build contract.
 - Continue decision: checkpoint after commit; next selected task is `M1A-T2`.
+
+### 2026-05-14 — Ralph run: M1A-T2 UI visible local shell state
+
+Prepare result:
+- Selected task: `M1A-T2` TypeScript UI visible shell state.
+- Controlled anchors checked: `ui-shell-demo-test-cards.md` TC-UI-SHELL-001, `process-topology-and-ipc-contract.md`, `ralph.md` queue.
+- Codebase evidence checked: `apps/desktop-ui/src/main.ts`, `apps/desktop-ui/scripts/build.mjs`, `apps/desktop-ui/scripts/typecheck.mjs`, M1A-T1 commit `e686a11`.
+- Consistency verdict: consistent as a static Linux-local UI prerequisite; does not claim launched Tauri/WebView2 runtime.
+- Missing prerequisite tasks: none.
+- User-executed command required: no.
+- Planned RED: `python3 -m pytest tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py -q`, expected static build missing controlled local/fake mode fields.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: pytest failed because generated `index.html` only rendered M0 scaffold and lacked `tauri2-webview2-shell`, adapter modes, and no-direct-access flags.
+- Changed files: `apps/desktop-ui/src/main.ts`, `apps/desktop-ui/scripts/build.mjs`, `apps/desktop-ui/scripts/typecheck.mjs`, `tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py`, `ralph.md`.
+- Implementation summary: added a TypeScript shell status model and static build output rendering product name, Tauri/WebView2 shell target, fake/local modes, `live_external_action=false`, no direct filesystem/Git/network access, and the `Create local course` action label.
+- Focused validation: `python3 -m pytest tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py -q` passed; `npm --prefix apps/desktop-ui run typecheck` passed.
+
+Reflection result:
+- Task-specific gate: passed for static UI visible local shell state.
+- Remaining M1A scope: UI-local SLICE-A action evidence display and local evidence/blocker summary.
+- Potential issues: static HTML validates controlled UI state but still does not prove a launched Windows WebView2 app.
+- Success likelihood: 77% for `M1A-T3`; scope crosses fixture evidence fields but can remain static/local without external action.
+- Continue decision: checkpoint after commit; next selected task is `M1A-T3`.
 
 ## 12. Human Reporting Format
 
