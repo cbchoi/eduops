@@ -56,6 +56,8 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `SWENG-EDUTECH-PROCESS-IPC` | `docs/02-design-planning/process-topology-and-ipc-contract.md` | UI/core/worker boundary and envelope expectations |
 | `SWENG-EDUTECH-SLICE-A-TEST-CARDS` | `docs/03-verification-validation/slice-a-executable-test-cards.md` | M1 test-card scope |
 | `EDUOPS-UI-SHELL-DEMO-TEST-CARDS` | `docs/03-verification-validation/ui-shell-demo-test-cards.md` | M1A UI shell gate |
+| `SWENG-EDUTECH-DOCUMENT-STORAGE` | `docs/02-design-planning/notion-style-document-storage-architecture.md` | M3 canonical document storage, projection, journal, manifest |
+| `SWENG-EDUTECH-BLOCK-SCHEMA` | `docs/02-design-planning/block-schema.md` | M3 block identity, block types, privacy, validation, export fields |
 
 ## 4. Ralph Cycle Protocol
 
@@ -141,7 +143,7 @@ M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-PREP complete at 19fb923 working-tree baseline; fixture-local credential-reference implementation selected for first TDD increment
-NEXT: STOP — M2 gate accepted; no prepared safe M3 task queue in this ralph.md
+NEXT: M3-T1 canonical block document RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -170,6 +172,13 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M2-T3 | M2 | Add credential-reference RED/GREEN tests for reference lifecycle without raw-secret persistence | `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` | register/status/rotate/revoke evidence contains refs/fingerprints only | done in current Ralph run |
 | M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | done in current Ralph run |
 | M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | done in current Ralph run |
+| M3-PREP | M3 | Re-read canonical document storage, block schema, fixture corpus, source boundaries, and define first executable M3 task queue | validation-first doc/code inspection | M3 queue prepared without product behavior | done in current Ralph run |
+| M3-T1 | M3 | Add RED contract test for canonical `BlockDocument` and deterministic Markdown projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | fails for missing document/block/projection types | next |
+| M3-T2 | M3 | Implement minimal `BlockDocument`, `EditorBlock`, deterministic canonical JSON, Markdown projection, and SHA-256 projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | identical input produces identical canonical JSON and Markdown projection hash | pending |
+| M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | pending |
+| M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | pending |
+| M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | pending |
+| M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted; M4 roster/workspace milestone unblocked | pending |
 
 ## 9. Milestone Backlog Summary
 
@@ -198,6 +207,39 @@ Stop and report when any condition occurs:
 8. no pending safe task remains.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-PREP canonical document queue
+
+Prepare result:
+- Selected task: `M3-PREP` because the previous M2 gate reflection stopped at a clean milestone boundary with no prepared safe M3 task queue.
+- Controlled anchors checked: `implementation-milestones.md` M3 section, `notion-style-document-storage-architecture.md`, `block-schema.md`, current `ralph.md`, current Git state, `crates/eduops_domain`, `crates/eduops_storage`, workspace `Cargo.toml`, and the latest M2 gate evidence.
+- Codebase evidence checked: clean working tree at HEAD `ca6f8cb`; `eduops_domain` currently contains course primitives only; `eduops_storage` contains course workspace persistence only; no current document/editor implementation exists.
+- Consistency verdict: consistent to prepare a control-plan increment only. M3 entry criteria say the editor adapter bridge specification should be accepted; no dedicated bridge implementation/spec file was found during this checkpoint, so M3 tasking starts with canonical domain/storage behavior and defers editor adapter bridge behavior until a later explicit task or controlled document update.
+- User-executed command required: no.
+- Planned validation: docs/control validation and Markdown fence sanity check; no product-code RED because this is a documentation/control checkpoint.
+
+Do result:
+- Changed files: `ralph.md`.
+- Control update summary: added M3 document-storage and block-schema anchors; advanced current status to `M3-T1`; added M3-PREP, M3-T1, M3-T2, M3-T3, M3-T4, M3-T5, and M3-GATE tasks.
+- Scope boundary: M3 starts with canonical `eduops_domain` document/projection contracts, then operation journal replay, then local document materialization in `eduops_storage`, then Korean/code/table fixture projection. It does not implement live editor UI, GitHub behavior, remote sync, export, roster identity, assignment submission, or live external action.
+
+Reflection result:
+- Task-specific gate: M3 queue prepared; no behavior implemented.
+- Potential issues: the M3 entry criterion for an accepted editor adapter bridge specification remains weak. Current queue limits first tasks to canonical domain/storage contracts so implementation can proceed safely without claiming a full editor bridge. A later M3 bridge-specific controlled-doc/task may be needed before UI/editor integration.
+- Success likelihood: 80% for `M3-T1` if the first increment remains limited to domain-level block document types and deterministic Markdown projection.
+- Continue decision: stop after local commit under the repository iteration-limit rule; next run can start RED for `M3-T1`.
+- Next selected task: `M3-T1` — canonical block document RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-PREP after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pass — Markdown fence sanity check, required M3 queue anchors present, `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture`
+- Stop condition: iteration-limit checkpoint after M3-PREP control update
 
 ### 2026-05-15 KST — Ralph run: M2-GATE configuration and credential-reference closure
 
