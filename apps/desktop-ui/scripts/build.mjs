@@ -13,6 +13,8 @@ for (const required of [
   'DIRECT_UI_GIT_ACCESS = false',
   'NETWORK_REQUEST_ENABLED = false',
   'Create local course',
+  'course_eduops-m0_2026-spring',
+  'audit_course_create_req-ui-slice-a-001',
 ]) {
   if (!source.includes(required)) {
     throw new Error(`missing controlled UI source token: ${required}`);
@@ -38,6 +40,15 @@ writeFileSync(
     <p>direct_ui_git_access=false</p>
     <p>network_request_enabled=false</p>
     <button type="button">Create local course</button>
+    <section id="slice-a-evidence" aria-label="SLICE-A local evidence">
+      <p>course_id=course_eduops-m0_2026-spring</p>
+      <p>audit_event_id=audit_course_create_req-ui-slice-a-001</p>
+      <p>evidence_path=build/evidence/slice-a/local-skeleton</p>
+      <p>fake_git_status=clean</p>
+      <p>fake_git_checkpoint=local_checkpoint</p>
+      <p>github_mutation_made=false</p>
+      <p>remote.origin.url=&lt;none&gt;</p>
+    </section>
   </main>
 </body>
 </html>

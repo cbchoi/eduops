@@ -30,6 +30,28 @@ export function createShellStatusModel(): ShellStatusModel {
   };
 }
 
+export interface SliceAActionEvidenceModel {
+  courseId: string;
+  auditEventId: string;
+  evidencePath: string;
+  fakeGitStatus: string;
+  fakeGitCheckpoint: string;
+  githubMutationMade: boolean;
+  remoteOriginUrl: string;
+}
+
+export function createSliceAActionEvidenceModel(): SliceAActionEvidenceModel {
+  return {
+    courseId: "course_eduops-m0_2026-spring",
+    auditEventId: "audit_course_create_req-ui-slice-a-001",
+    evidencePath: "build/evidence/slice-a/local-skeleton",
+    fakeGitStatus: "clean",
+    fakeGitCheckpoint: "local_checkpoint",
+    githubMutationMade: false,
+    remoteOriginUrl: "<none>",
+  };
+}
+
 export function renderM0Status(): string {
   return `${PRODUCT_NAME}: scaffold ready; live_external_action=${LIVE_EXTERNAL_ACTION}`;
 }

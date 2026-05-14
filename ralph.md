@@ -139,7 +139,7 @@ Current status:
 ```text
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
-NEXT: M1A-T3
+NEXT: M1A-GATE-LOCAL
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -159,8 +159,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | done in current Ralph run |
 | M1A-T1 | M1A | Add RED/GREEN desktop health query contract for `session.getCapabilities` through the controlled envelope | `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` | local backend health boundary proves no-live-action IPC prerequisite | done in current Ralph run |
 | M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | done in current Ralph run |
-| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | next |
-| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | queued |
+| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | done in current Ralph run |
+| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | next |
 
 ## 9. Milestone Backlog Summary
 
@@ -374,6 +374,31 @@ Reflection result:
 - Potential issues: static HTML validates controlled UI state but still does not prove a launched Windows WebView2 app.
 - Success likelihood: 77% for `M1A-T3`; scope crosses fixture evidence fields but can remain static/local without external action.
 - Continue decision: checkpoint after commit; next selected task is `M1A-T3`.
+
+### 2026-05-14 — Ralph run: M1A-T3 UI-local SLICE-A evidence display
+
+Prepare result:
+- Selected task: `M1A-T3` UI-local SLICE-A action evidence fields.
+- Controlled anchors checked: `ui-shell-demo-test-cards.md` TC-UI-SHELL-002, `m1-slice-a-local-skeleton-evidence.md`, `ralph.md` queue.
+- Codebase evidence checked: `apps/desktop-ui` static build/test, M1 fixture runner evidence conventions.
+- Consistency verdict: consistent as static/local evidence display; does not invoke backend live actions or claim Windows capture.
+- Missing prerequisite tasks: none.
+- User-executed command required: no.
+- Planned RED: `python3 -m pytest tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py -q`, expected static UI build missing course/evidence/fake Git fields.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: pytest failed because generated `index.html` lacked `course_id`, audit event, evidence path, fake Git status/checkpoint, GitHub mutation, and remote origin fields.
+- Changed files: `apps/desktop-ui/src/main.ts`, `apps/desktop-ui/scripts/build.mjs`, `apps/desktop-ui/scripts/typecheck.mjs`, `tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py`, `ralph.md`.
+- Implementation summary: added a static SLICE-A action evidence model and build output showing local course ID, audit event ID, evidence path, fake Git status/checkpoint, `github_mutation_made=false`, and `remote.origin.url=<none>`.
+- Focused validation: `python3 -m pytest tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py -q` passed with 2 tests; `npm --prefix apps/desktop-ui run typecheck` passed.
+
+Reflection result:
+- Task-specific gate: passed for UI-local SLICE-A evidence display.
+- Remaining M1A scope: local prerequisite evidence summary and explicit Windows/WebView2 blocker record.
+- Potential issues: rendered fields are static build evidence tied to the fixture convention; the actual launched Tauri/WebView2 demonstration remains blocked without Windows capture.
+- Success likelihood: 75% for `M1A-GATE-LOCAL`; proceed only as local-prerequisite acceptance, not full M1A gate closure.
+- Continue decision: checkpoint after commit; next selected task is `M1A-GATE-LOCAL`.
 
 ## 12. Human Reporting Format
 

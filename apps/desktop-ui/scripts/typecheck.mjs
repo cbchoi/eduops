@@ -12,6 +12,7 @@ for (const required of [
   'createShellStatusModel',
   'renderShellStatus',
   'renderM0Status',
+  'createSliceAActionEvidenceModel',
 ]) {
   if (!source.includes(required)) {
     throw new Error(`missing UI scaffold symbol: ${required}`);
