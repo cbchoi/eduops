@@ -148,6 +148,29 @@ NEXT: M3-T1 canonical block document RED contract
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
 
+### Milestone auto-expansion rule
+
+When a milestone gate is accepted and the active task queue has no remaining safe executable task, Ralph shall not stop merely because the next milestone has not yet been expanded. Ralph shall automatically perform the next milestone `PREP` control checkpoint when all of the following are true:
+
+1. the next milestone is listed in the milestone backlog or controlled implementation milestone document;
+2. its entry criteria are satisfied, or any missing/weak entry criterion can be converted into an explicit documentation/control task instead of product-code implementation;
+3. required controlled anchors exist locally and can be inspected;
+4. the next action stays within the non-delegable safety boundary: no live external action, remote publication, push, credential/keychain change, destructive Git operation, non-fixture migration, or user-data mutation;
+5. the working tree is clean and current Git state has been reconstructed;
+6. success likelihood remains at least 75%.
+
+The automatic `PREP` checkpoint shall:
+
+- read the next milestone section in `docs/06-implementation/implementation-milestones.md`;
+- read the listed controlled anchors and inspect current code/test boundaries;
+- add `M<n>-PREP`, executable RED/GREEN task rows, and `M<n>-GATE` rows to this Active Task Queue;
+- record blockers or documentation-prep tasks when entry criteria, anchors, or specifications are missing or weak;
+- update the Reflection Log with selected next task, validation commands, success likelihood, and resume checkpoint;
+- validate `ralph.md` structure and `git diff --check`;
+- create a focused local `docs:` commit for the control update before product-code work continues.
+
+If the next milestone cannot be safely expanded, Ralph shall create a blocker or documentation-prep task and stop with a durable resume checkpoint. Ralph shall not invent implementation work beyond accepted controlled anchors.
+
 ## 8. Active Task Queue
 
 | ID | Milestone | Task | RED / validation-first command | Gate | Status |
@@ -204,9 +227,40 @@ Stop and report when any condition occurs:
 5. next action requires a non-delegable command;
 6. task scope must cross milestone gates;
 7. runtime budget is reached;
-8. no pending safe task remains.
+8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph control update: milestone auto-expansion
+
+Prepare result:
+- Selected task: control-plan update requested by the user to make Ralph automatically fill milestone tasks while looping instead of stopping at each unexpanded milestone boundary.
+- Controlled anchors checked: current `ralph.md`, active M3 queue, milestone backlog summary, `docs/06-implementation/implementation-milestones.md`, current Git state, and `ralph-loop-control` skill guidance.
+- Consistency verdict: consistent. The rule preserves gate sequencing by allowing only `PREP` control checkpoints after accepted gates, and converts missing entry criteria into blocker/documentation tasks rather than invented implementation work.
+- User-executed command required: no.
+
+Do result:
+- Changed files: `ralph.md`.
+- Added a Milestone auto-expansion rule under Milestone Order and Gate Rules.
+- Updated Stop Condition 8 so an empty active queue only stops Ralph when milestone auto-expansion cannot safely create the next `PREP` checkpoint.
+
+Reflection result:
+- Task-specific gate: pending validation and local commit after this reflection update.
+- Potential issues: automatic expansion must stay bounded to controlled anchors and local-only safe actions; missing accepted specifications must become blocker/documentation tasks, not product-code shortcuts.
+- Success likelihood: 86% for improved Ralph continuity because the rule is documentation-only and aligns with the existing backlog/gate structure.
+- Continue decision: stop after local commit; next product-code run remains `M3-T1` unless the user requests additional control-plan edits.
+- Next selected task: `M3-T1` — canonical block document RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: Ralph milestone auto-expansion control update after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pending Markdown fence sanity check and `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture`
+- Stop condition: control update checkpoint
 
 ### 2026-05-15 KST — Ralph run: M3-PREP canonical document queue
 
