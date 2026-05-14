@@ -100,6 +100,10 @@ The first product-code Ralph loop may create only these implementation paths unl
 ```text
 Cargo.toml
 rust-toolchain.toml
+package.json
+pnpm-lock.yaml or equivalent package-manager lock file
+apps/desktop/
+apps/desktop-ui/
 crates/eduops_domain/src/lib.rs
 crates/eduops_api/src/lib.rs
 crates/eduops_storage/src/lib.rs
@@ -112,6 +116,7 @@ crates/eduops_fixture/src/main.rs
 crates/eduops_fixture/src/run_summary.rs
 crates/eduops_fixture/src/verify_corpus.rs
 tests/contract/github_adapter/gh_fix_001_fake_local_no_network.rs
+tests/ui_shell/
 ```
 
 The loop may also write evidence under `build/evidence/`, which remains generated evidence and is excluded from controlled frontmatter checks.

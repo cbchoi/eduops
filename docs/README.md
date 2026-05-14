@@ -44,6 +44,7 @@ HISYS EduOps Platform is a **Windows-only desktop** EduTech product concept that
 - [SRS traceability and TDD readiness review](00-research-analysis/srs-traceability-tdd-readiness-review.md)
 - [Beta readiness evaluator loop record](00-research-analysis/beta-readiness-evaluator-loop.md)
 - [Claude design milestone analysis](00-research-analysis/claude-design-milestone-analysis.md)
+- [Codex demo UI readiness analysis](00-research-analysis/codex-demo-ui-readiness-analysis.md)
 - [Design and development plan](02-design-planning/design-and-development-plan.md)
 - [Service concept](02-design-planning/service-concept.md)
 - [Git-backed Notion-style assignment concept](02-design-planning/git-backed-notion-assignment-concept.md)
@@ -73,6 +74,7 @@ HISYS EduOps Platform is a **Windows-only desktop** EduTech product concept that
 - [Credential storage contract](02-design-planning/credential-storage-contract.md)
 - [Productization roadmap](06-implementation/productization-roadmap.md)
 - [Implementation milestones](06-implementation/implementation-milestones.md)
+- [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)
 - [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md)
 - [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md)
 - [Usage scenarios](02-design-planning/usage-scenarios.md)
@@ -80,6 +82,7 @@ HISYS EduOps Platform is a **Windows-only desktop** EduTech product concept that
 - [Software test description](03-verification-validation/software-test-description.md)
 - [Fixture corpus and harness plan](03-verification-validation/fixture-corpus-and-harness-plan.md)
 - [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md)
+- [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)
 - [Risk register](04-risk-management/risk-register.md)
 - [Decision log](05-decisions/decision-log.md)
 
@@ -128,6 +131,10 @@ The 2026-05-14 Claude developer-perspective review found that configuration requ
 
 EduOps should show that it works through controlled vertical-slice demonstrations, not through a screen mockup alone. The first credible demonstration is DEMO-1: a local fixture run that proves course creation, privacy-safe roster import, assignment provisioning, Notion-style editor save/projection, local Git checkpoint/submission evidence, advisory C++ evaluation, review evidence, and DOCX/HWPX derived export without live external actions. See [Working demonstration and evidence plan](03-verification-validation/working-demonstration-evidence-plan.md).
 
+
+## Working demonstration UI readiness baseline
+
+The 2026-05-14 Codex read-only review found that M0..M8 were sufficient for backend/evidence implementation but insufficient to guarantee a demonstrable UI because early gates did not require a Tauri/WebView2 shell, TypeScript UI build, IPC smoke, or captured UI evidence. The milestone sequence now adds M1A Desktop Shell Demonstration Slice and [UI Shell Demonstration Test Cards](03-verification-validation/ui-shell-demo-test-cards.md). See [Codex Demo UI Readiness Analysis](00-research-analysis/codex-demo-ui-readiness-analysis.md).
 
 ## SRS-derived design and STD baseline
 

@@ -46,9 +46,13 @@ Implementation shall preserve the following constraints across all milestones:
 
 - Cargo workspace root.
 - `rust-toolchain.toml` or equivalent pinned toolchain record.
+- `apps/desktop` Tauri 2 shell scaffold.
+- `apps/desktop-ui` TypeScript UI scaffold.
+- Node/package-manager pin or equivalent frontend toolchain record.
 - Empty crate stubs matching [Module and package layout](../02-design-planning/module-and-package-layout.md), including the domain, API, core, storage, config, credentials, Git, export, runner, workers, diagnostics, and fixture/harness boundaries defined there.
 - Initial checked-in fixture corpus copied or referenced from `docs/fixtures/` into the implementation fixture location selected by the repository layout.
-- Baseline build/test commands.
+- Baseline build/test commands for Rust, frontend typecheck/build, and Tauri launch/build smoke where applicable.
+- Windows WebView2 prerequisite check or documented runtime requirement.
 
 **Document anchors.**
 
@@ -59,6 +63,8 @@ Implementation shall preserve the following constraints across all milestones:
 **Acceptance gates.**
 
 - `cargo check` or the selected equivalent build command runs on the empty workspace.
+- Frontend typecheck/build command runs on the empty UI scaffold or records the expected initial RED result.
+- Tauri launch/build smoke command is present or records the controlled Windows-only prerequisite blocker.
 - Fixture verification command is present, even if it returns the documented initial RED result.
 - No live network behavior is present.
 - Repository status is clean after commit.
@@ -108,13 +114,57 @@ Implementation shall preserve the following constraints across all milestones:
 - Risk of scope creep into editor, roster, runner, or GitHub behavior; mitigate by enforcing the SLICE-A test-card scope.
 - Risk of accidental live action; mitigate with adapter tests and explicit no-network checks.
 
+### M1A — Desktop shell demonstration slice
+
+**Objective.** Implement the first demonstrable desktop UI shell over the SLICE-A fake/local backend path, proving that a user-visible Tauri/WebView2 application can invoke controlled backend commands and display evidence without live external action.
+
+**Entry criteria.**
+
+- M1 complete.
+- `TC-UI-SHELL-001` expected RED result has been recorded.
+- UI scope remains limited to shell launch, health/session query, SLICE-A local course action, evidence display, and controlled failure display.
+
+**Output artifacts.**
+
+- `apps/desktop` Tauri 2 shell implementation sufficient for local smoke execution.
+- `apps/desktop-ui` TypeScript UI shell with local/fake mode indicator.
+- IPC bridge from UI to the backend command/query envelope.
+- UI shell test-card implementation for `TC-UI-SHELL-001..003`.
+- Screenshot or screen-recording capture linked into the local evidence package.
+- Evidence package under `build/evidence/ui-shell/slice-a/` or the controlled equivalent.
+
+**Document anchors.**
+
+- [Codex Demo UI Readiness Analysis](../00-research-analysis/codex-demo-ui-readiness-analysis.md)
+- [UI Shell Demonstration Test Cards](../03-verification-validation/ui-shell-demo-test-cards.md)
+- [Technology stack decision record](../02-design-planning/technology-stack-decision-record.md)
+- [Process topology and IPC contract](../02-design-planning/process-topology-and-ipc-contract.md)
+- [Module and package layout](../02-design-planning/module-and-package-layout.md)
+- [Working demonstration and evidence plan](../03-verification-validation/working-demonstration-evidence-plan.md)
+
+**Acceptance gates.**
+
+- `GATE-UI-SHELL-DEMO-SLICE-A` passes.
+- Tauri/WebView2 app launches in the controlled Windows desktop environment or records a documented prerequisite blocker.
+- Frontend typecheck and production build pass.
+- UI startup performs a backend session or health query through IPC.
+- UI action executes only the fake/local SLICE-A command path.
+- UI displays local/fake mode, `live_external_action=false`, course ID, audit event ID, local evidence path, and fake Git checkpoint/status.
+- Screenshot or screen-recording evidence is linked from `run-summary.json`.
+- No direct UI filesystem, Git, network, runner, exporter, or credential side effects are observed.
+
+**Risks/dependencies.**
+
+- Risk that backend-only evidence is mistaken for a desktop product demonstration; mitigate by requiring captured UI evidence.
+- Risk that Tauri/WebView2, frontend build, or IPC issues surface too late; mitigate by placing this milestone before configuration, editor, roster, and export expansion.
+
 ### M2 — Configuration and credential-reference services
 
 **Objective.** Implement deterministic configuration precedence, effective configuration hashing, and credential-reference lifecycle without raw-secret persistence.
 
 **Entry criteria.**
 
-- M1 evidence accepted.
+- M1A UI shell evidence accepted.
 - Credential implementation choice is selected or narrowed enough for a local fixture implementation.
 
 **Output artifacts.**

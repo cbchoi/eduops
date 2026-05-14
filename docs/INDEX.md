@@ -25,6 +25,7 @@ quality_context: ISO 9001 draft documented information
 | Research analysis | [SRS traceability and TDD readiness review](00-research-analysis/srs-traceability-tdd-readiness-review.md) | Review of whether SRS supports exact traceability and test-first implementation |
 | Research analysis | [Beta readiness evaluator loop record](00-research-analysis/beta-readiness-evaluator-loop.md) | Claude/Codex evaluator loop approving SLICE-A beta-directed development start after P0 contract closure |
 | Research analysis | [Claude design milestone analysis](00-research-analysis/claude-design-milestone-analysis.md) | Claude Code read-only advisory review of current design documents and milestone structure |
+| Research analysis | [Codex demo UI readiness analysis](00-research-analysis/codex-demo-ui-readiness-analysis.md) | Codex read-only advisory review of whether the milestone structure can produce a demonstrable desktop UI |
 | Design planning | [Design and development plan](02-design-planning/design-and-development-plan.md) | Design stages, responsibilities, review gates, and outputs |
 | Design planning | [Service concept](02-design-planning/service-concept.md) | Initial architecture and workflow concept |
 | Design planning | [Git-backed Notion-style assignment concept](02-design-planning/git-backed-notion-assignment-concept.md) | Document-first branch-based concept model and repository structures |
@@ -57,9 +58,10 @@ quality_context: ISO 9001 draft documented information
 | V&V | [Software test description](03-verification-validation/software-test-description.md) | Concrete fixture test cases and requirements-to-test traceability |
 | V&V | [Fixture corpus and harness plan](03-verification-validation/fixture-corpus-and-harness-plan.md) | SLICE-A/B/C local fixture gates, deterministic privacy-safe fixtures, and artifact outputs |
 | V&V | [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md) | Deterministic config merge, secret leak, migration, invalid-config, and offline isolation gates |
+| V&V | [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md) | Tauri/WebView2 shell launch, IPC, SLICE-A UI action, evidence-view, and no-live-action test cards |
 | V&V | [Working demonstration and evidence plan](03-verification-validation/working-demonstration-evidence-plan.md) | Controlled demo levels, DEMO-1 script, evidence package layout, and acceptance criteria for showing EduOps works |
 | Implementation | [Productization roadmap](06-implementation/productization-roadmap.md) | Increment plan from local fixture MVP through GitHub clone-only integration |
-| Implementation | [Implementation milestones](06-implementation/implementation-milestones.md) | Claude-reviewed M0..M8 implementation milestone structure, entry criteria, outputs, gates, and risks |
+| Implementation | [Implementation milestones](06-implementation/implementation-milestones.md) | Claude/Codex-reviewed M0..M8 implementation milestone structure with M1A UI shell demonstration gate |
 | Implementation | [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md) | Codex/Claude/Hermes synthesis of implementation blockers and HOW-level gaps |
 | Implementation | [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md) | P0/P1 controlled-document backlog and vertical-slice implementation plan |
 | Risk | [Risk register](04-risk-management/risk-register.md) | Product, operational, privacy, C/C++ execution, GitHub, student-management, and academic-integrity risks |
@@ -85,6 +87,7 @@ quality_context: ISO 9001 draft documented information
 | Design planning | [Configuration contract](02-design-planning/configuration-contract.md) | Defines configuration scopes, precedence, schema/versioning, workspace-root, and profile controls |
 | Design planning | [Credential storage contract](02-design-planning/credential-storage-contract.md) | Defines OS-protected credential references and no-raw-secret behavior |
 | V&V | [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md) | Defines G-CFR configuration and credential verification gates |
+| V&V | [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md) | Defines TC-UI-SHELL-001..003 and GATE-UI-SHELL-DEMO-SLICE-A |
 
 ## 2026-05-13 Claude review gap-closure additions
 

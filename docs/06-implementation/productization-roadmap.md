@@ -82,9 +82,9 @@ The first candidate product-code Ralph loop is limited to `TC-SLICE-A-001..003` 
 
 ## 14. Claude-reviewed implementation milestones
 
-[Implementation Milestones](implementation-milestones.md) defines the current M0..M8 develop-repository milestone sequence. The first actual development milestone is M1 SLICE-A local skeleton, with M0 repository scaffold/toolchain bootstrap completed first or in the same controlled implementation branch if source scaffolding is not yet present. Later milestones close configuration/credential, editor canonical document path, roster/identity, assignment/submission, advisory runner, GitHub clone-only, and export/demo evidence slices.
+[Implementation Milestones](implementation-milestones.md) defines the current M0..M8 develop-repository milestone sequence plus M1A Desktop Shell Demonstration Slice. The first actual development milestone is M1 SLICE-A local skeleton, with M0 repository scaffold/toolchain bootstrap completed first or in the same controlled implementation branch if source scaffolding is not yet present. M1A follows M1 to prove the Tauri/WebView2 shell, TypeScript UI build, IPC bridge, local/fake mode display, and screenshot or screen-recording evidence before expanding into configuration, editor, roster, and export work. Later milestones close configuration/credential, editor canonical document path, roster/identity, assignment/submission, advisory runner, GitHub clone-only, and export/demo evidence slices.
 
-The milestone structure is based on the Claude Code read-only advisory review recorded in [Claude Design Milestone Analysis](../00-research-analysis/claude-design-milestone-analysis.md). It preserves the local-only fixture gate and GitHub clone-only boundary.
+The milestone structure is based on the Claude Code read-only advisory review recorded in [Claude Design Milestone Analysis](../00-research-analysis/claude-design-milestone-analysis.md) and the Codex UI-readiness review recorded in [Codex Demo UI Readiness Analysis](../00-research-analysis/codex-demo-ui-readiness-analysis.md). It preserves the local-only fixture gate and GitHub clone-only boundary.
 
 ## GitHub clone-only roadmap correction
 
