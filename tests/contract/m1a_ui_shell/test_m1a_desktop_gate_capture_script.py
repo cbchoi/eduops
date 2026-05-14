@@ -79,6 +79,58 @@ def test_pytest_command_uses_current_python_executable():
     assert "tests/contract/m1a_ui_shell/test_m1a_ui_shell_static.py" in command
 
 
+def test_desktop_ui_build_command_matches_manual_operator_command():
+    module = load_capture_module()
+
+    assert module.desktop_ui_build_command() == ["npm", "--prefix", "apps/desktop-ui", "run", "build"]
+
+
+def test_open_static_ui_command_prefers_firefox_with_file_path():
+    module = load_capture_module()
+
+    command = module.open_static_ui_command(lambda name: "/usr/bin/firefox" if name == "firefox" else None)
+
+    assert command[0] == "/usr/bin/firefox"
+    assert command[1] == str(module.REPO_ROOT / "apps/desktop-ui/dist/index.html")
+
+
+def test_open_static_ui_command_reports_missing_browser():
+    module = load_capture_module()
+
+    try:
+        module.open_static_ui_command(lambda name: None)
+    except SystemExit as exc:
+        assert "no supported browser command found" in str(exc)
+    else:
+        raise AssertionError("expected SystemExit when no supported browser is available")
+
+
+def test_launch_static_ui_records_missing_browser_without_exiting(tmp_path):
+    module = load_capture_module()
+    original_which = module.shutil.which
+    module.shutil.which = lambda name: None
+    try:
+        result = module.launch_static_ui(tmp_path / "open.log")
+    finally:
+        module.shutil.which = original_which
+
+    assert result["passed"] is False
+    assert "no supported browser command found" in result["error"]
+
+
+def test_launch_static_ui_requires_built_index(tmp_path):
+    module = load_capture_module()
+    original_root = module.REPO_ROOT
+    module.REPO_ROOT = tmp_path
+    try:
+        result = module.launch_static_ui(tmp_path / "open.log")
+    finally:
+        module.REPO_ROOT = original_root
+
+    assert result["passed"] is False
+    assert "static UI index not found" in result["error"]
+
+
 def test_capture_delay_defaults_and_accepts_non_negative_values():
     module = load_capture_module()
 

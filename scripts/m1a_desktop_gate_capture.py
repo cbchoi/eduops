@@ -304,6 +304,72 @@ def pytest_contract_command() -> list[str]:
     ]
 
 
+def desktop_ui_build_command() -> list[str]:
+    return ["npm", "--prefix", "apps/desktop-ui", "run", "build"]
+
+
+def open_static_ui_command(command_resolver) -> list[str]:
+    index = REPO_ROOT / "apps/desktop-ui/dist/index.html"
+    for name in ("firefox", "xdg-open"):
+        resolved = command_resolver(name)
+        if resolved:
+            return [str(resolved), str(index)]
+    raise SystemExit("no supported browser command found; install firefox or xdg-open, or open apps/desktop-ui/dist/index.html manually")
+
+
+def launch_static_ui(log_path: Path) -> dict[str, Any]:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    index = REPO_ROOT / "apps/desktop-ui/dist/index.html"
+    if not index.exists():
+        error = f"static UI index not found: {index}; run npm --prefix apps/desktop-ui run build"
+        log_path.write_text(error, encoding="utf-8", errors="replace")
+        return {
+            "command": desktop_ui_build_command(),
+            "log": str(log_path.relative_to(REPO_ROOT)) if log_path.is_relative_to(REPO_ROOT) else str(log_path),
+            "exit_code": 127,
+            "required": True,
+            "passed": False,
+            "error": error,
+        }
+    try:
+        command = open_static_ui_command(lambda name: shutil.which(name))
+    except SystemExit as exc:
+        log_path.write_text(str(exc), encoding="utf-8", errors="replace")
+        return {
+            "command": ["firefox", str(index)],
+            "log": str(log_path.relative_to(REPO_ROOT)) if log_path.is_relative_to(REPO_ROOT) else str(log_path),
+            "exit_code": 127,
+            "required": True,
+            "passed": False,
+            "error": str(exc),
+        }
+    try:
+        with log_path.open("w", encoding="utf-8", errors="replace") as log_file:
+            proc = subprocess.Popen(command, cwd=REPO_ROOT, stdout=log_file, stderr=subprocess.STDOUT)
+        time.sleep(0.5)
+        return_code = proc.poll()
+        passed = return_code in {None, 0}
+        return {
+            "command": command,
+            "log": str(log_path.relative_to(REPO_ROOT)),
+            "exit_code": return_code,
+            "required": True,
+            "passed": passed,
+            "background": return_code is None,
+            **({"error": f"browser command exited immediately with status {return_code}"} if not passed else {}),
+        }
+    except Exception as exc:
+        log_path.write_text(str(exc), encoding="utf-8", errors="replace")
+        return {
+            "command": command,
+            "log": str(log_path.relative_to(REPO_ROOT)) if log_path.is_relative_to(REPO_ROOT) else str(log_path),
+            "exit_code": 127,
+            "required": True,
+            "passed": False,
+            "error": str(exc),
+        }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Collect M1A desktop UI shell gate evidence.")
     parser.add_argument("--reviewer-owner", required=True, help="Human reviewer/owner name recorded for the gate evidence.")
@@ -341,16 +407,15 @@ def main() -> int:
                 run_command(["npm", "run", "m0:check"], logs_dir / "npm-m0-check.log"),
                 run_command(["cargo", "test", "--workspace"], logs_dir / "cargo-test-workspace.log"),
                 run_command(pytest_contract_command(), logs_dir / "pytest-contract.log"),
-                run_command(["npm", "--prefix", "apps/desktop-ui", "run", "build"], logs_dir / "desktop-ui-build.log"),
+                run_command(desktop_ui_build_command(), logs_dir / "desktop-ui-build.log"),
             ]
         )
 
+    open_ui_results: list[dict[str, Any]] = []
     if args.open_ui:
-        index = REPO_ROOT / "apps/desktop-ui/dist/index.html"
-        if index.exists():
-            import webbrowser
-
-            webbrowser.open(index.resolve().as_uri())
+        if args.skip_validations:
+            command_results.append(run_command(desktop_ui_build_command(), logs_dir / "desktop-ui-build.log"))
+        open_ui_results.append(launch_static_ui(logs_dir / "desktop-ui-open.log"))
 
     if args.auto_capture and capture_delay_seconds:
         time.sleep(capture_delay_seconds)
@@ -366,6 +431,7 @@ def main() -> int:
 
     capture_evidence = copy_capture(capture_file, evidence_root)
     validations_passed = all(item.get("passed") for item in command_results)
+    open_ui_passed = not args.open_ui or all(item.get("passed") for item in open_ui_results)
     capture_present = capture_evidence is not None
     auto_capture_passed = not args.auto_capture or capture_present
     runtime_recorded = valid_runtime_text(args.platform_webview_runtime)
@@ -373,8 +439,10 @@ def main() -> int:
     remote_origin_url = env_metadata.get("remote_origin_url") or "<none>"
     remote_ok = remote_origin_url in {"<none>", ""}
 
-    status = "candidate-for-review" if validations_passed and auto_capture_passed and capture_present and runtime_recorded and attested and remote_ok and platform_match else "awaiting-required-evidence"
+    status = "candidate-for-review" if validations_passed and open_ui_passed and auto_capture_passed and capture_present and runtime_recorded and attested and remote_ok and platform_match else "awaiting-required-evidence"
     remaining = []
+    if args.open_ui and not open_ui_passed:
+        remaining.append("static UI must open successfully or open apps/desktop-ui/dist/index.html manually")
     if args.auto_capture and not auto_capture_passed:
         remaining.append("automatic desktop screenshot capture must pass or provide --capture-file")
     if not capture_present:
@@ -410,6 +478,8 @@ def main() -> int:
         "candidate_for_review_is_not_gate_closure": True,
         "command_results": command_results,
         "capture_results": capture_results,
+        "open_ui_results": open_ui_results,
+        "open_ui_requested": args.open_ui,
         "auto_capture_requested": args.auto_capture,
         "capture_delay_seconds": capture_delay_seconds,
         "required_human_evidence_remaining": remaining,

@@ -56,7 +56,7 @@ Risk: marking the gate closed without real desktop capture would falsely claim a
 
 ### 3.1 Script-first capture command
 
-Run from the EduOps repo root on the capture host. The script automates repository/toolchain metadata, validation commands, platform runtime records, static UI build, `run-summary.json`, and `manifest.sha256` generation. The only non-automated input is the real screenshot or screen recording from the visible desktop shell.
+Run from the EduOps repo root on the capture host. The script automates repository/toolchain metadata, validation commands, platform runtime records, static UI build, Firefox/desktop-browser launch, `run-summary.json`, and `manifest.sha256` generation. The only non-automated input is the human attestation that the captured visible desktop shell contains the required UI fields.
 
 Linux example with automatic screenshot capture:
 
@@ -95,9 +95,16 @@ python3 scripts/m1a_desktop_gate_capture.py \
   --capture-file "<path-to-screenshot-or-recording>"
 ```
 
-On Linux, `--auto-capture` uses the first available screenshot command from: `gnome-screenshot`, `grim`, `spectacle`, ImageMagick `import`, `scrot`, or `maim`. On Windows, it uses PowerShell with `System.Windows.Forms` and `System.Drawing`. Because `--auto-capture` captures the visible desktop, close or obscure unrelated sensitive windows before running it. Use `--open-ui --capture-delay-seconds 5` to open the static EduOps UI and give the browser time to come forward before capture; increase the delay if the screenshot still captures the terminal instead of the UI.
+On Linux, `--open-ui` now runs the equivalent of:
 
-Optional helper: add `--open-ui` to open `apps/desktop-ui/dist/index.html` after the static build so the user can capture the visible UI surface.
+```bash
+npm --prefix apps/desktop-ui run build
+firefox "$(pwd)/apps/desktop-ui/dist/index.html" &
+```
+
+If Firefox is unavailable, the script falls back to `xdg-open`. On Linux, `--auto-capture` uses the first available screenshot command from: `gnome-screenshot`, `grim`, `spectacle`, ImageMagick `import`, `scrot`, or `maim`. On Windows, it uses PowerShell with `System.Windows.Forms` and `System.Drawing`. Because `--auto-capture` captures the visible desktop, close or obscure unrelated sensitive windows before running it. Use `--open-ui --capture-delay-seconds 5` to open the static EduOps UI and give the browser time to come forward before capture; increase the delay if the screenshot still captures the terminal instead of the UI.
+
+Optional helper: add `--open-ui` to build and open `apps/desktop-ui/dist/index.html` before automatic capture so the user can capture the visible UI surface.
 
 The script exits with status `0` only when the evidence package is `candidate-for-review`. If automatic capture fails, screenshot/recording, explicit non-placeholder runtime detail, matching platform, or `--attest-visible-ui-fields` confirmation is missing, it either fails argument validation or writes a partial evidence package and exits non-zero instead of fabricating closure. `candidate-for-review` is not gate closure; Ralph still reviews the media, runtime, validation logs, and owner confirmation before closing the gate.
 

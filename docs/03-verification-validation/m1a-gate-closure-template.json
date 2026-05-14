@@ -23,6 +23,8 @@
     "bytes": 0
   },
   "capture_results": [],
+  "open_ui_results": [],
+  "open_ui_requested": false,
   "auto_capture_requested": false,
   "capture_delay_seconds": 0.0,
   "human_attestation_visible_ui_fields": false,
