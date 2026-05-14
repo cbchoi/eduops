@@ -16,6 +16,7 @@ htmlcov/
 # Repository-root build/generated/transient outputs
 /build/
 /dist/
+apps/desktop-ui/dist/
 *.egg-info/
 target/
 .cache/

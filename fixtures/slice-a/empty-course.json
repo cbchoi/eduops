@@ -1,0 +1,12 @@
+{
+  "fixture_id": "FIXTURE-SLICE-A-EMPTY-COURSE",
+  "schema_version": "eduops.fixture/0.1",
+  "course": {
+    "code": "EDUOPS-M0",
+    "title": "EduOps M0 Empty Course",
+    "term": "2026-Spring",
+    "locale": "ko-KR",
+    "timezone": "Asia/Seoul"
+  },
+  "live_external_action": false
+}

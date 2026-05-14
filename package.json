@@ -1,0 +1,13 @@
+{
+  "name": "eduops-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@10.9.7",
+  "scripts": {
+    "m0:rust-check": "cargo check --workspace",
+    "m0:ui-typecheck": "npm --prefix apps/desktop-ui run typecheck",
+    "m0:ui-build": "npm --prefix apps/desktop-ui run build",
+    "m0:fixture-check": "cargo run -p eduops_fixture -- verify-corpus fixtures/slice-a",
+    "m0:check": "npm run m0:rust-check && npm run m0:ui-typecheck && npm run m0:ui-build && npm run m0:fixture-check"
+  }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "eduops_fixture"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "eduops_fixture"
+path = "src/main.rs"
+
+[lints]
+workspace = true

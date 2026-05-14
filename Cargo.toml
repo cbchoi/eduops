@@ -1,0 +1,29 @@
+[workspace]
+members = [
+    "apps/desktop",
+    "crates/eduops_domain",
+    "crates/eduops_api",
+    "crates/eduops_core",
+    "crates/eduops_storage",
+    "crates/eduops_config",
+    "crates/eduops_credentials",
+    "crates/eduops_git",
+    "crates/eduops_export",
+    "crates/eduops_runner",
+    "crates/eduops_workers",
+    "crates/eduops_diagnostics",
+    "crates/eduops_fixture",
+]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "UNLICENSED"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
