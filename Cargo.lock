@@ -13,6 +13,10 @@ version = "0.1.0"
 [[package]]
 name = "eduops_core"
 version = "0.1.0"
+dependencies = [
+ "eduops_api",
+ "eduops_domain",
+]
 
 [[package]]
 name = "eduops_credentials"

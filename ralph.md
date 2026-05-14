@@ -146,10 +146,10 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | ID | Milestone | Task | RED / validation-first command | Gate | Status |
 |---|---|---|---|---|---|
 | M0-DONE | M0 | Source scaffold and toolchain bootstrap | `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` | M0 scaffold validation | done at `be8c73c` |
-| M1-PREP | M1 | Re-read SLICE-A test cards, internal API, storage/git specs; confirm exact first test names and evidence schema | validation-first doc/code inspection | task queue may be refined | next |
-| M1-T1 | M1 | Add RED contract test for `RequestEnvelope`, `ResultEnvelope`, and `course.createLocalCourse` local command output shape | focused Rust/Python test expected to fail for missing behavior | RED recorded | pending |
-| M1-T2 | M1 | Implement minimal domain/API envelope primitives and local course DTOs | focused M1-T1 test | GREEN for envelope/course contract | pending |
-| M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | pending |
+| M1-PREP | M1 | Re-read SLICE-A test cards, internal API, storage/git specs; confirm exact first test names and evidence schema | validation-first doc/code inspection | task queue may be refined | done in current Ralph run |
+| M1-T1 | M1 | Add RED contract test for `RequestEnvelope`, `ResultEnvelope`, and `course.createLocalCourse` local command output shape | focused Rust/Python test expected to fail for missing behavior | RED recorded | done in current Ralph run |
+| M1-T2 | M1 | Implement minimal domain/API envelope primitives and local course DTOs | focused M1-T1 test | GREEN for envelope/course contract | done in current Ralph run |
+| M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | next |
 | M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | pending |
 | M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | pending |
 | M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | pending |
@@ -192,6 +192,31 @@ Stop and report when any condition occurs:
 - Potential issues: M1 requires exact SLICE-A test-card alignment before adding behavior; generated evidence must stay under `build/evidence/slice-a/<run-id>/`; live external behavior remains prohibited.
 - Success likelihood: 88% for M1-PREP and M1-T1 if scope remains limited to local fixture contracts.
 - Continue decision: continue to M1-PREP when user asks Ralph to proceed.
+
+### 2026-05-14 — Ralph run: M1-PREP through M1-T2
+
+Prepare result:
+- Selected task: `M1-PREP`, then coherent RED/GREEN unit `M1-T1` + `M1-T2`.
+- Controlled anchors checked: `ralph.md`, `implementation-milestones.md`, `slice-a-executable-test-cards.md`, `internal-api-contract.md`, `canonical-domain-idl.md`, `process-topology-and-ipc-contract.md`, `local-storage-adapter-specification.md`, `git-adapter-specification.md`.
+- Codebase evidence checked: `crates/eduops_api`, `crates/eduops_domain`, `crates/eduops_core`, `Cargo.toml`, existing M0 tests.
+- Consistency verdict: consistent for first local command contract; storage/git adapter behavior remains queued for `M1-T3` and `M1-T4`.
+- Missing prerequisite tasks: none for envelope/course contract; storage persistence and evidence package intentionally deferred.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_core --test m1_local_course_contract -- --nocapture`, expected unresolved imports/missing command behavior.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: `cargo test -p eduops_core --test m1_local_course_contract -- --nocapture` failed with unresolved `create_local_course`, `CreateLocalCourseInput`, and `eduops_api` dependency.
+- Changed files: `crates/eduops_api/src/lib.rs`, `crates/eduops_domain/src/lib.rs`, `crates/eduops_core/Cargo.toml`, `crates/eduops_core/src/lib.rs`, `crates/eduops_core/tests/m1_local_course_contract.rs`, `ralph.md`.
+- Implementation summary: added minimal `RequestEnvelope`, `ResultEnvelope`, actor/status/error types, `Course`, `CreateLocalCourseInput`, and deterministic local course command contract without persistence or live action.
+- Focused validation: `cargo test -p eduops_core --test m1_local_course_contract -- --nocapture` passed.
+
+Reflection result:
+- Task-specific gate: passed for M1 envelope/local-course contract only.
+- Remaining M1 scope: local storage adapter, fake-local Git adapter, SLICE-A evidence package, and M1 gate.
+- Potential issues: current course ID generation is deterministic fixture logic, not final ID policy; storage path is a returned string only until `M1-T3`; no evidence package is claimed yet.
+- Success likelihood: 84% for `M1-T3` if scope stays limited to filesystem storage for empty course fixture.
+- Continue decision: stop after this committed checkpoint by default; next selected task is `M1-T3`.
 
 ## 12. Human Reporting Format
 
