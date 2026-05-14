@@ -72,10 +72,10 @@ The minimum working demonstration should show one instructor, one assignment, on
 
 ## 6. Demo evidence package layout
 
-Each demonstration run should produce an evidence package under a controlled local path such as:
+Each demonstration run shall produce or link an evidence package under the shared local evidence convention:
 
 ```text
-build/demo-runs/<run-id>/
+build/evidence/<slice>/<run-id>/
 ├── demo-script.md
 ├── run-summary.json
 ├── screenshots/
@@ -99,6 +99,8 @@ build/demo-runs/<run-id>/
     ├── refs.txt
     └── diff-stat.txt
 ```
+
+Slice names shall be stable identifiers such as `slice-a`, `ui-shell-slice-a`, `slice-b`, or `demo-1`. Older references to `build/demo-runs/<run-id>/` are superseded by `build/evidence/demo-1/<run-id>/`.
 
 Demo evidence packages should be generated from privacy-safe fixtures. Heavy binary artifacts and recordings may stay local unless explicitly selected for controlled retention.
 

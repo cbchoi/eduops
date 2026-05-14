@@ -38,8 +38,11 @@ This baseline fixes the initial developer and agent command surface for the firs
 | Format | `cargo fmt --all -- --check` |
 | Static check | `cargo check --workspace` |
 | Unit/contract test | `cargo test --workspace` |
-| SLICE-A gate | `cargo run -p eduops_fixture -- run slice-a --mode local --fixture fixtures/slice-a --out build/evidence/slice-a/local-skeleton` |
-| Evidence validation | `cargo run -p eduops_fixture -- validate-evidence --gate GATE-SLICE-A-LOCAL-SKELETON --summary build/evidence/slice-a/local-skeleton/run-summary.json --schema fixtures/schema/run-summary.schema.json` |
+| SLICE-A gate | `cargo run -p eduops_fixture -- run slice-a --mode local --fixture fixtures/slice-a --out build/evidence/slice-a/<run-id>` |
+| Evidence validation | `cargo run -p eduops_fixture -- validate-evidence --gate GATE-SLICE-A-LOCAL-SKELETON --summary build/evidence/slice-a/<run-id>/run-summary.json --schema fixtures/schema/run-summary.schema.json` |
+| UI shell typecheck/build | `pnpm --dir apps/desktop-ui install --frozen-lockfile && pnpm --dir apps/desktop-ui typecheck && pnpm --dir apps/desktop-ui build` |
+| UI shell smoke tests | `cargo test -p eduops_desktop --test ui_shell_launch_health && cargo test -p eduops_desktop --test ui_slice_a_local_course && cargo test -p eduops_desktop --test ui_evidence_and_failure_display` |
+| UI shell evidence validation | `cargo run -p eduops_fixture -- validate-evidence --gate GATE-UI-SHELL-DEMO-SLICE-A --summary build/evidence/ui-shell-slice-a/<run-id>/run-summary.json --schema fixtures/schema/run-summary.schema.json` |
 | Fixture corpus validation | `cargo run -p eduops_fixture -- verify-corpus --fixture fixtures --hashes fixtures/shared/expected-hashes.json --denylist fixtures/shared/privacy-denylist.txt` |
 
 Before source code exists, these commands are expected RED commands. The implementation loop must capture the failing output, then implement the minimum code required to make the targeted command pass.
@@ -53,6 +56,19 @@ Before source code exists, these commands are expected RED commands. The impleme
 ## 5. Packaging boundary
 
 The first Ralph implementation loop shall not build installers. Packaging work begins only after SLICE-A evidence exists and desktop shell slice is approved.
+
+## 5.1 Windows UI evidence capture
+
+`GATE-UI-SHELL-DEMO-SLICE-A` cannot be closed by Linux-only command output. The gate requires a Windows evidence-capture record containing:
+
+- evidence capture environment name, OS version, WebView2 runtime version, Rust toolchain, Node/pnpm version, and Tauri version;
+- reviewer/owner name or role;
+- command log for frontend typecheck/build and `eduops_desktop` UI shell smoke tests;
+- screenshot or screen-recording path under `build/evidence/ui-shell-slice-a/<run-id>/`;
+- runtime assertion that `RequestEnvelope.live_external_action=false` is preserved into backend command handling and evidence output;
+- no-live-action observation covering remote URLs, network calls, GitHub mutation, runner/exporter invocation, and raw credential lookup.
+
+A non-Windows host may record a prerequisite blocker or expected RED result, but that record is not sufficient to mark the UI shell gate complete.
 
 ## 6. Release evidence
 

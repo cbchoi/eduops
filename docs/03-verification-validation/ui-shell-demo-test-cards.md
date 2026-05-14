@@ -161,4 +161,8 @@ The UI shell demonstration gate is:
 GATE-UI-SHELL-DEMO-SLICE-A
 ```
 
-The gate passes only when `TC-UI-SHELL-001..003` pass and the evidence package records `live_external_action=false`.
+The gate passes only when `TC-UI-SHELL-001..003` pass, the evidence package records `live_external_action=false`, the runtime contract assertion preserves that value from UI request through backend evidence, and the Windows evidence-capture record names the capture environment plus reviewer/owner.
+
+## 7. Deferred controls
+
+M1A includes only minimal keyboard-focus and startup/render timing smoke. Full role-separated accessibility validation, editor IME behavior, large-document performance, screen-reader coverage, and packaging installer validation remain deferred to the relevant later milestones and shall not be claimed from M1A evidence.

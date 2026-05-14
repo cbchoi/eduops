@@ -45,15 +45,15 @@ Claude also concluded that adding `M1A — Desktop shell demonstration slice` af
 
 | Finding | Disposition |
 |---|---|
-| Evidence path conventions were split across `build/evidence/slice-a/local-skeleton/`, `build/evidence/ui-shell/slice-a/`, and `build/demo-runs/<run-id>/`. | Use `build/evidence/<slice>/<run-id>/` as the common evidence root. |
-| Test command used `eduops_desktop` without pinning that package name in the module layout. | Pin the Tauri shell package name as `eduops_desktop` in the module/package layout. |
-| Codex analysis described M0 UI scaffold absence but did not explicitly note the corrective disposition. | Add a disposition note that M0 and M1A now close the immediate finding. |
-| Accessibility/performance smoke was mentioned but not scoped. | Add minimal M1A smoke checks for keyboard focus and startup/render budget; defer full accessibility/performance validation to later role/editor milestones. |
-| M1A allowed a documented Windows prerequisite blocker without naming evidence-capture responsibility. | Require named Windows evidence capture environment and reviewer/owner before marking the gate complete. |
-| `live_external_action=false` was checked in evidence but not called out as a runtime contract assertion. | Add a runtime assertion to the UI shell gate/test-card expectations. |
+| Evidence path conventions were split across `build/evidence/slice-a/local-skeleton/`, `build/evidence/ui-shell/slice-a/`, and `build/demo-runs/<run-id>/`. | Closed in follow-up documentation: use `build/evidence/<slice>/<run-id>/` as the common evidence root; DEMO-1 uses `build/evidence/demo-1/<run-id>/`. |
+| Test command used `eduops_desktop` without pinning that package name in the module layout. | Closed: the Tauri shell package name is pinned as `eduops_desktop` in the module/package layout. |
+| Codex analysis described M0 UI scaffold absence but did not explicitly note the corrective disposition. | Closed: the Codex analysis records that M0 and M1A now close the immediate finding. |
+| Accessibility/performance smoke was mentioned but not scoped. | Closed at M1A level: minimal keyboard-focus and startup/render timing smoke are required; full accessibility/performance validation is deferred to later role/editor milestones. |
+| M1A allowed a documented Windows prerequisite blocker without naming evidence-capture responsibility. | Closed: the UI shell gate requires named Windows evidence capture environment and reviewer/owner before completion. |
+| `live_external_action=false` was checked in evidence but not called out as a runtime contract assertion. | Closed: runtime assertion is required in the UI shell gate/test-card expectations. |
 
 ## 5. Final recommendation
 
 The M1A gate can stand as the next controlled milestone correction. It closes the demonstrable-UI gap identified by Codex while preserving local-only fixture mode, GitHub clone-only behavior, and the Windows/Tauri/WebView2/Rust/TypeScript target.
 
-The non-blocking findings should be closed in documentation before the first product-code Ralph loop begins.
+The non-blocking findings have been closed as controlled documentation corrections before the first product-code Ralph loop begins. The M1A gate remains accepted as the next controlled milestone correction.
