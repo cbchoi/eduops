@@ -41,6 +41,12 @@ version = "0.1.0"
 [[package]]
 name = "eduops_fixture"
 version = "0.1.0"
+dependencies = [
+ "eduops_api",
+ "eduops_core",
+ "eduops_git",
+ "eduops_storage",
+]
 
 [[package]]
 name = "eduops_git"

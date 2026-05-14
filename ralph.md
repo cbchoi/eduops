@@ -151,8 +151,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-T2 | M1 | Implement minimal domain/API envelope primitives and local course DTOs | focused M1-T1 test | GREEN for envelope/course contract | done in current Ralph run |
 | M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | done in current Ralph run |
 | M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | done in current Ralph run |
-| M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | next |
-| M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | pending |
+| M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | done in current Ralph run |
+| M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | next |
 | M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | blocked until M1-GATE |
 
 ## 9. Milestone Backlog Summary
@@ -267,6 +267,31 @@ Reflection result:
 - Potential issues: fake-local checkpoint digest is deterministic local evidence, not a real Git commit SHA; M1-T5 must assemble manifest evidence without claiming remote Git behavior.
 - Success likelihood: 79% for `M1-T5`; the next task crosses core/storage/git/fixture boundaries and may need careful split if fixture command grows too broad.
 - Continue decision: checkpoint after commit; next selected task is `M1-T5`.
+
+### 2026-05-14 — Ralph run: M1-T5 SLICE-A fixture runner
+
+Prepare result:
+- Selected task: `M1-T5` fixture runner and local-only evidence package.
+- Controlled anchors checked: `slice-a-executable-test-cards.md`, `local-storage-adapter-specification.md`, `git-adapter-specification.md`, `ralph.md` queue.
+- Codebase evidence checked: `eduops_fixture`, `eduops_core`, `eduops_storage`, `eduops_git`, fixture corpus.
+- Consistency verdict: consistent; task integrates prior M1 components but does not close `M1-GATE` until the gate summary is separately recorded.
+- Missing prerequisite tasks: none.
+- User-executed command required: no.
+- Planned RED: `python3 -m pytest tests/contract/m1_slice_a/test_m1_slice_a_fixture_runner.py -q`, expected unsupported `run slice-a` command.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: pytest failed because `eduops_fixture run slice-a ...` returned usage error from missing command implementation.
+- Changed files: `crates/eduops_fixture/Cargo.toml`, `crates/eduops_fixture/src/main.rs`, `tests/contract/m1_slice_a/test_m1_slice_a_fixture_runner.py`, `ralph.md`.
+- Implementation summary: added `run slice-a --mode local --fixture <dir> --out <evidence-dir>` command that invokes local course creation, local storage, fake-local Git status/checkpoint, and writes `run-summary.json`, `command-log.txt`, `course.json`, `audit.jsonl`, `git-status.txt`, and `manifest.sha256`.
+- Focused validation: `python3 -m pytest tests/contract/m1_slice_a/test_m1_slice_a_fixture_runner.py -q` passed.
+
+Reflection result:
+- Task-specific gate: passed for fixture runner evidence package generation.
+- Remaining M1 scope: run and document `GATE-SLICE-A-LOCAL-SKELETON` as milestone gate.
+- Potential issues: gate artifact should be generated under controlled evidence path and reviewed before M1 is claimed complete.
+- Success likelihood: 76% for `M1-GATE`; proceed only if validation remains clean and no generated evidence is accidentally staged.
+- Continue decision: checkpoint after commit; next selected task is `M1-GATE`.
 
 ## 12. Human Reporting Format
 

@@ -9,5 +9,11 @@ publish.workspace = true
 name = "eduops_fixture"
 path = "src/main.rs"
 
+[dependencies]
+eduops_api = { path = "../eduops_api" }
+eduops_core = { path = "../eduops_core" }
+eduops_git = { path = "../eduops_git" }
+eduops_storage = { path = "../eduops_storage" }
+
 [lints]
 workspace = true
