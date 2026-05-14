@@ -140,7 +140,7 @@ Define the product-level requirements for HISYS EduOps Platform, a Windows and L
 
 | Question | Baseline decision | Decision ID |
 |---|---|---|
-| Which operating systems are required first? | Windows only; exact supported Windows versions remain to be selected. | EDUOPS-DEC-005, EDUOPS-DEC-009 |
+| Which operating systems are required first? | Windows and Linux desktop; exact supported Windows versions and Linux distributions/session types remain to be selected. | EDUOPS-DEC-005, EDUOPS-DEC-009, DEC-OS-001 |
 | What repository backend is first? | GitHub first; self-hosted Git later. | EDUOPS-DEC-006 |
 | What programming-assignment languages are first? | C/C++ code. | EDUOPS-DEC-007 |
 | What LMS interoperability is required? | LMS is excluded from the current baseline. | EDUOPS-DEC-008 |
@@ -149,7 +149,7 @@ Define the product-level requirements for HISYS EduOps Platform, a Windows and L
 | What is the core differentiation beyond classroom-management efficiency? | Notion-style assignment execution, student-owned knowledge-system creation, and controlled DOCX/HWP/HWPX export. | EDUOPS-DEC-024 |
 | Does the editor require controlled product requirements? | Yes; the editor is a core product capability for assignment execution, evidence, knowledge formation, validation, and export. | EDUOPS-DEC-025 |
 | Should operating modes be explicitly separated? | Yes; mode-specific permissions and evidence gates are required. | EDUOPS-DEC-012 |
-| Which beta UI/editor/application stack is selected? | Tauri 2/WebView2 desktop shell, Rust local backend, TypeScript UI, ProseMirror/Tiptap-style editor adapter, SQLite, libgit2-backed Git adapter, canonical-to-DOCX/HWPX exporter path, and Tauri Windows packaging. | EDUOPS-DEC-047 |
+| Which beta UI/editor/application stack is selected? | Tauri 2 desktop shell, Rust local backend, TypeScript UI, ProseMirror/Tiptap-style editor adapter, SQLite, libgit2-backed Git adapter, canonical-to-DOCX/HWPX exporter path, and Tauri Windows/Linux packaging. Windows uses WebView2; Linux uses the Tauri-supported system webview runtime. | EDUOPS-DEC-047, DEC-OS-001 |
 | Which beta C/C++ execution baseline is selected? | LLVM/Clang local advisory worker; official grading remains deferred until approved runner/sandbox profile. | EDUOPS-DEC-048 |
 
 ## 7. Controlled usage scenario baseline

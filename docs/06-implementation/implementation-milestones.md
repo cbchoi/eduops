@@ -86,7 +86,7 @@ Every Ralph implementation task must preserve:
 - Empty crate stubs matching [Module and package layout](../02-design-planning/module-and-package-layout.md), including the domain, API, core, storage, config, credentials, Git, export, runner, workers, diagnostics, and fixture/harness boundaries defined there.
 - Initial checked-in fixture corpus copied or referenced from `docs/fixtures/` into the implementation fixture location selected by the repository layout.
 - Baseline build/test commands for Rust, frontend typecheck/build, and Tauri launch/build smoke where applicable.
-- Windows WebView2 prerequisite check or documented runtime requirement.
+- Windows WebView2 or Linux webview/runtime prerequisite check, or documented runtime requirement.
 
 **Document anchors.**
 

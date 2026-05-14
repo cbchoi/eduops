@@ -48,7 +48,7 @@ quality_context: ISO 9001 draft documented information
 | Design planning | [Instructor UI workflow specification](02-design-planning/instructor-ui-workflow-spec.md) | Instructor/professor course, roster, authoring, publication, monitoring, review, feedback, export, and recovery flows |
 | Design planning | [Role permission matrix](02-design-planning/role-permission-matrix.md) | Role and scope permissions for student, instructor, TA, admin, evaluator, and sync worker |
 | Design planning | [Access control and authorization model](02-design-planning/access-control-authorization-model.md) | Scoped RBAC/policy model, protected resources, authorization decision records, and access-control fixture requirements |
-| Design planning | [Technology stack decision record](02-design-planning/technology-stack-decision-record.md) | Accepted Windows desktop-first/local-first beta stack and closure for DEC-009/DEC-010 |
+| Design planning | [Technology stack decision record](02-design-planning/technology-stack-decision-record.md) | Accepted Windows/Linux desktop-first/local-first beta stack and closure for DEC-009/DEC-010 |
 | Design planning | [Canonical domain IDL](02-design-planning/canonical-domain-idl.md) | Schema-like Course, roster, assignment, document, submission, evaluation, export, audit, and diagnostic records |
 | Design planning | [Process topology and IPC contract](02-design-planning/process-topology-and-ipc-contract.md) | Desktop shell, local backend, worker, adapter, persistence layers and command/query envelope |
 | Design planning | [Module and package layout](02-design-planning/module-and-package-layout.md) | Planned source tree, package ownership, dependency direction, and forbidden dependencies |
@@ -68,7 +68,7 @@ quality_context: ISO 9001 draft documented information
 | Implementation | [Implementation milestones](06-implementation/implementation-milestones.md) | Claude/Codex-reviewed M0..M8 implementation milestone structure with M1A UI shell demonstration gate |
 | Implementation | [M0 source scaffold evidence](06-implementation/m0-source-scaffold-evidence.md) | TDD evidence and validation commands for the initial Rust/npm/fixture source scaffold |
 | Implementation | [M1 SLICE-A local skeleton evidence](06-implementation/m1-slice-a-local-skeleton-evidence.md) | Gate result and controlled evidence summary for `GATE-SLICE-A-LOCAL-SKELETON` |
-| Implementation | [M1A local UI shell prerequisite evidence](06-implementation/m1a-local-ui-shell-prerequisite-evidence.md) | Local UI shell prerequisite evidence and explicit Windows/WebView2 gate blocker |
+| Implementation | [M1A local UI shell prerequisite evidence](06-implementation/m1a-local-ui-shell-prerequisite-evidence.md) | Local UI shell prerequisite evidence and explicit Windows/Linux desktop-capture gate requirement |
 | Implementation | [M1A desktop gate closure runbook](06-implementation/m1a-desktop-gate-closure-runbook.md) | User-executed Windows/Linux desktop evidence capture procedure for closing `GATE-UI-SHELL-DEMO-SLICE-A` |
 | Implementation | [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md) | Ralph-safe task order, stop conditions, and milestone gate alignment for autonomous implementation loops |
 | Implementation | [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md) | Codex/Claude/Hermes synthesis of implementation blockers and HOW-level gaps |

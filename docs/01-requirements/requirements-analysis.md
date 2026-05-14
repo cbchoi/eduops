@@ -12,7 +12,7 @@ quality_context: ISO 9001 draft documented information
 
 ## 1. Analysis conclusion
 
-The clarified baseline makes HISYS EduOps Platform a focused Windows desktop product for C/C++ programming courses. The main product value is not replacing an LMS; it is replacing file-upload assignment operation with a controlled GitHub-backed workflow that preserves source assignment integrity, student lifecycle management, student workspace isolation, reproducible submission snapshots, and C/C++ automated-evaluation evidence.
+The clarified baseline makes HISYS EduOps Platform a focused Windows and Linux desktop product for C/C++ programming courses. The main product value is not replacing an LMS; it is replacing file-upload assignment operation with a controlled GitHub-backed workflow that preserves source assignment integrity, student lifecycle management, student workspace isolation, reproducible submission snapshots, and C/C++ automated-evaluation evidence.
 
 The requirements should therefore be organized as a **student-centered EduOps workflow**, not only as assignment storage. Student management, mode separation, and end-to-end usage scenarios starting from student registration are now first-class requirements.
 
@@ -20,7 +20,7 @@ The requirements should therefore be organized as a **student-centered EduOps wo
 
 | Boundary | Accepted decision | Implication |
 |---|---|---|
-| Client form | Windows desktop only | Design, packaging, notifications, filesystem permissions, and local toolchain integration should be optimized for Windows first. |
+| Client form | Windows and Linux desktop only | Design, packaging, notifications, filesystem permissions, local toolchain integration, and platform webview/runtime evidence should be optimized for both supported desktop OS families. |
 | Repository backend | GitHub first | Initial repository provisioning, branch protection, token handling, identity binding, and audit evidence must assume GitHub APIs and Git remotes. |
 | Future backend | Self-hosted Git later | A backend abstraction is needed, but the first release should not overgeneralize beyond GitHub. |
 | Assignment domain | C/C++ code | Problem packages must include starter source, headers, build files, tests, compiler profiles, runtime constraints, and evaluation evidence. |
@@ -49,7 +49,7 @@ The requirements should therefore be organized as a **student-centered EduOps wo
 
 ### 3.3 Student workflow
 
-1. Open Windows desktop app and authenticate/bind to course identity.
+1. Open the Windows or Linux desktop app and authenticate/bind to course identity.
 2. Receive assigned workspace after the student record is Bound and Provisioned.
 3. Read assignment files in read-only assignment area.
 4. Edit C/C++ files only in the writable workspace area.
@@ -153,7 +153,7 @@ The GitHub Classroom / Google Classroom benchmark confirms that EduOps should op
 
 - borrow GitHub Classroom's repository-native assignment, starter-code, pull-request feedback, and autograding evidence patterns;
 - borrow Google Classroom's course, roster, coursework, rubric/grade, and submission-lifecycle convenience patterns;
-- preserve EduOps-specific Windows desktop, local-first, no-LMS, GitHub-first, C/C++ evaluation, student-workspace isolation, and controlled evidence-ledger baseline.
+- preserve EduOps-specific Windows/Linux desktop, local-first, no-LMS, GitHub-first, C/C++ evaluation, student-workspace isolation, and controlled evidence-ledger baseline.
 
 Derived requirement families are `EDUOPS-FR-036..041` and `EDUOPS-NFR-015`. Their intent is to reduce instructor/admin/TA/student workload while strengthening traceability rather than adding a Google Classroom or LMS connector.
 

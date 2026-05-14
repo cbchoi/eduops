@@ -61,7 +61,13 @@ Headless Linux command output alone is not sufficient. The gate still requires a
 
 The development host and CI/dev workflows already exercise Linux-local fixture behavior. Making Linux a first-class desktop target reduces the need to block M1A on Windows-only capture while preserving evidence quality through platform-runtime capture requirements.
 
-## 5. Risk controls
+## 5. Superseded and revised decisions
+
+- `EDUOPS-DEC-005` is revised by this decision. The former Windows-only target is superseded by the Windows/Linux desktop target.
+- `EDUOPS-DEC-047` is revised by this decision for desktop shell and packaging scope. The beta stack remains Tauri 2/Rust/TypeScript/local-first, with Windows WebView2 evidence and Linux webview/runtime evidence.
+- `EDUOPS-DEC-009` is closed for the initial OS target by this decision and remains open only for exact supported Windows versions and Linux distributions/session types.
+
+## 6. Risk controls
 
 - Cross-platform packaging increases the OS/runtime matrix and shall be tracked in the risk register.
 - Platform-specific webview runtime differences shall be captured in the evidence package.

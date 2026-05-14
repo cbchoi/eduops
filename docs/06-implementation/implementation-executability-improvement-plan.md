@@ -56,7 +56,7 @@ Use **controlled vertical-slice readiness**:
 | P1-4 | `evaluation-runner-io-contract.md` | Define runner manifest, workdir layout, compiler discovery, timeout, result JSON, sandbox boundaries. | A single C++ fixture can run in advisory mode and emit deterministic result JSON. |
 | P1-5 | `github-adapter-specification.md` | Define GitHub auth, dry-run/live boundaries, rate-limit, retry, token storage, mock server. | Dry-run GitHub fixture passes without network or credentials. |
 | P1-6 | Fixture corpus expansion | Extend P0 fixtures for GitHub dry-run, runner samples, export documents, malformed files, accessibility, and performance. | Expanded fixture paths and commands are specified before the affected slices. |
-| P1-7 | `build-packaging-release-engineering.md` | Define dev environment, package manager, lockfiles, lint/type/test commands, Windows packaging. | A developer can bootstrap a local dev environment from the document. |
+| P1-7 | `build-packaging-release-engineering.md` | Define dev environment, package manager, lockfiles, lint/type/test commands, Windows/Linux packaging. | A developer can bootstrap a local dev environment from the document. |
 
 ## 5. Proposed vertical slices
 

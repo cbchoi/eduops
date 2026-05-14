@@ -143,7 +143,7 @@ Student workspace topology now includes `documents/`, `assets/`, and local `.edu
 
 ## 14. SRS-derived design baseline expansion
 
-This section expands the SDD directly from `requirements-record.md` v1.6.0 and the RTM. It makes the design response explicit enough for implementation task selection while preserving the Windows desktop-first, GitHub-first, no-LMS, fixture-gated baseline.
+This section expands the SDD directly from `requirements-record.md` v1.6.0 and the RTM. It makes the design response explicit enough for implementation task selection while preserving the Windows/Linux desktop-first, GitHub-first, no-LMS, fixture-gated baseline.
 
 ### 14.1 Authoritative architectural decisions for this SRS baseline
 
