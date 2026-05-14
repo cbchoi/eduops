@@ -140,7 +140,8 @@ Current status:
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
-NEXT: M2-PREP configuration and credential-reference services
+M2-PREP complete at 19fb923 working-tree baseline; fixture-local credential-reference implementation selected for first TDD increment
+NEXT: M2-T1 deterministic configuration merge and effective-hash contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -163,7 +164,12 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no desktop capture claim | done in current Ralph run |
 | M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and desktop-capture requirement | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` awaits Windows or Linux desktop capture | done in current Ralph run |
 | M1A-GATE-CLOSURE | M1A | Record returned Linux desktop capture evidence and close `GATE-UI-SHELL-DEMO-SLICE-A` | docs/evidence validation | M1A full gate accepted; M2 unblocked | done in current Ralph run |
-| M2-PREP | M2 | Re-read configuration and credential-reference anchors; refine first TDD task and blockers | validation-first doc/code inspection | M2 task queue may be refined | next |
+| M2-PREP | M2 | Re-read configuration and credential-reference anchors; refine first TDD task and blockers | validation-first doc/code inspection | M2 task queue may be refined | done in current Ralph run |
+| M2-T1 | M2 | Add RED contract test for deterministic configuration merge and effective hash with sorted canonical JSON | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | fails for missing config record/merge/effective hash behavior | next |
+| M2-T2 | M2 | Implement minimal configuration record, scope precedence, canonical serialization, merge trace, and effective hash | `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture` | identical inputs produce byte-identical effective config and SHA-256 | pending |
+| M2-T3 | M2 | Add credential-reference RED/GREEN tests for reference lifecycle without raw-secret persistence | `cargo test -p eduops_credentials --test m2_credential_reference_contract -- --nocapture` | register/status/rotate/revoke evidence contains refs/fingerprints only | pending |
+| M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | pending |
+| M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | pending |
 
 ## 9. Milestone Backlog Summary
 
@@ -192,6 +198,42 @@ Stop and report when any condition occurs:
 8. no pending safe task remains.
 
 ## 11. Reflection Log
+
+### 2026-05-15 01:43 KST — Ralph run: M2-PREP configuration and credential-reference planning
+
+Prepare result:
+- Selected task: `M2-PREP` because EduOps `ralph.md` is newer than the Hisys completed plan and records M1A full gate accepted, with `M2-PREP` as the next queue item.
+- Controlled anchors checked: `implementation-milestones.md` M2, `configuration-contract.md`, `credential-storage-contract.md`, `configuration-fixture-plan.md`, `internal-api-contract.md`, `module-and-package-layout.md`, current `ralph.md`, `AGENTS.md`.
+- Codebase evidence checked: clean working tree at HEAD `19fb923`; `crates/eduops_config/src/lib.rs` currently exposes only `CONFIG_SCHEMA_VERSION`; `crates/eduops_credentials/src/lib.rs` currently exposes only `CredentialAdapter` and `NoCredentialLookupAdapter`; no config/credential contract tests or fixtures exist yet.
+- Consistency verdict: consistent. M1A gate is closed, so M2 may start. The M2 credential backend choice remains open for production, but first implementation is narrowed to fixture-local credential references: no OS credential lookup, no raw-secret persistence, no live external action, and no network calls.
+- Missing prerequisite tasks: none for first local fixture TDD increment. Production OS-protected credential backend selection remains deferred and must be revisited before M7/live credential-backed GitHub behavior.
+- User-executed command required: no.
+- Planned RED or validation-first step: `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture`, expected failure from missing `ConfigRecord`, scope precedence merge, canonical JSON, merge trace, and effective-hash behavior.
+- Proceed to Do: yes, as a docs/control queue-refinement task only; do not edit production code in M2-PREP.
+
+Do result:
+- RED command/result: n/a; M2-PREP is validation-first planning and queue refinement.
+- Changed files: `ralph.md`.
+- Implementation summary: refined M2 into M2-T1 deterministic config merge RED test, M2-T2 minimal config implementation, M2-T3 credential-reference lifecycle, M2-T4 invalid-config/offline safety, and M2-GATE evidence summary.
+- Focused validation: pass — `cargo fmt --all --check`, `npm run m0:check`, `cargo test --workspace`, `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`, and `git diff --check` passed.
+
+Reflection result:
+- Task-specific gate: pass for docs/control queue refinement.
+- Potential issues: M2 crosses config and credential boundaries; first executable task is intentionally limited to config merge/hash to preserve a small RED/GREEN unit. Credential reference lifecycle remains a later separate increment. Production credential backend selection remains unresolved and should not be hidden by the fixture-local approach.
+- Success likelihood: 84% for M2-T1/M2-T2 if scope stays limited to deterministic local configuration records, sorted canonical JSON, and no credential lookup.
+- Continue decision: continue after docs/control validation and local commit.
+- Next selected task: `M2-T1` — Add RED contract test for deterministic configuration merge and effective hash.
+
+Resume checkpoint:
+- Current HEAD: 19fb923
+- Working tree: `ralph.md` modified by M2-PREP queue refinement before commit
+- Last completed milestone/task: M2-PREP after docs/control commit
+- Current in-progress task: none after commit
+- RED observed: n/a for M2-PREP; planned RED for next task is `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture`
+- GREEN observed: n/a
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_config --test m2_config_merge_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 — Ralph run: M1A desktop gate closure evidence
 
