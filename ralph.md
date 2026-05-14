@@ -150,8 +150,8 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-T1 | M1 | Add RED contract test for `RequestEnvelope`, `ResultEnvelope`, and `course.createLocalCourse` local command output shape | focused Rust/Python test expected to fail for missing behavior | RED recorded | done in current Ralph run |
 | M1-T2 | M1 | Implement minimal domain/API envelope primitives and local course DTOs | focused M1-T1 test | GREEN for envelope/course contract | done in current Ralph run |
 | M1-T3 | M1 | Implement local filesystem storage adapter for empty course fixture | storage-focused RED/GREEN test | no network/no credential lookup | done in current Ralph run |
-| M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | next |
-| M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | pending |
+| M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | done in current Ralph run |
+| M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | next |
 | M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | pending |
 | M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | blocked until M1-GATE |
 
@@ -242,6 +242,31 @@ Reflection result:
 - Potential issues: storage serialization is an intentionally minimal fixture format, not final SQLite or canonical persistence schema.
 - Success likelihood: 82% for `M1-T4` if scope stays limited to fake-local checkpoint/status evidence and no remote operations.
 - Continue decision: checkpoint after commit; next selected task is `M1-T4`.
+
+### 2026-05-14 — Ralph run: M1-T4 fake-local Git adapter
+
+Prepare result:
+- Selected task: `M1-T4` fake-local Git adapter checkpoint/status evidence and clone-only boundary preservation.
+- Controlled anchors checked: `git-adapter-specification.md`, `slice-a-executable-test-cards.md`, `ralph.md` queue, existing GitHub mode-gate test.
+- Codebase evidence checked: `crates/eduops_git`, current storage/domain/API increments.
+- Consistency verdict: consistent; task remains fake/local and does not invoke Git CLI or remote GitHub.
+- Missing prerequisite tasks: none.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_git --test m1_fake_local_git_contract -- --nocapture`, expected unresolved fake-local Git request/evidence types.
+- Proceed to Do: yes.
+
+Do result:
+- RED command/result: `cargo test -p eduops_git --test m1_fake_local_git_contract -- --nocapture` failed with unresolved `CheckpointRequest`, `GitStatusRequest`, `InitLocalWorkspaceRequest`, and `FakeLocalGitAdapter::default`.
+- Changed files: `crates/eduops_git/src/lib.rs`, `crates/eduops_git/src/github/mod.rs`, `crates/eduops_git/tests/m1_fake_local_git_contract.rs`, `ralph.md`.
+- Implementation summary: added fake-local workspace initialization, status evidence with zero remotes, no-remote assertion, checkpoint evidence, and external-call default preservation.
+- Focused validation: `cargo test -p eduops_git --test m1_fake_local_git_contract -- --nocapture` passed.
+
+Reflection result:
+- Task-specific gate: passed for fake-local Git status/checkpoint contract.
+- Remaining M1 scope: SLICE-A fixture runner, evidence package, and M1 gate.
+- Potential issues: fake-local checkpoint digest is deterministic local evidence, not a real Git commit SHA; M1-T5 must assemble manifest evidence without claiming remote Git behavior.
+- Success likelihood: 79% for `M1-T5`; the next task crosses core/storage/git/fixture boundaries and may need careful split if fixture command grows too broad.
+- Continue decision: checkpoint after commit; next selected task is `M1-T5`.
 
 ## 12. Human Reporting Format
 
