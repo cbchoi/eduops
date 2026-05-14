@@ -16,7 +16,7 @@ This document defines end-to-end usage scenarios for HISYS EduOps Platform, begi
 
 The baseline remains:
 
-- Windows desktop application only.
+- Windows and Linux desktop application only.
 - GitHub-first repository backend; self-hosted Git later.
 - C/C++ assignment evaluation first.
 - LMS excluded; roster/grade/audit exchange is local CSV/JSON import/export only.

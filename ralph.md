@@ -139,12 +139,12 @@ Current status:
 ```text
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
-M1A-LOCAL-PREREQ accepted; full GATE-UI-SHELL-DEMO-SLICE-A blocked by Windows/WebView2 capture
-GATE-CLOSURE-RUNBOOK ready at docs/06-implementation/m1a-windows-gate-closure-runbook.md
-NEXT: STOP before M2 unless Windows capture evidence is returned or user explicitly authorizes proceeding with M1A full gate blocked
+M1A-LOCAL-PREREQ accepted; full GATE-UI-SHELL-DEMO-SLICE-A awaiting Windows or Linux desktop capture
+GATE-CLOSURE-RUNBOOK ready at docs/06-implementation/m1a-desktop-gate-closure-runbook.md
+NEXT: STOP before M2 unless Windows/Linux desktop capture evidence is returned or user explicitly authorizes proceeding with M1A full gate open
 ```
 
-Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
+Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
 
 ## 8. Active Task Queue
 
@@ -158,11 +158,11 @@ Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M
 | M1-T4 | M1 | Implement fake-local Git adapter checkpoint/status evidence and harden clone-only mode gate | fake Git adapter tests including non-clone denial | no remote URL/no external request | done in current Ralph run |
 | M1-T5 | M1 | Extend `eduops_fixture` to run SLICE-A and emit `build/evidence/slice-a/<run-id>/run-summary.json` | fixture CLI RED/GREEN test | evidence includes `live_external_action=false` | done in current Ralph run |
 | M1-GATE | M1 | Run `GATE-SLICE-A-LOCAL-SKELETON` and commit evidence summary | repository-level validation | M1 accepted | done in current Ralph run |
-| M1A-PREP | M1A | Re-read UI shell test cards and Windows evidence constraints; decide local prerequisite vs Windows capture boundary | validation-first | do not claim Windows gate on Linux | done in current Ralph run |
+| M1A-PREP | M1A | Re-read UI shell test cards and desktop evidence constraints; decide local prerequisite vs platform desktop capture boundary | validation-first | do not claim full gate without Windows/Linux desktop capture | done in current Ralph run |
 | M1A-T1 | M1A | Add RED/GREEN desktop health query contract for `session.getCapabilities` through the controlled envelope | `cargo test -p eduops_desktop --test ui_shell_launch_health -- --nocapture` | local backend health boundary proves no-live-action IPC prerequisite | done in current Ralph run |
 | M1A-T2 | M1A | Render shell status model in TypeScript UI build with local/fake mode and `live_external_action=false` visible | UI static/contract test expected RED before implementation | no direct UI filesystem/Git/network controls | done in current Ralph run |
-| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no Windows capture claim | done in current Ralph run |
-| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and explicit Windows/WebView2 blocker | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` remains blocked until Windows capture | done in current Ralph run |
+| M1A-T3 | M1A | Add UI-local SLICE-A action model that displays course/evidence/fake Git fields from backend fixture data | UI contract test expected RED before implementation | no desktop capture claim | done in current Ralph run |
+| M1A-GATE-LOCAL | M1A | Record Linux-local UI prerequisite evidence and desktop-capture requirement | docs/evidence validation | local prerequisites accepted; `GATE-UI-SHELL-DEMO-SLICE-A` awaits Windows or Linux desktop capture | done in current Ralph run |
 
 ## 9. Milestone Backlog Summary
 
@@ -447,6 +447,27 @@ Reflection result:
 - Potential issues: proceeding to M2 without either the returned Windows evidence or explicit user exception would violate the recorded milestone gate.
 - Success likelihood: 90% for closing the gate after valid Windows evidence is returned; 0% for legitimate closure without that evidence.
 - Continue decision: stop before M2. Resume after the user provides the Windows evidence package or explicitly authorizes M2 with the full gate blocked.
+
+### 2026-05-14 — Ralph run: product target update to Windows + Linux desktop
+
+Prepare result:
+- Selected task: controlled requirement update requested by user: change the desktop target from Windows-only gate closure to Windows + Linux desktop gate closure.
+- Controlled anchors checked: `ralph.md`, `ui-shell-demo-test-cards.md`, `implementation-milestones.md`, `build-packaging-release-engineering.md`, M1A local prerequisite evidence, desktop gate closure runbook/template.
+- Codebase evidence checked: HEAD `8ea32e3`, clean working tree at start.
+- Consistency verdict: consistent if the product target is updated in controlled documents and the full M1A gate still requires an observed desktop capture with platform runtime details and reviewer/owner.
+- Missing prerequisite tasks: actual Windows or Linux desktop capture remains pending.
+- User-executed command required: not for the requirement update; still required for final desktop capture evidence.
+
+Do result:
+- Changed files: `docs/01-requirements/requirements-record.md`, `docs/01-requirements/requirements-analysis.md`, `docs/01-requirements/development-constraints.md`, `docs/02-design-planning/design-and-development-plan.md`, `docs/02-design-planning/usage-scenarios.md`, `docs/02-design-planning/dec-os-001-windows-linux-desktop-target.md`, `docs/03-verification-validation/ui-shell-demo-test-cards.md`, `docs/03-verification-validation/demonstration-usage-scenarios.md`, `docs/03-verification-validation/software-test-description.md`, `docs/03-verification-validation/m1a-gate-closure-template.json`, `docs/04-risk-management/risk-register.md`, `docs/06-implementation/build-packaging-release-engineering.md`, `docs/06-implementation/implementation-milestones.md`, `docs/06-implementation/m1a-local-ui-shell-prerequisite-evidence.md`, `docs/06-implementation/m1a-desktop-gate-closure-runbook.md`, `docs/README.md`, `docs/INDEX.md`, `ralph.md`.
+- Implementation summary: broadened the active desktop target to Windows and Linux. Windows captures record WebView2 details; Linux captures record distribution, display/session type, and Tauri-supported webview runtime details. A controlled Linux desktop capture can now close `GATE-UI-SHELL-DEMO-SLICE-A`.
+
+Reflection result:
+- Task-specific gate: documentation/control update prepared; product target no longer blocks on Windows specifically.
+- Remaining gate requirement: an observed Windows or Linux desktop capture, screenshot/recording, platform runtime evidence, validation logs, and reviewer/owner are still required before M1A full gate closure.
+- Potential issues: headless Linux command output is still insufficient; the Linux host must be a desktop capture environment.
+- Success likelihood: 88% for closing M1A on Linux if a visible desktop session and webview runtime evidence are available.
+- Continue decision: stop before M2 until Windows/Linux desktop capture evidence is returned, or user explicitly authorizes proceeding with M1A full gate open.
 
 ## 12. Human Reporting Format
 

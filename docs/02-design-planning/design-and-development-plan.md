@@ -12,13 +12,13 @@ quality_context: ISO 9001 draft documented information
 
 ## 1. Design objective
 
-Develop a Windows-only desktop EduTech platform that converts C/C++ assignment authoring, student management, student work, submission, synchronization, evaluation, grading, and audit into reproducible GitHub-backed workflows while excluding LMS integration.
+Develop a Windows and Linux desktop EduTech platform that converts C/C++ assignment authoring, student management, student work, submission, synchronization, evaluation, grading, and audit into reproducible GitHub-backed workflows while excluding LMS integration.
 
 ## 2. Planned design stages
 
 | Stage | Output | Review gate |
 |---|---|---|
-| D1 Requirements analysis baseline | Requirements, requirements analysis, requirements breakdown, constraints, service concept, risk register | Confirm Windows-only, GitHub-first, C/C++ first, student-management, mode-separated, LMS-excluded scope |
+| D1 Requirements analysis baseline | Requirements, requirements analysis, requirements breakdown, constraints, service concept, risk register | Confirm Windows/Linux desktop, GitHub-first, C/C++ first, student-management, mode-separated, LMS-excluded scope |
 | D2 Student/mode/scenario model | Usage scenarios, student registry schema, lifecycle state machine, identity-binding workflow, mode/permission matrix | Privacy, identity, permission, scenario completeness, override, and audit review |
 | D3 GitHub repository model | Problem Bank, Assignment Instance, Student Workspace, submission namespace, branch/permission rules | Git evidence, GitHub permission, identity binding, and read-only/writeable boundary review |
 | D4 C/C++ evaluation profile | Compiler/toolchain profile, build/test/static-analysis rule format, sandbox/resource limits | Safety/privacy and deterministic evidence review |

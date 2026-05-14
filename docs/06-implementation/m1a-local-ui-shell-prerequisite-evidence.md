@@ -18,12 +18,12 @@ traceability:
 
 ## 1. Decision
 
-The Linux-local prerequisites for M1A are accepted. The full `GATE-UI-SHELL-DEMO-SLICE-A` is not accepted on this host because the controlled test card requires a named Windows Tauri/WebView2 evidence-capture environment and reviewer/owner.
+The Linux-local prerequisites for M1A are accepted. After the product target update, the full `GATE-UI-SHELL-DEMO-SLICE-A` may be closed by a controlled Windows or Linux desktop capture when the evidence package records the platform runtime and reviewer/owner.
 
 ```text
 local_prerequisite_status=accepted
 gate=GATE-UI-SHELL-DEMO-SLICE-A
-full_gate_status=blocked_by_windows_capture
+full_gate_status=awaiting_windows_or_linux_desktop_capture
 live_external_action=false
 external_call_made=false
 github_mutation_made=false
@@ -89,18 +89,18 @@ Accepted local properties:
 
 ## 3. Full gate blocker
 
-The full M1A gate remains blocked by the explicit evidence requirement in `docs/03-verification-validation/ui-shell-demo-test-cards.md`:
+The full M1A gate remains awaiting the explicit evidence required by `docs/03-verification-validation/ui-shell-demo-test-cards.md`:
 
 ```text
-The run shall record the named Windows evidence-capture environment and reviewer/owner before the gate is marked complete. Non-Windows hosts may record prerequisite blockers, but those blockers cannot alone close GATE-UI-SHELL-DEMO-SLICE-A.
+The run shall record a named desktop evidence-capture environment and reviewer/owner before the gate is marked complete. A Windows run shall record WebView2 details. A Linux run shall record distribution, display/session type, and webview runtime details. Either Windows or Linux may close GATE-UI-SHELL-DEMO-SLICE-A when all test cards and evidence fields pass.
 ```
 
-Current host evidence does not include:
+Current host evidence does not yet include:
 
-- real Windows desktop launch;
-- WebView2 runtime capture;
-- screenshot or screen recording from the launched Windows app;
-- named Windows capture environment;
+- real desktop shell launch in a controlled Windows or Linux desktop session;
+- platform webview runtime evidence;
+- screenshot or screen recording from the launched desktop app;
+- named desktop capture environment;
 - reviewer/owner acceptance for that captured run.
 
 ## 4. Regression validation
@@ -119,4 +119,4 @@ JSON parse: PASS
 
 ## 5. Next action
 
-Stop before M2. The next safe action is to execute the [M1A Windows gate closure runbook](m1a-windows-gate-closure-runbook.md) and return the evidence package for `GATE-UI-SHELL-DEMO-SLICE-A`, or to explicitly defer Windows capture and authorize Ralph to proceed to M2 with M1A full gate still blocked.
+Stop before M2. The next safe action is to execute the [M1A desktop gate closure runbook](m1a-desktop-gate-closure-runbook.md) on a controlled Windows or Linux desktop host and return the evidence package for `GATE-UI-SHELL-DEMO-SLICE-A`, or to explicitly defer desktop capture and authorize Ralph to proceed to M2 with M1A full gate still open.

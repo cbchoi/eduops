@@ -13,7 +13,7 @@ quality_context: ISO 9001 draft documented information
 | Category | Document | Purpose |
 |---|---|---|
 | Requirements | [Requirements record](01-requirements/requirements-record.md) | Product-level design inputs and acceptance criteria |
-| Requirements | [Requirements analysis](01-requirements/requirements-analysis.md) | Detailed analysis of Windows-only, GitHub-first, C/C++ evaluation, student management, modes, scenarios, and LMS-excluded baseline |
+| Requirements | [Requirements analysis](01-requirements/requirements-analysis.md) | Detailed analysis of Windows/Linux desktop, GitHub-first, C/C++ evaluation, student management, modes, scenarios, and LMS-excluded baseline |
 | Requirements | [Implementation requirements gap register](01-requirements/implementation-requirements-gap-register.md) | Candidate implementation requirements not yet fully promoted into SRS/IDD/STD |
 | Requirements | [Requirements breakdown structure](01-requirements/requirements-breakdown-structure.md) | Systematic grouping of student lifecycle, operating modes, and derived requirements |
 | Requirements | [Requirements traceability matrix](01-requirements/requirements-traceability-matrix.md) | SRS-to-design-to-test matrix and TDD readiness status for every FR/NFR row |
@@ -69,7 +69,7 @@ quality_context: ISO 9001 draft documented information
 | Implementation | [M0 source scaffold evidence](06-implementation/m0-source-scaffold-evidence.md) | TDD evidence and validation commands for the initial Rust/npm/fixture source scaffold |
 | Implementation | [M1 SLICE-A local skeleton evidence](06-implementation/m1-slice-a-local-skeleton-evidence.md) | Gate result and controlled evidence summary for `GATE-SLICE-A-LOCAL-SKELETON` |
 | Implementation | [M1A local UI shell prerequisite evidence](06-implementation/m1a-local-ui-shell-prerequisite-evidence.md) | Local UI shell prerequisite evidence and explicit Windows/WebView2 gate blocker |
-| Implementation | [M1A Windows gate closure runbook](06-implementation/m1a-windows-gate-closure-runbook.md) | User-executed Windows/WebView2 evidence capture procedure for closing `GATE-UI-SHELL-DEMO-SLICE-A` |
+| Implementation | [M1A desktop gate closure runbook](06-implementation/m1a-desktop-gate-closure-runbook.md) | User-executed Windows/Linux desktop evidence capture procedure for closing `GATE-UI-SHELL-DEMO-SLICE-A` |
 | Implementation | [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md) | Ralph-safe task order, stop conditions, and milestone gate alignment for autonomous implementation loops |
 | Implementation | [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md) | Codex/Claude/Hermes synthesis of implementation blockers and HOW-level gaps |
 | Implementation | [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md) | P0/P1 controlled-document backlog and vertical-slice implementation plan |
@@ -80,13 +80,14 @@ quality_context: ISO 9001 draft documented information
 
 - Concept source: Discord pre-develop thread `sweng_edutech`, user idea dated 2026-05-12.
 - Product name: HISYS EduOps Platform.
-- Current baseline: Windows-only desktop Git-backed Notion-style assignment management platform with branch-based submissions, fast controlled UI direction, controlled graph/table/image rendering, role-separated student/instructor UI, scoped access control, student registration scenarios, student management, explicit operating modes, C/C++ as an evaluation profile, LMS excluded, P0 implementation contracts added, configuration/credential contracts added, requirements consistency review recorded, RTM/TDD readiness controls added, local fixture gates required, and GitHub Classroom / Google Classroom benchmark references added for efficiency optimization without promoting LMS/live integrations; differentiation expanded to Notion-style assignment execution, student knowledge-system creation, and DOCX/HWP export, with controlled editor requirements added as a core product capability.
+- Current baseline: Windows/Linux desktop Git-backed Notion-style assignment management platform with branch-based submissions, fast controlled UI direction, controlled graph/table/image rendering, role-separated student/instructor UI, scoped access control, student registration scenarios, student management, explicit operating modes, C/C++ as an evaluation profile, LMS excluded, P0 implementation contracts added, configuration/credential contracts added, requirements consistency review recorded, RTM/TDD readiness controls added, local fixture gates required, and GitHub Classroom / Google Classroom benchmark references added for efficiency optimization without promoting LMS/live integrations; differentiation expanded to Notion-style assignment execution, student knowledge-system creation, and DOCX/HWP export, with controlled editor requirements added as a core product capability.
 
 ## 2026-05-14 P0 implementation-contract additions
 
 | Category | Document | Purpose |
 |---|---|---|
-| Design planning | [Technology stack decision record](02-design-planning/technology-stack-decision-record.md) | Selects the Tauri/Rust/TypeScript/editor/SQLite/Git/export/packaging beta stack |
+| Design & Planning | [Technology stack decision record](02-design-planning/technology-stack-decision-record.md) | Accepted stack decisions for Tauri/Rust/TypeScript/SQLite/GitHub/runner |
+| Design & Planning | [DEC-OS-001 Windows and Linux desktop target](02-design-planning/dec-os-001-windows-linux-desktop-target.md) | Accepted OS target update and M1A gate impact for Windows/Linux desktop evidence |
 | Design planning | [Canonical domain IDL](02-design-planning/canonical-domain-idl.md) | Defines first implementation schemas for domain and evidence records |
 | Design planning | [Process topology and IPC contract](02-design-planning/process-topology-and-ipc-contract.md) | Defines process boundaries, lifecycle, command/query envelopes, and no-external-process rule |
 | Design planning | [Module and package layout](02-design-planning/module-and-package-layout.md) | Defines source tree and forbidden dependency directions |

@@ -14,7 +14,7 @@ quality_context: ISO 9001 draft documented information
 
 | ID | Constraint | Rationale | Verification |
 |---|---|---|---|
-| EDUOPS-CON-001 | The product shall be designed as a Windows desktop application; web and mobile application delivery are excluded from the current baseline. | User explicitly set desktop-only composition and Windows-only target. | Architecture and packaging review confirms Windows-only desktop scope and no web/mobile client scope. |
+| EDUOPS-CON-001 | The product shall be designed as a Windows and Linux desktop application; web and mobile application delivery are excluded from the current baseline. | User explicitly updated the desktop-only composition from Windows-only to Windows plus Linux. | Architecture and packaging review confirms Windows/Linux desktop scope and no web/mobile client scope. |
 | EDUOPS-CON-002 | Git shall remain the authoritative version-control substrate for assignment origins, student snapshots, and submission evidence. | Git-backed workflow is the product differentiator. | Traceability from submission requirements to repository design and tests. |
 | EDUOPS-CON-003 | Student writable paths shall be separated from read-only assignment-origin paths. | Prevents accidental or malicious source assignment modification. | Filesystem permission and app-level edit-blocking tests. |
 | EDUOPS-CON-004 | Automated C/C++ evaluation shall execute in a constrained workspace/sandbox profile. | Protects privacy and host integrity when running untrusted student code. | Sandbox escape, timeout, memory, process, and path-access negative tests. |

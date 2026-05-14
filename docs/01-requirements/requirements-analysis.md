@@ -127,7 +127,7 @@ The first implementation slice should be narrow and evidence-heavy:
 
 ## 8. Acceptance criteria for requirements closure
 
-- A Windows-only packaging decision and supported Windows versions are approved.
+- A Windows/Linux packaging decision and supported OS versions/distributions are approved.
 - A student registry schema and lifecycle state machine are approved.
 - A mode/permission matrix and access-control authorization model are approved and fixture-tested.
 - A GitHub repository/branch/permission model is documented and fixture-tested.

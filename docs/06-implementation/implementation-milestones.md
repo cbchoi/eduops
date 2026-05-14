@@ -28,7 +28,7 @@ Implementation shall preserve the following constraints across all milestones:
 5. Submission state advancement is owned by the application core, not by adapters.
 6. Editor JSON is the source of truth; Markdown is a deterministic projection.
 7. Configuration is deterministic and hashable; secrets are represented only as credential references.
-8. Windows desktop is the active product target.
+8. Windows and Linux desktop are active product targets. Windows uses WebView2; Linux uses the Tauri-supported system webview runtime recorded in evidence.
 
 ## 3. Ralph execution alignment
 
@@ -98,7 +98,7 @@ Every Ralph implementation task must preserve:
 
 - `cargo check` or the selected equivalent build command runs on the empty workspace.
 - Frontend typecheck/build command runs on the empty UI scaffold or records the expected initial RED result.
-- Tauri launch/build smoke command is present or records the controlled Windows-only prerequisite blocker.
+- Tauri launch/build smoke command is present or records the controlled platform-runtime prerequisite blocker.
 - Fixture verification command is present, even if it returns the documented initial RED result.
 - No live network behavior is present.
 - Repository status is clean after commit.
@@ -152,7 +152,7 @@ Every Ralph implementation task must preserve:
 
 ### M1A — Desktop shell demonstration slice
 
-**Status.** Local prerequisites accepted; full gate blocked by Windows/WebView2 capture requirement. See [M1A local UI shell prerequisite evidence](m1a-local-ui-shell-prerequisite-evidence.md).
+**Status.** Local prerequisites accepted; full gate can now be closed by a controlled Windows or Linux desktop capture after the product target change. See [M1A local UI shell prerequisite evidence](m1a-local-ui-shell-prerequisite-evidence.md).
 
 **Objective.** Implement the first demonstrable desktop UI shell over the SLICE-A fake/local backend path, proving that a user-visible Tauri/WebView2 application can invoke controlled backend commands and display evidence without live external action.
 
@@ -183,7 +183,7 @@ Every Ralph implementation task must preserve:
 **Acceptance gates.**
 
 - `GATE-UI-SHELL-DEMO-SLICE-A` passes.
-- Tauri/WebView2 app launches in the controlled Windows desktop environment, with named evidence-capture environment and reviewer/owner recorded before the gate is marked complete; non-Windows hosts may record prerequisite blockers but cannot alone close the gate.
+- Tauri desktop app launches in a controlled Windows or Linux desktop environment, with named evidence-capture environment, platform webview/runtime details, and reviewer/owner recorded before the gate is marked complete.
 - Frontend typecheck and production build pass.
 - UI startup performs a backend session or health query through IPC.
 - UI action executes only the fake/local SLICE-A command path.
@@ -204,7 +204,7 @@ Every Ralph implementation task must preserve:
 
 **Entry criteria.**
 
-- M1A local prerequisite evidence accepted; full Windows/WebView2 capture still blocked.
+- M1A local prerequisite evidence accepted; full desktop capture may be completed on Windows or Linux under the updated cross-platform gate.
 - Credential implementation choice is selected or narrowed enough for a local fixture implementation.
 
 **Output artifacts.**

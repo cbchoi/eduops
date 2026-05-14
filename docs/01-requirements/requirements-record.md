@@ -12,7 +12,7 @@ quality_context: ISO 9001 draft documented information
 
 ## 1. Purpose
 
-Define the product-level requirements for HISYS EduOps Platform, a Windows-only desktop EduTech platform for Git-backed, branch-based, document-oriented assignment management. This is a product SRS-style record, not an MVP-only scope statement.
+Define the product-level requirements for HISYS EduOps Platform, a Windows and Linux desktop EduTech platform for Git-backed, branch-based, document-oriented assignment management. This is a product SRS-style record, not an MVP-only scope statement.
 
 ## 2. Stakeholders and users
 
@@ -116,7 +116,7 @@ Define the product-level requirements for HISYS EduOps Platform, a Windows-only 
 
 | ID | Requirement | Acceptance seed |
 |---|---|---|
-| EDUOPS-NFR-001 | The system shall run as a Windows desktop application in the current product baseline. | Supported OS matrix states Windows-only and packaging tests run on Windows. |
+| EDUOPS-NFR-001 | The system shall run as a Windows and Linux desktop application in the current product baseline. | Supported OS matrix states Windows and Linux, with packaging and desktop smoke tests for each supported OS family. |
 | EDUOPS-NFR-002 | The system shall be usable by students without direct Git command-line knowledge for normal operations. | Scripted usability scenario shows save/submit/update flows through UI. |
 | EDUOPS-NFR-003 | Git evidence shall remain inspectable by instructors/admins for reproducibility and dispute resolution. | Audit export can map a submission to Git SHAs and assignment source version. |
 | EDUOPS-NFR-004 | The system shall protect student personal data, GitHub credentials, and grade data by default. | Local storage, export, logs, token references, and evaluation artifacts pass privacy review. |

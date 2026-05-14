@@ -22,7 +22,7 @@ This baseline fixes the initial developer and agent command surface for the firs
 
 | Item | Baseline |
 |---|---|
-| OS target | Windows desktop product; Linux CI/dev acceptable only for local fake fixture logic. |
+| OS target | Windows and Linux desktop product. Windows evidence records WebView2; Linux evidence records distribution, display/session type, and Tauri-supported webview runtime. |
 | Rust toolchain | Stable Rust `1.78` or later; first implementation shall add `rust-toolchain.toml` pin before code. |
 | Desktop shell | Tauri 2.x family, exact minor pinned when desktop shell slice begins. |
 | UI package manager | `pnpm` with checked-in lockfile when UI work begins. |
@@ -57,18 +57,18 @@ Before source code exists, these commands are expected RED commands. The impleme
 
 The first Ralph implementation loop shall not build installers. Packaging work begins only after SLICE-A evidence exists and desktop shell slice is approved.
 
-## 5.1 Windows UI evidence capture
+## 5.1 Windows/Linux UI evidence capture
 
-`GATE-UI-SHELL-DEMO-SLICE-A` cannot be closed by Linux-only command output. The gate requires a Windows evidence-capture record containing:
+`GATE-UI-SHELL-DEMO-SLICE-A` can be closed by either a controlled Windows desktop capture or a controlled Linux desktop capture. The gate requires an evidence-capture record containing:
 
-- evidence capture environment name, OS version, WebView2 runtime version, Rust toolchain, Node/pnpm version, and Tauri version;
+- evidence capture environment name, OS version, platform webview runtime details, Rust toolchain, Node/npm or pnpm version, and Tauri version;
 - reviewer/owner name or role;
 - command log for frontend typecheck/build and `eduops_desktop` UI shell smoke tests;
 - screenshot or screen-recording path under `build/evidence/ui-shell-slice-a/<run-id>/`;
 - runtime assertion that `RequestEnvelope.live_external_action=false` is preserved into backend command handling and evidence output;
 - no-live-action observation covering remote URLs, network calls, GitHub mutation, runner/exporter invocation, and raw credential lookup.
 
-A non-Windows host may record a prerequisite blocker or expected RED result, but that record is not sufficient to mark the UI shell gate complete.
+A headless host may record a prerequisite blocker or expected RED result, but that record is not sufficient to mark the UI shell gate complete. A Linux desktop host with the required webview/display capture evidence is sufficient.
 
 ## 6. Release evidence
 

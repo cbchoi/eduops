@@ -25,7 +25,7 @@ The first executable scenario is `SCN-M1A-001`, aligned with `M1A — Desktop sh
 
 All scenarios in this document use these controls unless a later approved gate states otherwise:
 
-- Product target: Windows desktop application using Tauri 2 and WebView2.
+- Product target: Windows and Linux desktop application using Tauri 2. Windows uses WebView2; Linux uses the Tauri-supported system webview runtime recorded in evidence.
 - Frontend: TypeScript UI under `apps/desktop-ui`.
 - Backend: Rust Tauri command host and EduOps command/query envelope.
 - Mode: fake/local fixture mode.
@@ -63,7 +63,7 @@ Show the first credible executable UI screen: a Windows desktop shell that conne
 - M0 scaffold exists with `apps/desktop`, `apps/desktop-ui`, and `eduops_desktop` package name.
 - M1 SLICE-A local skeleton passes or has the required GREEN evidence.
 - `TC-UI-SHELL-001` expected RED result was recorded before implementation.
-- Windows evidence-capture environment is named.
+- Windows or Linux desktop evidence-capture environment is named.
 - The fixture `fixtures/slice-a/empty-course` or equivalent controlled fixture exists.
 - The run identifier is selected before execution.
 
@@ -167,7 +167,7 @@ build/evidence/ui-shell-slice-a/<run-id>/
 
 `SCN-M1A-001` passes only when:
 
-1. The app launches in the named Windows evidence-capture environment.
+1. The app launches in the named Windows or Linux desktop evidence-capture environment.
 2. The UI renders the shell route and records keyboard focus on the first actionable control.
 3. Startup calls backend health/session through IPC.
 4. `Create local course` invokes only the backend command/query envelope path.
@@ -282,7 +282,7 @@ Show that EduOps can produce local DOCX/HWPX-derived export artifacts from canon
 Before a reviewer sees a demo, the presenter shall confirm:
 
 - [ ] scenario ID and run ID are selected;
-- [ ] Windows evidence-capture environment is named;
+- [ ] Windows or Linux desktop evidence-capture environment is named;
 - [ ] fixture data is privacy-safe;
 - [ ] mode indicator shows fake/local;
 - [ ] `live_external_action=false` appears in UI and evidence;

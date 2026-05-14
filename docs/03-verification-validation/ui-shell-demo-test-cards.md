@@ -21,7 +21,7 @@ The scope is local-only. The UI shall use fake/local adapters and shall not perf
 
 All UI shell test cards use these controls:
 
-- Product target: Windows desktop.
+- Product target: Windows and Linux desktop. Windows uses WebView2; Linux uses the platform webview runtime selected by Tauri 2, recorded in the evidence package.
 - Shell: Tauri 2 with WebView2.
 - Frontend: TypeScript UI under `apps/desktop-ui`.
 - Backend: Rust Tauri command host and EduOps command/query envelope.
@@ -41,7 +41,7 @@ For M1A the slice path is:
 build/evidence/ui-shell-slice-a/<run-id>/
 ```
 
-The run shall record the named Windows evidence-capture environment and reviewer/owner before the gate is marked complete. Non-Windows hosts may record prerequisite blockers, but those blockers cannot alone close `GATE-UI-SHELL-DEMO-SLICE-A`.
+The run shall record a named desktop evidence-capture environment and reviewer/owner before the gate is marked complete. A Windows run shall record WebView2 details. A Linux run shall record distribution, display/session type, and webview runtime details. Either Windows or Linux may close `GATE-UI-SHELL-DEMO-SLICE-A` when all test cards and evidence fields pass.
 
 ## 3. TC-UI-SHELL-001 — Desktop shell launch and health query
 
@@ -161,7 +161,7 @@ The UI shell demonstration gate is:
 GATE-UI-SHELL-DEMO-SLICE-A
 ```
 
-The gate passes only when `TC-UI-SHELL-001..003` pass, the evidence package records `live_external_action=false`, the runtime contract assertion preserves that value from UI request through backend evidence, and the Windows evidence-capture record names the capture environment plus reviewer/owner.
+The gate passes only when `TC-UI-SHELL-001..003` pass, the evidence package records `live_external_action=false`, the runtime contract assertion preserves that value from UI request through backend evidence, and the desktop evidence-capture record names the capture environment, platform runtime details, and reviewer/owner.
 
 ## 7. Deferred controls
 
