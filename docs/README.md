@@ -76,6 +76,7 @@ HISYS EduOps Platform is a **Windows-only desktop** EduTech product concept that
 - [Productization roadmap](06-implementation/productization-roadmap.md)
 - [Implementation milestones](06-implementation/implementation-milestones.md)
 - [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)
+- [Demonstration usage scenarios](03-verification-validation/demonstration-usage-scenarios.md)
 - [Implementation readiness gap analysis](06-implementation/implementation-readiness-gap-analysis.md)
 - [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md)
 - [Usage scenarios](02-design-planning/usage-scenarios.md)
@@ -130,7 +131,7 @@ The 2026-05-14 Claude developer-perspective review found that configuration requ
 
 ## Working demonstration baseline
 
-EduOps should show that it works through controlled vertical-slice demonstrations, not through a screen mockup alone. The first credible demonstration is DEMO-1: a local fixture run that proves course creation, privacy-safe roster import, assignment provisioning, Notion-style editor save/projection, local Git checkpoint/submission evidence, advisory C++ evaluation, review evidence, and DOCX/HWPX derived export without live external actions. See [Working demonstration and evidence plan](03-verification-validation/working-demonstration-evidence-plan.md).
+EduOps should show that it works through controlled vertical-slice demonstrations, not through a screen mockup alone. The first credible demonstration is DEMO-1: a local fixture run that proves course creation, privacy-safe roster import, assignment provisioning, Notion-style editor save/projection, local Git checkpoint/submission evidence, advisory C++ evaluation, review evidence, and DOCX/HWPX derived export without live external actions. The concrete presenter-facing scenario set is defined in [Demonstration Usage Scenarios](03-verification-validation/demonstration-usage-scenarios.md). See [Working demonstration and evidence plan](03-verification-validation/working-demonstration-evidence-plan.md).
 
 
 ## Working demonstration UI readiness baseline

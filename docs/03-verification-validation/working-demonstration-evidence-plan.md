@@ -133,6 +133,7 @@ Do not claim product readiness from:
 
 The next controlled outputs should be:
 
-1. `demo-fixture-corpus-and-script.md` describing the exact DEMO-1 fixtures and scenario script.
-2. `demo-run-evidence-schema.md` defining `run-summary.json` and artifact manifest schema.
-3. A local `scripts/run_demo_slice_a.py` or equivalent harness after P0 implementation contracts are accepted.
+1. `demonstration-usage-scenarios.md` defining the exact M1A and DEMO-1 presenter-facing scenario scripts.
+2. `demo-fixture-corpus-and-script.md` describing the exact DEMO-1 fixtures and scenario script.
+3. `demo-run-evidence-schema.md` defining `run-summary.json` and artifact manifest schema.
+4. A local `scripts/run_demo_slice_a.py` or equivalent harness after P0 implementation contracts are accepted.

@@ -60,6 +60,7 @@ quality_context: ISO 9001 draft documented information
 | V&V | [Fixture corpus and harness plan](03-verification-validation/fixture-corpus-and-harness-plan.md) | SLICE-A/B/C local fixture gates, deterministic privacy-safe fixtures, and artifact outputs |
 | V&V | [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md) | Deterministic config merge, secret leak, migration, invalid-config, and offline isolation gates |
 | V&V | [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md) | Tauri/WebView2 shell launch, IPC, SLICE-A UI action, evidence-view, and no-live-action test cards |
+| V&V | [Demonstration usage scenarios](03-verification-validation/demonstration-usage-scenarios.md) | Presenter-facing M1A and DEMO-1 usage scenarios, screen flows, evidence expectations, and non-claims |
 | V&V | [Working demonstration and evidence plan](03-verification-validation/working-demonstration-evidence-plan.md) | Controlled demo levels, DEMO-1 script, evidence package layout, and acceptance criteria for showing EduOps works |
 | Implementation | [Productization roadmap](06-implementation/productization-roadmap.md) | Increment plan from local fixture MVP through GitHub clone-only integration |
 | Implementation | [Implementation milestones](06-implementation/implementation-milestones.md) | Claude/Codex-reviewed M0..M8 implementation milestone structure with M1A UI shell demonstration gate |
@@ -89,6 +90,7 @@ quality_context: ISO 9001 draft documented information
 | Design planning | [Credential storage contract](02-design-planning/credential-storage-contract.md) | Defines OS-protected credential references and no-raw-secret behavior |
 | V&V | [Configuration fixture plan](03-verification-validation/configuration-fixture-plan.md) | Defines G-CFR configuration and credential verification gates |
 | V&V | [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md) | Defines TC-UI-SHELL-001..003 and GATE-UI-SHELL-DEMO-SLICE-A |
+| V&V | [Demonstration usage scenarios](03-verification-validation/demonstration-usage-scenarios.md) | Defines SCN-M1A-001 and DEMO-1 usage scenarios for presenter-facing validation |
 
 ## 2026-05-13 Claude review gap-closure additions
 
