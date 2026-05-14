@@ -1,6 +1,8 @@
 # EduOps Ralph Loop Control Plan
 
-> **For Ralph/Hermes:** Execute this file as the active loop control document. Read this file before every Ralph loop. The loop consists of repeated **Prepare -> Do -> Reflection** cycles under the safety, runtime, quality, commit, and stop rules below.
+> **For Ralph/Hermes:** Execute this file as the active loop control document. Read this file before every Ralph loop. The loop consists of repeated **Prepare -> Do -> Reflection -> Continue/Stop Decision** cycles. Do not infer task order from chat context alone when this file provides a current task queue and reflection log.
+>
+> **Iteration-limit rule:** Hermes iteration limits and Discord context compaction are normal. If a loop is resumed or restarted, reconstruct state from Git plus this file before editing. Complete at most one coherent RED/GREEN/reflection/commit unit per iteration by default, then update this file with a durable resume checkpoint.
 
 ## 0. Control Metadata
 
