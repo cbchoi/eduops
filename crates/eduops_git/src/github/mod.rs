@@ -10,10 +10,10 @@ pub use clone_evidence::{
     assemble_clone_evidence, scan_for_raw_credentials,
 };
 pub use mock_http::{
-    GitHubMockEndpointClass, GitHubMockOperation, GitHubMockRequestMethod, GitHubMockResponse,
-    GitHubMockResponseDraft, GitHubMockScenario, GitHubMockScenarioDraft,
-    GitHubMockTerminalClassification, GitHubRetryPolicy, GitHubRetryPolicyDraft,
-    GitHubRetryPolicyJitter, MockFixtureError,
+    GitHubMockEndpointClass, GitHubMockOperation, GitHubMockReplayEvidence,
+    GitHubMockRequestMethod, GitHubMockResponse, GitHubMockResponseDraft, GitHubMockScenario,
+    GitHubMockScenarioDraft, GitHubMockTerminalClassification, GitHubRetryPolicy,
+    GitHubRetryPolicyDraft, GitHubRetryPolicyJitter, MockFixtureError, replay_mock_http,
 };
 pub use mode_gate::{
     GitHubAdapterMode, GitHubModeDecision, GitHubOperation, evaluate_mode_gate, mode_gate_allows,
