@@ -51,6 +51,8 @@ Any non-clone operation fails as `GITHUB_NON_CLONE_OPERATION_BLOCKED` before an 
 
 All modes default to `fake-local`. `clone-readonly` requires configuration gate approval, credential-reference status check when the repository is private, actor authorization, target repository allowlist, and audit evidence. There is no sandbox/live mutation mode in the current baseline.
 
+Implementation of `mock-http` fixtures is governed by [GitHub mock-HTTP fixture format specification](github-mock-http-fixture-specification.md). The fixture profile is local-only: replayed HTTP responses are data records, `external_call_made=false`, and no real GitHub network call is made.
+
 ## 4. Credential and configuration boundary
 
 - The adapter shall accept `credential_ref_id`, provider, scope, and status only.

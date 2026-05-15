@@ -73,6 +73,7 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `EDUOPS-M8-EXPORT-SPEC-BLOCKER` | `docs/06-implementation/m8-export-spec-blocker.md` | M8 full exporter deferral plus constrained fixture-local delegation boundary |
 | `SWENG-EDUTECH-GITHUB-ADAPTER-SPEC` | `docs/02-design-planning/github-adapter-specification.md` | M7 GitHub clone-only adapter modes, operations, output envelope, error/retry semantics, audit requirements, TDD/fixture gates |
 | `SWENG-EDUTECH-GITHUB-ADAPTER-SDD` | `docs/02-design-planning/github-adapter-software-design-description.md` | M7 GitHub adapter software design description |
+| `SWENG-EDUTECH-GITHUB-MOCK-HTTP-FIXTURE-SPEC` | `docs/02-design-planning/github-mock-http-fixture-specification.md` | M7 constrained mock-http fixture replay, deterministic retry/backoff, and no-live/no-mutation evidence boundary |
 | `SWENG-EDUTECH-GITHUB-TOPOLOGY` | `docs/02-design-planning/github-topology-and-token-model.md` | M7 GitHub topology and credential-reference token model |
 
 ## 4. Ralph Cycle Protocol
@@ -232,7 +233,8 @@ M7-T3 `GitHubCloneEvidence` envelope assembly with hardcoded `external_call_made
 M7-COMPLETE accepted-constrained at 12606fc for GATE-SLICE-F-GITHUB-CLONE-ONLY; live GitHub action, real network call, clone-readonly mode approval mechanics, mock-http fixture replay format, real retry/rate-limit/backoff policy, credential rotation, and submission-state promotion authority all explicitly out of scope
 RALPH-AUTO-PREP-SPEC-CLOSURE control update complete at 2a11866; auto-PREP rule §4.4(7), §4.4 documentation paragraph, milestone auto-expansion safety clause, and Section 10.2 condition #8 updated to allow Ralph to author safe HOW-level specifications automatically when existing anchors are sufficient and no product-scope/live-external/credential/non-delegable boundary is crossed
 M8-EXPORT-SPEC auto-PREP evaluation under the new rule: blocked — Section 5 of `EDUOPS-M8-EXPORT-SPEC-BLOCKER` enumerates converter-license, fidelity-threshold, privacy/redaction-policy, host-tool-execution, live-external-action (server-side converter), DEMO-1 evidence acceptance, retention/legal-review, and academic/operations authorities; authoring the exporter implementation specification crosses all four auto-PREP exception categories (product-scope change for writer profile registry adoption; live/external authority for host-tool execution; contradictory anchors between NEXT auto-PREP suggestion and blocker §5; non-delegable actions for fidelity/privacy/DEMO-1 acceptance)
-NEXT: stop per Section 10.1 stop preflight after `M8-GATE` accepted-constrained — re-read Section 8 Active Task Queue from disk to confirm all M0..M8 rows are marked `done in current Ralph run`; no safe `next` or prerequisite-satisfied safe `pending` row remains within Ralph's non-delegable safety boundary. Remaining downstream work requires user-executed follow-up: human owner authors and accepts (1) a real-writer exporter implementation specification (extending `EDUOPS-DEC-M8-CONSTRAINED-EXPORT-SPEC` beyond the fixture-local stub profile), (2) the M7 mock-http fixture format specification with deterministic retry/backoff policy, or (3) the M7 clone-readonly integration-point safe boundary. Section 10.2 condition #8 applies: no pending safe task remains and milestone auto-expansion plus safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint without crossing the non-delegable safety boundary (each remaining unblock requires product-scope/license/host-execution/live-external/fidelity-threshold/privacy-policy/DEMO-1 authority that Ralph does not hold).
+M7-MOCKHTTP-SPEC authorized by user and accepted in pending documentation checkpoint: `docs/02-design-planning/github-mock-http-fixture-specification.md` defines fixture-local mock replay records, deterministic retry/backoff policy, rate-limit/error fixtures, clone-only evidence normalization, and no-live/no-mutation/no-secret non-claims
+NEXT: `M7-MOCKHTTP-PREP` — re-evaluate M7 follow-up under the constrained mock-http fixture scope, then execute `M7-MOCKHTTP-T1`, `M7-MOCKHTTP-T2`, `M7-MOCKHTTP-T3`, and `M7-MOCKHTTP-GATE` if validation remains green and no live GitHub/credential lookup/push/mutation/clone-readonly boundary is crossed.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -389,6 +391,24 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion plus safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph unblock: M7 mock-http fixture format authorized
+
+Prepare result:
+- User accepted the recommended first-priority follow-up: constrained M7 mock-http fixture format plus deterministic retry/backoff policy.
+- Baseline Git state before edits: clean at `ef118bc`. Ralph tmux pane existed but agent had exited with code 0.
+- Controlled anchors checked: `github-adapter-specification.md`, `github-adapter-software-design-description.md`, `implementation-milestones.md`, STD, RTM, and `crates/eduops_git::github` module.
+
+Do result:
+- Authored `docs/02-design-planning/github-mock-http-fixture-specification.md` as a constrained fixture-local mock replay contract.
+- Linked the specification from GitHub adapter docs, README, INDEX, RTM, STD, implementation milestones, and this `ralph.md`.
+- Added M7 follow-up executable queue rows: `M7-MOCKHTTP-PREP`, `M7-MOCKHTTP-T1`, `M7-MOCKHTTP-T2`, `M7-MOCKHTTP-T3`, and constrained `M7-MOCKHTTP-GATE`.
+
+Reflection result:
+- Success likelihood: 86% for continuing with fixture-local M7 mock-http implementation because the scope excludes live GitHub, credential lookup, push/mutation, real network, and clone-readonly approval.
+- Next selected task after commit: `M7-MOCKHTTP-PREP`.
+- Stop condition: none after documentation checkpoint if validation passes; start tmux Ralph to continue.
+
 
 ### 2026-05-15 KST — Ralph run: M8-GATE SLICE-G constrained export fixture gate accepted-constrained
 

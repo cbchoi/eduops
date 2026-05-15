@@ -168,7 +168,7 @@ A violation returns `GITHUB_PRIVACY_POLICY_VIOLATION` and no external request is
 | Non-clone operation requested | Classify as `GITHUB_NON_CLONE_OPERATION_BLOCKED`; no external call. |
 | Gate denial | Classify as terminal for that command; write gate-denial audit event. |
 
-Retry policy is deterministic and bounded. It is configured through controlled configuration keys and tested by mock-http fixtures.
+Retry policy is deterministic and bounded. It is configured through controlled configuration keys and tested by mock-http fixtures. The constrained fixture format, retry schedule, classification rules, and non-claims are defined in [GitHub mock-HTTP fixture format specification](github-mock-http-fixture-specification.md).
 
 ## 10. Security and audit design
 

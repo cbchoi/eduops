@@ -397,13 +397,14 @@ Every Ralph implementation task must preserve:
 
 - [GitHub adapter specification](../02-design-planning/github-adapter-specification.md)
 - [GitHub adapter software design description](../02-design-planning/github-adapter-software-design-description.md)
+- [GitHub mock-HTTP fixture format specification](../02-design-planning/github-mock-http-fixture-specification.md)
 - [GitHub topology and token model](../02-design-planning/github-topology-and-token-model.md)
 - [Software test description](../03-verification-validation/software-test-description.md)
 
 **Acceptance gates.**
 
 - Non-clone operation returns `GITHUB_NON_CLONE_OPERATION_BLOCKED` before external request.
-- Mock-http fixture matches dry-run plan.
+- Mock-http fixture matches dry-run plan with deterministic retry/backoff schedule and no wall-clock sleep.
 - Privacy naming rejects PII before any network plan.
 - Adapter evidence cannot promote submission state by itself.
 
@@ -464,6 +465,7 @@ The following specifications are not blockers for M1, but they must be closed be
 | Evaluation runner I/O contract | M6 | The runner must define command layout, resource limits, sandbox boundary, and evidence schema before code. |
 | Exporter implementation specification | M8 | DOCX/HWPX output needs controlled writer behavior and fidelity thresholds before implementation. |
 | Authorization implementation specification | M5 | Submission/review workflows require executable authorization behavior, not only UI hiding. |
+| GitHub mock-http fixture format specification | M7 follow-up | Mock replay, deterministic retry/backoff, and rate-limit/error fixture evidence must be closed before mock-http adapter behavior is claimed beyond clone-only envelope evidence. |
 | Rendering pipeline implementation specification | M8 | Export/demo evidence depends on rendering and projection behavior. |
 | Observability and diagnostics specification | M5 | State, submission, sync, and recovery flows require diagnosable evidence. |
 

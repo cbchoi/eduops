@@ -219,3 +219,9 @@ The M6 runner I/O contract adds exact fixture-test anchors for the evaluation re
 The constrained M8 exporter implementation specification is [Exporter implementation specification](../02-design-planning/exporter-implementation-specification.md). It supports `EDUOPS-FR-044`, `EDUOPS-FR-045`, `EDUOPS-FR-046`, `EDUOPS-FR-055`, `EDUOPS-NFR-016`, `EDUOPS-NFR-019`, and `EDUOPS-NFR-022` only for fixture-local manifest-only evidence. The corresponding V&V anchor is `STD-047`.
 
 Traceability boundary: this addendum does not claim real DOCX/HWPX output, hosted conversion, Hancom/LibreOffice/UNO execution, production export fidelity, privacy/legal approval, or DEMO-1 acceptance. Those remain deferred by [M8 exporter implementation specification gap closure](../06-implementation/m8-export-spec-blocker.md).
+
+## M7 mock-http fixture traceability addendum
+
+The constrained M7 mock-http fixture format specification is [GitHub mock-HTTP fixture format specification](../02-design-planning/github-mock-http-fixture-specification.md). It supports `EDUOPS-FR-080`, `EDUOPS-FR-081`, `EDUOPS-FR-082`, `EDUOPS-FR-083`, `EDUOPS-FR-084`, `EDUOPS-NFR-034`, `EDUOPS-NFR-035`, and `EDUOPS-NFR-036` only for fixture-local mock replay, deterministic retry/backoff evidence, clone-only response normalization, no-live/no-mutation guards, and raw-secret rejection. The corresponding V&V anchors are `STD-087`, `STD-088`, `STD-089`, `STD-090`, and `STD-091`.
+
+Traceability boundary: this addendum does not claim live GitHub calls, real `git clone`, credential lookup/rotation, clone-readonly approval, mutation, production retry tuning, or submission/provisioning state promotion.

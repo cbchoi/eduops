@@ -203,3 +203,7 @@ GitHub is now explicitly limited to **clone-only** repository-source behavior in
 ## M8 constrained export specification
 
 - [Exporter implementation specification](02-design-planning/exporter-implementation-specification.md) — constrained fixture-local M8 export type contract and manifest-only evidence boundary.
+
+## M7 mock-http fixture specification
+
+- [GitHub mock-HTTP fixture format specification](02-design-planning/github-mock-http-fixture-specification.md) — constrained fixture-local M7 mock replay, deterministic retry/backoff, and no-live/no-mutation evidence boundary.

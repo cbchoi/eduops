@@ -195,3 +195,5 @@ SRS §19 promotes GitHub adapter implementation requirements and downstream trac
 - [GitHub Clone-Only Baseline Review](00-research-analysis/github-clone-only-baseline-review.md)
 - [GitHub Adapter Specification](02-design-planning/github-adapter-specification.md) — clone-only adapter contract
 - [GitHub Adapter Software Design Description](02-design-planning/github-adapter-software-design-description.md) — clone-only SDD
+
+| Design | [GitHub mock-HTTP fixture format specification](02-design-planning/github-mock-http-fixture-specification.md) | Constrained M7 mock replay format, deterministic retry/backoff policy, rate-limit/error fixtures, clone-only evidence, and no-live/no-mutation/non-secret boundary |

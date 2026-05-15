@@ -382,3 +382,13 @@ These tests close the M6 runner I/O contract entry criterion for fixture-local R
 - `M8-T3`: fail-closed guards for deferred writer profiles, host process request, live external action, DEMO-1 claim, unsupported blocks, and raw-secret leakage.
 
 Acceptance boundary: these tests may assert `external_call_made=false`, `host_process_invoked=false`, and `demo_claim_made=false`; they shall not assert real DOCX/HWPX generation, visual fidelity acceptance, Hancom/LibreOffice/UNO execution, server-side conversion, or DEMO-1 closure.
+
+## M7 mock-http fixture test addendum
+
+`STD-087`, `STD-088`, `STD-089`, `STD-090`, and `STD-091` are extended for the constrained M7 mock-http fixture scope by [GitHub mock-HTTP fixture format specification](../02-design-planning/github-mock-http-fixture-specification.md). The first executable Ralph tests shall cover:
+
+- `M7-MOCKHTTP-T1`: mock scenario, response, retry-policy, evidence-envelope type contracts, validation, and canonical evidence hash.
+- `M7-MOCKHTTP-T2`: deterministic retry/backoff replay, terminal/retriable error classification, rate-limit and outage fixture handling, and no wall-clock sleeping.
+- `M7-MOCKHTTP-T3`: fail-closed guards for write methods, non-clone operations, clone-readonly requests without approval, live/external flags, GitHub mutation flags, and raw-secret leakage.
+
+Acceptance boundary: these tests may assert `adapter_mode=mock-http`, `operation_class=clone-only`, `external_call_made=false`, `external_side_effect_made=false`, `github_mutation_made=false`, and `live_external_action=false`; they shall not assert live GitHub readiness, real network behavior, credential lookup, production retry tuning, clone-readonly approval, or submission/provisioning state promotion.
