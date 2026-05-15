@@ -187,7 +187,7 @@ M3-COMPLETE accepted-constrained at ae20cc8 for GATE-SLICE-B-CANONICAL-DOCUMENT;
 M4-PREP roster/identity/workspace provisioning queue complete at 2e5e272
 M4-T1/M4-T2 deterministic roster import RED/GREEN complete at 0edb19f
 M4-T3 identity binding lifecycle RED/GREEN complete at a6dd318
-M4-T4 local workspace provisioning RED/GREEN pending commit
+M4-T4 local workspace provisioning RED/GREEN complete at 5a7d29c
 NEXT: M4-T5 cross-student access control isolation RED contract
 ```
 
