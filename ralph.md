@@ -17,7 +17,7 @@
 | Execution mode | on-demand Discord/Hermes/Ralph loop |
 | Default runtime limit | 5 hours |
 | External side effects | disabled unless explicitly approved by user-executed command |
-| Last updated | 2026-05-14 |
+| Last updated | 2026-05-15 |
 
 ## 1. Purpose and Success Criteria
 
@@ -29,7 +29,7 @@ The loop is successful when:
 - Each behavior change has an observed RED test before production code.
 - Each task is a coherent local commit after focused and repository-level validation pass.
 - Reflection updates this file with task result, gate result, risks, likelihood, and next action.
-- The loop stops if success likelihood drops below 75%, validation fails, scope changes materially, a user-executed action is required, runtime budget expires, or no safe next task remains.
+- The loop stops if success likelihood drops below 75%, validation fails, scope changes materially, a user-executed action is required, runtime budget expires, or no safe next task remains after milestone auto-expansion has been attempted or classified unsafe.
 
 ## 2. Non-Delegable Safety Boundary
 
@@ -108,6 +108,37 @@ After each task, update Section 11 and Section 12 with:
 
 Stop if success likelihood is below 75%.
 
+### 4.4 Run Modes and Task-Selection Algorithm
+
+Ralph shall support two safe execution cadences:
+
+1. **Checkpoint cadence** for ordinary `ralph go` / `continue` requests in this Discord thread: execute one coherent RED/GREEN/reflection/local-commit unit, or one documentation/control `PREP` unit, then stop with a durable resume checkpoint.
+2. **Continuous cadence** for explicit `go ralph to the end`, `ralph loop`, tmux-backed Ralph, cron-backed Ralph, or another explicit long-run request: continue through the prepared queue and milestone auto-expansion checkpoints until a stop condition occurs, the runtime limit is reached, or no safe task can be produced.
+
+At the start of every run, Ralph shall reconstruct state in this order:
+
+1. run `git status --short --branch`, `git rev-parse --short HEAD`, and `git log --oneline -12`;
+2. read this `ralph.md` current status, Active Task Queue, Stop Conditions, and latest Reflection Log entry;
+3. classify any dirty working-tree state as completed-but-uncommitted current work, current-task work, or unrelated; stop on unrelated dirty state;
+4. select the row marked `next`; if none exists, select the first safe `pending` row whose prerequisites and previous gate are satisfied;
+5. if no safe row exists and the latest milestone gate is accepted, apply the Milestone auto-expansion rule before stopping;
+6. if auto-expansion creates a `PREP` checkpoint, validate and commit that control update before starting product-code work.
+
+A selected task is executable only when it has a controlled anchor, a RED or validation-first command, a scoped gate, and no non-delegable action requirement. Behavior tasks must follow RED -> GREEN -> repository validation -> reflection -> commit. Documentation/control tasks must run documentation/control validation -> reflection -> commit.
+
+### 4.5 Queue Advancement and Durable Checkpoint Rules
+
+After each committed task, Ralph shall update this file so the next run can resume without chat context:
+
+- mark the completed row `done at <commit>` or `blocked` with the blocker reason;
+- mark exactly one next executable row as `next` when continuation is safe;
+- leave later rows as `pending`;
+- update the Current status block when a milestone gate, `PREP`, or control rule changes loop state;
+- append a Reflection Log entry with the commands run, changed files, quality-gate result, success likelihood, next command, and stop condition;
+- keep generated/transient evidence out of Git unless represented by a controlled docs summary or explicitly required fixture artifact.
+
+If a commit hash is not known until after the reflection text is staged, the final response must report the commit hash and the next run must reconcile any `pending commit` checkpoint wording before further implementation.
+
 ## 5. Global Quality Gates
 
 Run after each implementation task unless the task-specific Prepare stage narrows scope and records why:
@@ -142,7 +173,8 @@ Current status:
 M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
-M2-PREP complete at 19fb923 working-tree baseline; fixture-local credential-reference implementation selected for first TDD increment
+M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference gate
+M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244
 NEXT: M3-T1 canonical block document RED contract
 ```
 
@@ -225,11 +257,44 @@ Stop and report when any condition occurs:
 3. dirty working tree contains unrelated changes;
 4. required controlled document or test card is missing/contradictory;
 5. next action requires a non-delegable command;
-6. task scope must cross milestone gates;
+6. task scope must cross milestone gates without an accepted gate or a safe `PREP` control checkpoint;
 7. runtime budget is reached;
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph control update: executable loop cadence and checkpointing
+
+Prepare result:
+- Selected task: control-plan update requested by the user so the Ralph loop can run from `ralph.md` without relying on Discord chat context.
+- Controlled anchors checked: current `ralph.md`, latest Git state at `9100244`, active M3 task queue, milestone auto-expansion rule, `ralph-loop-control` skill, and current stop conditions.
+- Consistency verdict: consistent. The update clarifies run cadence, task selection, queue advancement, and durable checkpointing without changing product scope or milestone order.
+- User-executed command required: no.
+
+Do result:
+- Changed files: `ralph.md`.
+- Added run modes for ordinary checkpoint cadence and explicit continuous cadence.
+- Added a deterministic task-selection algorithm: reconstruct Git state, read `ralph.md`, classify dirty state, select `next`/safe `pending`, auto-expand after accepted gates, then execute only anchored tasks.
+- Added queue advancement and durable checkpoint rules so completed rows, next rows, current status, and reflection logs remain resumable.
+- Updated current status and stop wording to align with M2 completion, M3-PREP, and milestone auto-expansion.
+
+Reflection result:
+- Task-specific gate: pending validation and local commit after this reflection update.
+- Potential issues: long continuous execution should still use tmux-backed Ralph for durability; ordinary Discord turns should remain checkpoint-sized unless the user explicitly asks for continuous cadence.
+- Success likelihood: 88% because the change makes loop selection and checkpoint semantics explicit while preserving existing safety boundaries.
+- Continue decision: stop after local commit; next product-code run remains `M3-T1`.
+- Next selected task: `M3-T1` — canonical block document RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: Ralph executable loop cadence control update after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pending Markdown fence sanity check, control-rule presence check, and `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture`
+- Stop condition: control update checkpoint
 
 ### 2026-05-15 KST — Ralph control update: milestone auto-expansion
 
