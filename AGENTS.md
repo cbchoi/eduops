@@ -37,6 +37,8 @@ Hermes iteration limits and Discord context compaction are expected runtime cons
 
 For tmux-backed EduOps Ralph runs, the cadence is different: continue through the selected safe `next` row, subsequent safe `pending` rows, and milestone auto-expansion checkpoints until an explicit stop condition occurs. A clean local commit or safe checkpoint is not itself a stop condition when `ralph.md` still contains a safe `next` or prerequisite-satisfied `pending` row. Before stopping, tmux-backed Ralph must re-read `ralph.md`, check the Active Task Queue for remaining safe rows, and record the concrete stop reason. If a safe next task exists and runtime remains, continue instead of reporting completion.
 
+If PREP finds a missing HOW-level specification or implementation contract, tmux-backed Ralph should author it automatically as a documentation/control checkpoint when existing controlled requirements, design, verification, milestone, and blocker anchors are sufficient and the change does not alter product scope, authorize live/external behavior, grant credential/security authority, or require a non-delegable action. Link the specification from RTM/STD/README/INDEX/milestones, update `ralph.md`, validate, commit, and continue. Ask for human confirmation only for product-scope changes, live/external/credential authority, contradictory anchors, or non-delegable/user-executed actions.
+
 If interrupted or resumed, start from `ralph.md` and Git state rather than from conversation memory.
 
 ## Safety boundary

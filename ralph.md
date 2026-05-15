@@ -137,9 +137,10 @@ At the start of every run, Ralph shall reconstruct state in this order:
 3. classify any dirty working-tree state as completed-but-uncommitted current work, current-task work, or unrelated; stop on unrelated dirty state;
 4. select the row marked `next`; if none exists, select the first safe `pending` row whose prerequisites and previous gate are satisfied;
 5. if no safe row exists and the latest milestone gate is accepted, apply the Milestone auto-expansion rule before stopping;
-6. if auto-expansion creates a `PREP` checkpoint, validate and commit that control update before starting product-code work.
+6. if auto-expansion creates a `PREP` checkpoint, validate and commit that control update before starting product-code work;
+7. if `PREP` finds a missing HOW-level specification or implementation contract that can be authored from existing controlled anchors without changing product scope or safety boundaries, create that documentation/control specification automatically, link it from RTM/STD/README/INDEX/milestones, update this queue, validate, and commit instead of asking for another confirmation.
 
-A selected task is executable only when it has a controlled anchor, a RED or validation-first command, a scoped gate, and no non-delegable action requirement. Behavior tasks must follow RED -> GREEN -> repository validation -> reflection -> commit. Documentation/control tasks must run documentation/control validation -> reflection -> commit.
+A selected task is executable only when it has a controlled anchor, a RED or validation-first command, a scoped gate, and no non-delegable action requirement. Behavior tasks must follow RED -> GREEN -> repository validation -> reflection -> commit. Documentation/control tasks must run documentation/control validation -> reflection -> commit. Ralph shall ask for human confirmation only when the needed specification changes product target/scope, authorizes live external action, grants new security or credential authority, requires a user-executed/non-delegable action, or has contradictory controlled anchors.
 
 ### 4.5 Queue Advancement and Durable Checkpoint Rules
 
@@ -223,7 +224,7 @@ M7-T1 GitHub mode-gate enumeration (FakeLocal/MockHttp/CloneReadonly modes; GITH
 M7-T2 GitHub privacy naming evaluator (PAT/email/SSN/long-digit/denylist patterns reject with GITHUB_PRIVACY_POLICY_VIOLATION; redacted block reasons) RED/GREEN complete at 3902dd0
 M7-T3 `GitHubCloneEvidence` envelope assembly with hardcoded `external_call_made=false`/`external_side_effect_made=false`/`github_mutation_made=false`/`no_raw_secret_observed=true` literals plus `scan_for_raw_credentials` PAT/URL-credential/denylist invariant RED/GREEN complete at 58c1724
 M7-COMPLETE accepted-constrained at 12606fc for GATE-SLICE-F-GITHUB-CLONE-ONLY; live GitHub action, real network call, clone-readonly mode approval mechanics, mock-http fixture replay format, real retry/rate-limit/backoff policy, credential rotation, and submission-state promotion authority all explicitly out of scope
-NEXT: stop preflight per Section 10.1 — only remaining downstream rows (`M8-T*` and a real-network M7 row) are blocked on human-authored specifications (exporter implementation specification per `EDUOPS-M8-EXPORT-SPEC-BLOCKER`; clone-readonly integration-point specification per M7-GATE follow-up §7)
+NEXT: stop preflight per Section 10.1 — remaining downstream rows (`M8-T*` and a real-network M7 row) require safe HOW-level specification closure first. Under the auto-PREP/spec-closure rule, Ralph shall author the M8 exporter implementation specification automatically if existing HWP/export-fidelity/milestone/RTM/STD anchors are sufficient and no live/external/credential/scope boundary changes are needed; otherwise stop with a named blocker.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -245,11 +246,12 @@ The automatic `PREP` checkpoint shall:
 - read the listed controlled anchors and inspect current code/test boundaries;
 - add `M<n>-PREP`, executable RED/GREEN task rows, and `M<n>-GATE` rows to this Active Task Queue;
 - record blockers or documentation-prep tasks when entry criteria, anchors, or specifications are missing or weak;
+- when a missing HOW-level contract can be safely authored from existing requirements/design/test anchors, author that controlled specification automatically as a documentation/control increment instead of stopping for another PREP confirmation;
 - update the Reflection Log with selected next task, validation commands, success likelihood, and resume checkpoint;
 - validate `ralph.md` structure and `git diff --check`;
 - create a focused local `docs:` commit for the control update before product-code work continues.
 
-If the next milestone cannot be safely expanded, Ralph shall create a blocker or documentation-prep task and stop with a durable resume checkpoint. Ralph shall not invent implementation work beyond accepted controlled anchors.
+If the next milestone cannot be safely expanded, Ralph shall create a blocker or documentation-prep row and stop with a durable resume checkpoint. Ralph shall not invent implementation work beyond accepted controlled anchors. Missing HOW-level specifications are not stop reasons when their safe content can be derived from existing controlled anchors without changing product scope, enabling live/external behavior, modifying credentials, or requiring non-delegable actions.
 
 ## 8. Active Task Queue
 
@@ -372,9 +374,24 @@ Stop and report when any condition occurs:
 5. next action requires a non-delegable command;
 6. task scope must cross milestone gates without an accepted gate or a safe `PREP` control checkpoint;
 7. runtime budget is reached;
-8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
+8. no pending safe task remains and milestone auto-expansion plus safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph control update: auto-PREP and safe spec-closure automation
+
+Prepare result:
+- User observed repeated PREP/spec confirmation stops and asked whether these can be automated.
+- Current state: M6 and M7 constrained gates are accepted; M8 remains blocked by exporter implementation specification; live/real-network M7 remains blocked by integration-point authority.
+
+Do result:
+- Updated the execution protocol so continuous/tmux Ralph treats safe HOW-level specification closure as an automatic documentation/control increment when existing requirements/design/test anchors are sufficient.
+- Updated milestone auto-expansion and stop conditions so missing HOW-level contracts are not stop reasons by themselves; Ralph should author/link/validate/commit them, then continue, unless doing so changes product scope, authorizes live/external behavior, grants credential/security authority, requires non-delegable action, or contradicts controlled anchors.
+- Updated the current NEXT note to prefer automatic M8 exporter implementation specification closure if safe.
+
+Reflection result:
+- Success likelihood: 85% for reducing repeated human PREP confirmations while preserving safety boundaries.
+- Next selected action for continuous Ralph: perform M8 exporter specification closure automatically if anchors are sufficient, otherwise produce a named blocker with exact missing anchors.
 
 ### 2026-05-15 KST — Ralph run: M7-GATE SLICE-F constrained GitHub clone-only adapter gate accepted-constrained
 
