@@ -222,7 +222,7 @@ M7-PREP GitHub clone-only adapter queue expansion complete at 0622f9a; M7 stays 
 M7-T1 GitHub mode-gate enumeration (FakeLocal/MockHttp/CloneReadonly modes; GITHUB_NON_CLONE_OPERATION_BLOCKED; GITHUB_LIVE_ACTION_BLOCKED) RED/GREEN complete at 29542a8
 M7-T2 GitHub privacy naming evaluator (PAT/email/SSN/long-digit/denylist patterns reject with GITHUB_PRIVACY_POLICY_VIOLATION; redacted block reasons) RED/GREEN complete at 3902dd0
 M7-T3 `GitHubCloneEvidence` envelope assembly with hardcoded `external_call_made=false`/`external_side_effect_made=false`/`github_mutation_made=false`/`no_raw_secret_observed=true` literals plus `scan_for_raw_credentials` PAT/URL-credential/denylist invariant RED/GREEN complete at 58c1724
-M7-COMPLETE accepted-constrained at pending commit for GATE-SLICE-F-GITHUB-CLONE-ONLY; live GitHub action, real network call, clone-readonly mode approval mechanics, mock-http fixture replay format, real retry/rate-limit/backoff policy, credential rotation, and submission-state promotion authority all explicitly out of scope
+M7-COMPLETE accepted-constrained at 12606fc for GATE-SLICE-F-GITHUB-CLONE-ONLY; live GitHub action, real network call, clone-readonly mode approval mechanics, mock-http fixture replay format, real retry/rate-limit/backoff policy, credential rotation, and submission-state promotion authority all explicitly out of scope
 NEXT: stop preflight per Section 10.1 — only remaining downstream rows (`M8-T*` and a real-network M7 row) are blocked on human-authored specifications (exporter implementation specification per `EDUOPS-M8-EXPORT-SPEC-BLOCKER`; clone-readonly integration-point specification per M7-GATE follow-up §7)
 ```
 
