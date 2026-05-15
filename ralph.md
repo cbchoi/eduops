@@ -239,7 +239,8 @@ M7-MOCKHTTP-T1 type contract RED/GREEN complete at 74c1d2b: `GitHubMockScenario`
 M7-MOCKHTTP-T2 deterministic retry/backoff replay RED/GREEN complete at c8d60bf: `replay_mock_http(scenario)` walks fixture responses in order, classifies each via `github_error_code` (or http_status fallback), enforces `responses.len() <= max_attempts`, computes per-retry delays via `min(max_delay_ms, base_delay_ms * mult_num^n / mult_den^n)`, applies `retry_after_ms` override only when lower than `max_delay_ms`, records `selected_backoff_schedule_ms` per retried response, emits per-attempt `audit_github_mock_attempt_<scenario_id>_step_<n>` audit ids, terminates on the first terminal classification (or treats the last retriable response as terminal), rejects classifications that are neither terminal nor retriable per scenario policy, rejects `terminal_classification != expected`, and produces `GitHubMockReplayEvidence` with hardcoded `external_call_made=false`/`external_side_effect_made=false`/`github_mutation_made=false`/`live_external_action=false`/`no_raw_secret_observed=true`, deterministic sorted-key canonical JSON (excluding `evidence_sha256` and `canonical_json` fields), and `evidence_sha256` over canonical JSON; 15 focused tests pass
 M7-MOCKHTTP-T3 fail-closed safety guards RED/GREEN complete at 17bf805: `enforce_clone_readonly_gate(mode, gate_approved)` rejects `CloneReadonly` without approval with `GITHUB_LIVE_ACTION_BLOCKED` and allows other modes unconditionally; `enforce_privacy_naming_safety(request)` delegates to `evaluate_privacy_naming` and surfaces any block decision as a `MockFixtureError` with the privacy code/reason; `scan_evidence_for_raw_secrets(evidence, denylist)` walks every text-bearing field on the constructed evidence (scenario_id, operation_class, request_id, source_repo_url_hash, canonical_json, evidence_sha256, source_ref, source_commit_sha, credential_ref_id, credential_fingerprint_hint, response_hashes, audit_event_ids) and rejects PAT prefix/URL credential form/denylist matches with `GITHUB_RAW_SECRET_REJECTED`; T1's pre-construction guards already block POST/PUT/PATCH/DELETE methods and raw credentials in scenario/response fields before any replay; 12 focused tests pass
 M7-MOCKHTTP-COMPLETE accepted-constrained at 8e08511 for `GATE-M7-MOCKHTTP-FIXTURE-REPLAY`; evidence at `docs/06-implementation/m7-mockhttp-evidence.md` records constrained acceptance for fixture-local mock HTTP scenario/response/retry-policy type contract, deterministic retry/backoff replay producing canonical-JSON `GitHubMockReplayEvidence`, and clone-readonly/privacy-naming/raw-secret fail-closed safety guards; explicit non-claims preserve all deferred live GitHub readiness, real network round-trip, clone-readonly approval mechanism, credential lookup/rotation, production retry/rate-limit/backoff tuning, submission/provisioning state promotion, and host-process invocation
-NEXT: stop per Section 10.1 stop preflight after `M7-MOCKHTTP-GATE` accepted-constrained — re-read Section 8 Active Task Queue from disk to confirm all M0..M8 plus M7-MOCKHTTP rows are marked `done`; no safe `next` or prerequisite-satisfied safe `pending` row remains within Ralph's non-delegable safety boundary. Remaining downstream work requires user-executed follow-up: human owner authors and accepts (1) the M7 clone-readonly integration-point safe boundary specification, (2) an extended real-writer M8 exporter implementation specification (extending `EDUOPS-DEC-M8-CONSTRAINED-EXPORT-SPEC` beyond the fixture-local stub profile), or (3) a live GitHub mock-http→live retry tuning authority decision before any `GitHubRetryPolicyJitter` extension.
+QUEUE-END-PLANNING analysis checkpoint in progress: `docs/06-implementation/queue-end-planning-analysis.md` records that the loop stopped because Section 9.1 covered milestone auto-expansion but did not require post-backlog task discovery after the finite M0..M8/M7-MOCKHTTP queue was exhausted. Corrective control: Ralph shall run `QUEUE-REFILL-PREP` before stopping at an empty queue and convert the safest candidate into a local controlled specification or fixture task when possible.
+NEXT: `QUEUE-REFILL-PREP` followed by `M7-CLONE-READONLY-SPEC-PREP` — seed the next safe documentation/control queue for a GitHub clone-readonly integration-point boundary specification. This does not authorize a live GitHub call, credential lookup, remote clone/fetch, push, repository mutation, or production retry tuning. It authorizes only local specification/gate design for allowlists, approval evidence, credential-reference status, no-push/no-mutation/no-secret guards, dry-run clone-plan gating, and a user-executed live-run boundary.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -338,6 +339,11 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M7-MOCKHTTP-T2 | M7 | Implement deterministic retry/backoff replay producing `GitHubMockReplayEvidence` with bounded delays computed without sleeps; classify success/auth/scope/rate-limit/outage/timeout terminal classes; deterministic canonical evidence SHA-256 | `cargo test -p eduops_git --test m7_mock_http_retry_contract -- --nocapture` | pure in-process replay; `external_call_made=false`, `github_mutation_made=false`, `live_external_action=false`; STD-090 covered | done at `c8d60bf` |
 | M7-MOCKHTTP-T3 | M7 | Add fail-closed safety guards: write-method/non-clone before-replay rejection, clone-readonly without gate rejection, privacy-naming pre-replay rejection, raw-credential leakage scan over scenario fields/response previews/diagnostics/evidence text | `cargo test -p eduops_git --test m7_mock_http_safety_contract -- --nocapture` | unsafe scenarios/methods/secrets/modes rejected before replay; STD-091 covered | done at `17bf805` |
 | M7-MOCKHTTP-GATE | M7 | Run constrained mock-http evidence summary after M7-MOCKHTTP-T1/T2/T3 complete | repository-level validation plus focused M7 mock-http tests and docs link/JSON checks | accepted only for fixture-local mock HTTP replay format, deterministic retry/backoff evidence, clone-only response normalization, rate-limit/auth/scope/timeout fixture classification, and no-live/no-mutation/no-secret safety guards; no live GitHub readiness, clone-readonly approval, credential lookup, real network, production retry tuning, or submission/provisioning state promotion | done at `8e08511` |
+| QUEUE-REFILL-PREP | Planning | Analyze why queue-end planning stopped and select the next safe local controlled work item | docs/control validation against `queue-end-planning-analysis.md`, latest evidence summaries, blockers, RTM, STD, and GitHub adapter specs | queue-end refill rule added; next candidate selected without live external authorization | next |
+| M7-CLONE-READONLY-SPEC-PREP | M7 | Author a controlled GitHub clone-readonly integration-point boundary specification for local planning only | validation-first docs/control inspection; no network, no credential lookup, no clone/fetch, no push | creates `github-clone-readonly-integration-point-specification.md` plus traceability links and executable fixture-only rows; does not approve live clone-readonly execution | pending |
+| M7-CLONE-READONLY-GATE-T1 | M7 | Add local RED/GREEN tests for clone-readonly approval envelope and dry-run clone-plan gating using existing fake/mock functions only | `cargo test -p eduops_git --test m7_clone_readonly_gate_contract -- --nocapture` | proves unapproved clone-readonly remains blocked and approved fixture envelope can produce a dry-run plan with no external call | pending |
+| M7-CLONE-READONLY-GATE-T2 | M7 | Add local RED/GREEN tests for allowlist, credential-reference status, no-push/no-mutation/no-secret evidence invariants | `cargo test -p eduops_git --test m7_clone_readonly_safety_contract -- --nocapture` | no raw credential; no GitHub mutation; no real network; credential refs only | pending |
+| M7-CLONE-READONLY-SPEC-GATE | M7 | Record constrained gate evidence for clone-readonly integration-point specification and fixture-only guards | repository-level validation plus focused tests and docs link/JSON checks | accepted only for local specification and fixture-only dry-run gate mechanics; live GitHub clone remains user-executed and separately approved | pending |
 
 ## 9. Milestone Backlog Summary
 
@@ -373,6 +379,18 @@ Known gap-closure checkpoints:
 
 If a future `PREP` detects a weak/missing anchor, Ralph shall add a blocker or documentation-prep row and stop at that checkpoint rather than leaving the queue empty or inventing implementation work.
 
+### 9.2 Queue-end refill planning rule
+
+When all listed milestone and follow-up queue rows are complete, Ralph shall not stop directly on an empty active queue. Ralph shall first perform a `QUEUE-REFILL-PREP` checkpoint:
+
+1. read the latest gate evidence summaries, blocker records, implementation milestones, requirements, RTM, STD, and adapter specifications;
+2. list candidate next task families and classify each as safe documentation/control, safe fixture-local implementation, or non-delegable/live-authority;
+3. select the safest candidate that can be converted into a controlled local specification or fixture-only queue without authorizing live external behavior;
+4. add a new `PREP` row, executable rows, and a gate row to Section 8 when such a candidate exists;
+5. update the Reflection Log, validate docs/control files, commit the planning checkpoint, and continue.
+
+Ralph may stop at queue end only after this refill checkpoint concludes that no candidate can be converted into local documentation/control or fixture-only work without product-scope change, live external action, credential/security authority, destructive Git action, publication, or user-data mutation.
+
 ## 10. Stop Conditions
 
 ### 10.1 Stop preflight for continuous/tmux cadence
@@ -398,9 +416,37 @@ Stop and report when any condition occurs:
 5. next action requires a non-delegable command;
 6. task scope must cross milestone gates without an accepted gate or a safe `PREP` control checkpoint;
 7. runtime budget is reached;
-8. no pending safe task remains and milestone auto-expansion plus safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint.
+8. no pending safe task remains and milestone auto-expansion, queue-end refill planning, and safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph control correction: queue-end refill planning
+
+Prepare result:
+- User identified that Ralph should have a planning step that inserts new tasks when the queue ends. Inspection confirmed the prior controls had milestone auto-expansion for M3..M8 and safe HOW-level spec closure, but no mandatory post-backlog refill checkpoint after all finite queue rows were done.
+- Git state before edit: clean at `6008fcb`; Ralph tmux pane was present but the agent had exited code 0 after `M7-MOCKHTTP-GATE`.
+- Controlled anchors checked: `ralph.md` Section 7 current status, Section 8 Active Task Queue, Section 9.1 Downstream Expansion Plan, Section 10.2 stop condition #8, M7/M7-MOCKHTTP evidence summaries, GitHub adapter specification, RTM/STD GitHub rows.
+
+Do result:
+- Added `docs/06-implementation/queue-end-planning-analysis.md` documenting the root cause and corrective rule.
+- Added Section 9.2 Queue-end refill planning rule.
+- Seeded `QUEUE-REFILL-PREP` as the next row and `M7-CLONE-READONLY-*` pending rows for a local clone-readonly integration-point specification and fixture-only gate mechanics.
+- Updated the current status `NEXT` pointer so Ralph continues to planning/specification instead of stopping at an empty queue.
+
+Reflection result:
+- Root cause: Ralph did not run the plan/refill stage because the control plan treated all remaining candidates as human-authority blockers and had no explicit rule requiring a queue-end planning checkpoint before Section 10.2 #8.
+- Corrective action: queue-end refill planning is now an explicit controlled task. The selected next work is safe because it is documentation/control plus fixture-only dry-run gate mechanics; it does not perform live GitHub calls, credential lookup, remote clone/fetch, push, repository mutation, or production retry tuning.
+- Success likelihood: 82% for `M7-CLONE-READONLY-SPEC-PREP` because existing M7/M7-MOCKHTTP anchors already define the refusal helpers, no-mutation evidence, credential-reference boundary, privacy naming checks, and follow-up requirements.
+- Continue decision: continue after local commit by restarting Ralph; `QUEUE-REFILL-PREP` is the next safe row.
+- Next selected task: `QUEUE-REFILL-PREP`, then `M7-CLONE-READONLY-SPEC-PREP`.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/queue-end-planning-analysis.md`, `docs/README.md`, `docs/INDEX.md`, and `ralph.md` modified
+- Last completed task: M7-MOCKHTTP-GATE at `8e08511` with reconciliation commit `6008fcb`
+- Current in-progress task: queue-end control correction before commit
+- Quality gate target: docs link/JSON/fence validation and `git diff --check`
+- Stop condition: none after commit; safe `next` row exists
 
 ### 2026-05-15 KST — Ralph run: M7-MOCKHTTP-GATE constrained mock-http fixture replay gate accepted-constrained
 
