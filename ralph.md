@@ -193,7 +193,7 @@ M4-T4 local workspace provisioning RED/GREEN complete at 5a7d29c
 M4-T5 cross-student access control isolation RED/GREEN complete at 18d1057
 M4-COMPLETE accepted-constrained at 516da01 for GATE-SLICE-C-ROSTER-IDENTITY-WORKSPACE
 M5-PREP assignment publication/sync/submission state-machine queue complete at 94ac148
-M5-T1/M5-T2 assignment release state machine RED/GREEN pending commit
+M5-T1/M5-T2 assignment release state machine RED/GREEN complete at f48c7af
 NEXT: M5-T3 submission state machine RED contract
 ```
 
