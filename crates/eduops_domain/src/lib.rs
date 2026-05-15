@@ -119,9 +119,24 @@ impl ValidationState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BlockPayload {
-    Heading { text: String },
-    Paragraph { text: String },
-    Checklist { items: Vec<ChecklistItem> },
+    Heading {
+        text: String,
+    },
+    Paragraph {
+        text: String,
+    },
+    Checklist {
+        items: Vec<ChecklistItem>,
+    },
+    Code {
+        language: Option<String>,
+        source: String,
+    },
+    Table {
+        headers: Vec<String>,
+        alignments: Vec<TableAlignment>,
+        rows: Vec<Vec<String>>,
+    },
 }
 
 impl BlockPayload {
@@ -131,6 +146,8 @@ impl BlockPayload {
             Self::Heading { .. } => "heading",
             Self::Paragraph { .. } => "paragraph",
             Self::Checklist { .. } => "checklist",
+            Self::Code { .. } => "code",
+            Self::Table { .. } => "table",
         }
     }
 }
@@ -139,6 +156,33 @@ impl BlockPayload {
 pub struct ChecklistItem {
     pub text: String,
     pub checked: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableAlignment {
+    Left,
+    Center,
+    Right,
+}
+
+impl TableAlignment {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Center => "center",
+            Self::Right => "right",
+        }
+    }
+
+    #[must_use]
+    pub fn gfm_marker(self) -> &'static str {
+        match self {
+            Self::Left => ":---",
+            Self::Center => ":---:",
+            Self::Right => "---:",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -393,6 +437,25 @@ pub fn project_document(
         if !seen.insert(block.block_id.as_str()) {
             return Err(BlockDocumentError::new("EDUOPS_DOMAIN_BLOCK_ID_DUPLICATE"));
         }
+        if let BlockPayload::Table {
+            headers,
+            alignments,
+            rows,
+        } = &block.payload
+        {
+            if alignments.len() != headers.len() {
+                return Err(BlockDocumentError::new(
+                    "EDUOPS_DOMAIN_TABLE_COLUMN_MISMATCH",
+                ));
+            }
+            for row in rows {
+                if row.len() != headers.len() {
+                    return Err(BlockDocumentError::new(
+                        "EDUOPS_DOMAIN_TABLE_COLUMN_MISMATCH",
+                    ));
+                }
+            }
+        }
     }
 
     let mut ordered_blocks = document.blocks.clone();
@@ -485,6 +548,43 @@ fn canonical_payload_json(payload: &BlockPayload) -> String {
             out.push_str("]}");
             out
         }
+        BlockPayload::Code { language, source } => {
+            format!(
+                "{{\"language\":{},\"source\":{}}}",
+                optional_string_field(language.as_deref()),
+                quote(source)
+            )
+        }
+        BlockPayload::Table {
+            headers,
+            alignments,
+            rows,
+        } => {
+            let headers_json = headers
+                .iter()
+                .map(|h| quote(h))
+                .collect::<Vec<_>>()
+                .join(",");
+            let alignments_json = alignments
+                .iter()
+                .map(|a| quote(a.as_str()))
+                .collect::<Vec<_>>()
+                .join(",");
+            let rows_json = rows
+                .iter()
+                .map(|row| {
+                    format!(
+                        "[{}]",
+                        row.iter().map(|c| quote(c)).collect::<Vec<_>>().join(",")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            format!(
+                "{{\"alignments\":[{}],\"headers\":[{}],\"rows\":[{}]}}",
+                alignments_json, headers_json, rows_json
+            )
+        }
     }
 }
 
@@ -540,6 +640,28 @@ fn render_markdown_projection(blocks: &[EditorBlock]) -> String {
                 for item in items {
                     let marker = if item.checked { "x" } else { " " };
                     chunk.push_str(&format!("- [{marker}] {}\n", item.text));
+                }
+                sections.push(chunk);
+            }
+            BlockPayload::Code { language, source } => {
+                let lang = language.as_deref().unwrap_or("");
+                sections.push(format!("```{lang}\n{source}\n```\n"));
+            }
+            BlockPayload::Table {
+                headers,
+                alignments,
+                rows,
+            } => {
+                let mut chunk = String::new();
+                chunk.push_str(&format!("| {} |\n", headers.join(" | ")));
+                let marker_row = alignments
+                    .iter()
+                    .map(|a| a.gfm_marker().to_string())
+                    .collect::<Vec<_>>()
+                    .join(" | ");
+                chunk.push_str(&format!("| {marker_row} |\n"));
+                for row in rows {
+                    chunk.push_str(&format!("| {} |\n", row.join(" | ")));
                 }
                 sections.push(chunk);
             }

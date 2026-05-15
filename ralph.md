@@ -178,7 +178,8 @@ M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 91002
 M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
 M3-T3 operation journal replay RED/GREEN complete at e441d71
 M3-T4 local document materialization RED/GREEN complete at 92e0d26
-NEXT: M3-T5 Korean code/table fixture projection RED contract
+M3-T5 Korean code/table fixture projection RED/GREEN pending commit
+NEXT: M3-BRIDGE-SPEC editor adapter bridge gap closure
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -235,8 +236,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-T2 | M3 | Implement minimal `BlockDocument`, `EditorBlock`, deterministic canonical JSON, Markdown projection, and SHA-256 projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | identical input produces identical canonical JSON and Markdown projection hash | done in current Ralph run |
 | M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | done in current Ralph run |
 | M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | done in current Ralph run |
-| M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | next |
-| M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | pending |
+| M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | done in current Ralph run |
+| M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | next |
 | M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted; M4 roster/workspace milestone unblocked | pending |
 | M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | pending-after-M3-GATE |
 | M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
@@ -292,6 +293,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-T5 Korean code/table projection fixtures
+
+Prepare result:
+- Selected task: `M3-T5` Korean code/table projection fixtures — next safe `pending` row after M3-T4 completed at `92e0d26` and queue current status reconciled at `3fd3f3c`.
+- Controlled anchors checked: `block-schema.md` section 4 (`code`, `table` block types and required behavior), `notion-style-document-storage-architecture.md` section 11 (Markdown projection profile including GFM tables, fenced code), current `ralph.md`, current `crates/eduops_domain/src/lib.rs`, and existing M3-T1 projection contract.
+- Codebase evidence checked: clean working tree at HEAD `3fd3f3c`; `eduops_domain` projection currently supports `heading`/`paragraph`/`checklist` only; `code` and `table` payloads do not exist yet.
+- Consistency verdict: consistent. Scope stays inside `eduops_domain` and adds `Code` and `Table` payload variants with deterministic canonical JSON and GFM projection. It does not implement `image`, `diagram`, `experiment`, `decision`, `reflection`, `reference`, or `export_placeholder` types because their tests do not exist yet; those remain explicitly out of scope for this RED/GREEN unit.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` failed with `BlockPayload::Code`, `BlockPayload::Table`, and `TableAlignment` variants/types missing.
+- Changed files: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m3_projection_fixture_contract.rs`, `ralph.md`.
+- Implementation summary: added `BlockPayload::Code { language: Option<String>, source: String }`, `BlockPayload::Table { headers, alignments, rows }`, `TableAlignment::{Left,Center,Right}` with `gfm_marker`, extended `type_label`, added column-count and alignment-count validation in `project_document` returning `EDUOPS_DOMAIN_TABLE_COLUMN_MISMATCH`, extended canonical payload JSON for code (with `language`/`source`) and table (with sorted keys `alignments`/`headers`/`rows`), and extended Markdown projection to emit fenced code blocks with optional language tag and GFM tables with alignment row.
+- Focused GREEN: `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` passed all 7 cases including Korean heading/paragraph determinism, fenced code with language, fenced code with no language, GFM table with mixed alignments and Korean cells, column-mismatch rejection, alignment-count mismatch rejection, and mixed Korean/code/table determinism.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`.
+
+Reflection result:
+- Task-specific gate: passed for Korean text, code-block, and table fixture projection contracts with deterministic output.
+- Potential issues: GFM table projection assumes that header/row cells contain no embedded `|` characters and no embedded newlines; future hardening should escape or fail-safe on those characters. Code block projection does not detect or escape source content that itself contains a closing ``` fence; until a contract test asserts that behavior, it remains a known projection edge case. `image`, `diagram`, `experiment`, `decision`, `reflection`, `reference`, `export_placeholder`, and `move_block`/`attach_asset`/`validate_block`/`bind_export` journal operations remain out of scope for this milestone. Manifest warnings still always empty because the supported subset is lossless under current projection.
+- Success likelihood: 78% for `M3-BRIDGE-SPEC` if scope stays a controlled documentation/control checkpoint that records the editor adapter bridge specification status (accepted/weak/missing) and explicitly scopes editor integration in or out of M3 gate without inventing implementation work.
+- Continue decision: continue after local commit; runtime remains within the 5-hour budget and the next safe task is prepared as a documentation/control checkpoint.
+- Next selected task: `M3-BRIDGE-SPEC` — editor adapter bridge gap closure.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m3_projection_fixture_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-T5 after commit
+- Current in-progress task: none after commit
+- RED observed: missing `BlockPayload::Code`, `BlockPayload::Table`, and `TableAlignment` in `m3_projection_fixture_contract`
+- GREEN observed: 7/7 focused tests pass in `m3_projection_fixture_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: documentation/control inspection of `docs/06-implementation/implementation-milestones.md` M3 gap section and editor adapter bridge anchors to close `M3-BRIDGE-SPEC` or record a blocker
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M3-T4 local document materialization
 
