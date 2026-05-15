@@ -59,6 +59,8 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `SWENG-EDUTECH-DOCUMENT-STORAGE` | `docs/02-design-planning/notion-style-document-storage-architecture.md` | M3 canonical document storage, projection, journal, manifest |
 | `SWENG-EDUTECH-BLOCK-SCHEMA` | `docs/02-design-planning/block-schema.md` | M3 block identity, block types, privacy, validation, export fields |
 | `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` | `docs/06-implementation/m3-bridge-spec-blocker.md` | M3 editor adapter bridge specification gap deferral and M3 gate scope constraint |
+| `SWENG-EDUTECH-ROSTER-SCHEMA` | `docs/02-design-planning/roster-schema-and-identity-policy.md` | M4 roster fields, encoding, validation, identity binding gates |
+| `SWENG-EDUTECH-ACM` | `docs/02-design-planning/access-control-authorization-model.md` | M4 default-deny, student isolation, audit-evidence rules |
 
 ## 4. Ralph Cycle Protocol
 
@@ -182,7 +184,8 @@ M3-T4 local document materialization RED/GREEN complete at 92e0d26
 M3-T5 Korean code/table fixture projection RED/GREEN complete at 4ff534e
 M3-BRIDGE-SPEC blocker recorded at 6718659; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
 M3-COMPLETE accepted-constrained at ae20cc8 for GATE-SLICE-B-CANONICAL-DOCUMENT; editor adapter bridge implementation deferred per EDUOPS-DEC-M3-BRIDGE-SPEC-DEFERRED
-NEXT: M4-PREP roster/identity/workspace provisioning auto-expansion
+M4-PREP roster/identity/workspace provisioning queue pending commit
+NEXT: M4-T1 deterministic roster import RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -242,7 +245,13 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | done in current Ralph run |
 | M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | done in current Ralph run with blocker recorded |
 | M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary, scoped per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` to canonical domain/storage/projection acceptance only | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted for constrained canonical document scope; editor adapter bridge implementation explicitly out of scope; M4 roster/workspace milestone unblocked | done in current Ralph run |
-| M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | next |
+| M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | done in current Ralph run |
+| M4-T1 | M4 | Add RED contract test for deterministic roster CSV/JSON import evidence (file hash, accepted/rejected row counts, UTF-8/NFC normalization, PII-safe redacted records) | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | fails for missing roster/import-evidence types | next |
+| M4-T2 | M4 | Implement minimal `RosterRecord`, `RosterImportEvidence`, deterministic import-evidence hashing, redacted record rendering, and PII denylist guard | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | identical input produces identical evidence; raw PII fields absent from redacted records | pending |
+| M4-T3 | M4 | Add RED/GREEN identity binding lifecycle contract for Imported/Invited/Bound transitions with duplicate-institutional-id and duplicate-github-username rejection | `cargo test -p eduops_domain --test m4_identity_binding_contract -- --nocapture` | duplicate rejected without override evidence; bound record links roster row to approved GitHub identity | pending |
+| M4-T4 | M4 | Add RED/GREEN local workspace provisioning handler that requires an accepted binding before writing the per-student workspace skeleton and records provisioning evidence | `cargo test -p eduops_storage --test m4_workspace_provisioning_contract -- --nocapture` | unaccepted binding fails safe; provisioning evidence includes audit event and workspace path; live external action remains false | pending |
+| M4-T5 | M4 | Add RED/GREEN access-control decision evidence that a student actor cannot read another student's protected workspace/binding state | `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` | cross-student read denied by default; decision evidence includes actor/scope/decision/audit event | pending |
+| M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | pending |
 | M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
@@ -296,6 +305,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M4-PREP roster/identity/workspace provisioning auto-expansion
+
+Prepare result:
+- Selected task: `M4-PREP` documentation/control auto-expansion under the milestone auto-expansion rule because `M3-GATE` was accepted-constrained at `ae20cc8` / reconciled at `dbeee81` and the active queue would otherwise leave the loop empty at a milestone boundary.
+- Controlled anchors checked: `implementation-milestones.md` §M4 entry criteria/output artifacts/acceptance gates, `roster-schema-and-identity-policy.md`, `access-control-authorization-model.md`, `canonical-domain-idl.md` (referenced), `software-test-description.md` (referenced), current `ralph.md`, current Git state, M2 credential pattern in `eduops_credentials`, and the M3 evidence-summary format.
+- Codebase evidence checked: clean working tree at HEAD `dbeee81`; no roster, identity-binding, workspace-provisioning, or access-control implementation or tests exist; M3-GATE evidence already records that M4 is the next-expandable milestone.
+- Consistency verdict: consistent for documentation/control auto-expansion. Entry criteria met: M3 complete and the controlled roster schema and access-control model anchors exist in draft. Roster schema is intentionally minimal but accepted as the controlled baseline for fixture-local TDD. M4-T1..T5 stay inside `eduops_domain` and `eduops_storage` and remain fixture-local: no GitHub live action, no email send, no live PII source, and no production identity-provider lookup.
+- User-executed command required: no.
+- Planned validation: docs-control validation (Markdown link sweep, JSON parse), `git diff --check`, queue presence check.
+
+Do result:
+- Changed files: `ralph.md`.
+- Control update summary: added `SWENG-EDUTECH-ROSTER-SCHEMA` and `SWENG-EDUTECH-ACM` to §3 anchors; advanced current status to `M4-T1`; added `M4-PREP` (done), `M4-T1`, `M4-T2`, `M4-T3`, `M4-T4`, `M4-T5`, and `M4-GATE` rows.
+- Scope boundary: M4 starts with deterministic local roster import evidence, identity binding state machine with duplicate rejection, fixture-local workspace provisioning that requires accepted binding, and default-deny cross-student read isolation. It does not implement live GitHub identity lookup, email invitation send, classroom LMS integration, FERPA-style policy enforcement beyond denylist, complex consent UI, audit dashboard, or production identity-provider connection. Production OS-protected credential backend, GitHub clone behavior, and submission state machine remain in their own milestones.
+- Validation: pass — local Markdown link sweep across `docs/` reported `bad_local_links=0` and JSON parse sweep reported `bad_json_parse=0`; `git diff --check` clean; required M4 queue anchors present.
+
+Reflection result:
+- Task-specific gate: M4 queue prepared; no behavior implemented.
+- Potential issues: roster schema is intentionally minimal (8 fields, draft). M4-T1 must keep redaction obligations strict (no raw email, no raw GitHub usernames in redacted evidence; only hashes/fingerprints for joins). The PII denylist is currently undefined as a controlled artifact; M4-T1 fixtures should include the minimal denylist directly in tests so behavior is reproducible until a controlled denylist document exists. Access control acceptance (M4-T5) is limited to read isolation; write/publish/feedback authorization belongs in later milestones, and any temptation to expand the M4 surface should be deferred or recorded as a blocker.
+- Success likelihood: 80% for `M4-T1` if scope stays limited to deterministic local roster import evidence, sorted canonical JSON for evidence records, file-content SHA-256, accepted/rejected row counts, UTF-8/NFC normalization, and a redacted-record renderer that omits raw PII strings.
+- Continue decision: continue after local commit; the next product-code run remains `M4-T1`.
+- Next selected task: `M4-T1` — deterministic roster import RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified by M4-PREP queue auto-expansion before commit
+- Last completed milestone/task: M4-PREP after docs/control commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pass — Markdown link/JSON sweep; `git diff --check`; queue presence check
+- Next command to run: `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M3-GATE SLICE-B canonical document gate accepted-constrained
 
