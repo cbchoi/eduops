@@ -175,7 +175,7 @@ M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference gate
 M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at 17b07c0
-M3-T1/M3-T2 canonical block document RED/GREEN pending commit
+M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
 NEXT: M3-T3 operation journal replay RED contract
 ```
 
