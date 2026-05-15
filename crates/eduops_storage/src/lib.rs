@@ -5,7 +5,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use eduops_domain::{BlockDocument, BlockDocumentError, Course, OwnerScope, project_document};
+use eduops_domain::{
+    BlockDocument, BlockDocumentError, Course, IdentityBinding, IdentityBindingStatus, OwnerScope,
+    project_document,
+};
 
 pub const DOCUMENT_PROJECTION_PROFILE: &str = "eduops-projection/0.1";
 
@@ -139,6 +142,26 @@ pub struct MaterializeDocumentRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProvisionWorkspaceRequest {
+    pub workspace_root: PathBuf,
+    pub binding: IdentityBinding,
+    pub adapter_mode: String,
+    pub live_external_action: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProvisionWorkspaceEvidence {
+    pub workspace_root: PathBuf,
+    pub student_workspace_path: PathBuf,
+    pub course_id: String,
+    pub student_internal_id: String,
+    pub binding_status: IdentityBindingStatus,
+    pub manifest_path: PathBuf,
+    pub created: bool,
+    pub audit_event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MaterializedDocumentEvidence {
     pub workspace_root: PathBuf,
     pub source_json_path: PathBuf,
@@ -234,6 +257,48 @@ impl LocalStorageAdapter {
             .borrow()
             .clone()
             .ok_or_else(|| StorageError::new("EDUOPS_STATE_WORKSPACE_NOT_OPEN"))
+    }
+
+    pub fn provision_workspace(
+        &self,
+        request: ProvisionWorkspaceRequest,
+    ) -> Result<ProvisionWorkspaceEvidence, StorageError> {
+        if request.live_external_action || request.adapter_mode != "local" {
+            return Err(StorageError::new("EDUOPS_GATE_LOCAL_STORAGE_ONLY"));
+        }
+        if request.binding.status != IdentityBindingStatus::Bound {
+            return Err(StorageError::new("EDUOPS_ACCESS_BINDING_NOT_ACCEPTED"));
+        }
+        validate_path_segment(&request.binding.course_id)?;
+        validate_path_segment(&request.binding.student_internal_id)?;
+
+        let student_workspace_path = request
+            .workspace_root
+            .join("students")
+            .join(&request.binding.course_id)
+            .join(&request.binding.student_internal_id);
+        let created = !student_workspace_path.exists();
+
+        for sub in ["assignment", "workspace", "knowledge"] {
+            fs::create_dir_all(student_workspace_path.join(sub))?;
+        }
+        let manifest_path = student_workspace_path.join(".provision-manifest.json");
+        let manifest = render_provision_manifest_json(&request.binding);
+        fs::write(&manifest_path, manifest.as_bytes())?;
+
+        Ok(ProvisionWorkspaceEvidence {
+            workspace_root: request.workspace_root,
+            student_workspace_path,
+            course_id: request.binding.course_id.clone(),
+            student_internal_id: request.binding.student_internal_id.clone(),
+            binding_status: request.binding.status,
+            manifest_path,
+            created,
+            audit_event_id: format!(
+                "audit_workspace_provision_{}_{}",
+                request.binding.course_id, request.binding.student_internal_id
+            ),
+        })
     }
 
     pub fn materialize_document(
@@ -360,6 +425,46 @@ fn render_manifest_json(
         schema = document.schema_version,
         source_sha256 = source_sha256,
         warnings = warnings_json,
+    )
+}
+
+fn validate_path_segment(value: &str) -> Result<(), StorageError> {
+    if value.is_empty()
+        || value.contains('/')
+        || value.contains('\\')
+        || value.contains("..")
+        || value.starts_with('.')
+    {
+        return Err(StorageError::new("EDUOPS_VALIDATION_PATH_SCOPE"));
+    }
+    Ok(())
+}
+
+fn render_provision_manifest_json(binding: &IdentityBinding) -> String {
+    let github_sha = binding
+        .github_username_sha256
+        .as_deref()
+        .map(quote_json_string)
+        .unwrap_or_else(|| "null".to_string());
+    format!(
+        concat!(
+            "{{",
+            "\"actor\":{actor},",
+            "\"audit_event_id\":{audit_event_id},",
+            "\"course_id\":{course_id},",
+            "\"github_username_sha256\":{github_sha},",
+            "\"schema_version\":{schema_version},",
+            "\"status\":{status},",
+            "\"student_internal_id\":{student_internal_id}",
+            "}}"
+        ),
+        actor = quote_json_string(&binding.actor),
+        audit_event_id = quote_json_string(&binding.audit_event_id),
+        course_id = quote_json_string(&binding.course_id),
+        github_sha = github_sha,
+        schema_version = quote_json_string(&binding.schema_version),
+        status = quote_json_string(binding.status.as_str()),
+        student_internal_id = quote_json_string(&binding.student_internal_id),
     )
 }
 
