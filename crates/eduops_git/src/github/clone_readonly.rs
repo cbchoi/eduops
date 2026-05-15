@@ -361,6 +361,10 @@ pub fn assemble_clone_readonly_dry_run_plan(
         ));
     }
 
+    // Pre-construction raw-credential sweep over every text-bearing input record/request field.
+    // The denylist itself is intentionally excluded because it carries raw values to detect.
+    scan_inputs_for_raw_secrets(input)?;
+
     let mode_decision = evaluate_mode_gate(
         GitHubAdapterMode::CloneReadonly,
         input.request.requested_operation,
@@ -506,6 +510,64 @@ pub fn scan_clone_readonly_evidence_for_raw_secrets(
     for text in texts {
         scan_for_raw_credentials(text, denylist)?;
     }
+    Ok(())
+}
+
+fn scan_inputs_for_raw_secrets(
+    input: &AssembleCloneReadonlyDryRunPlanInput,
+) -> Result<(), CloneReadonlyError> {
+    // Request fields.
+    let req = &input.request;
+    scan_for_raw_credentials(&req.plan_request_id, &[])?;
+    scan_for_raw_credentials(&req.requested_source_repo_url_hash, &[])?;
+    scan_for_raw_credentials(&req.requested_ref, &[])?;
+    scan_for_raw_credentials(&req.target_local_path_template, &[])?;
+    scan_for_raw_credentials(&req.idempotency_key, &[])?;
+    // Privacy candidates are intentionally NOT scanned here. They are enumerations of strings
+    // submitted to the privacy evaluator, which classifies PAT-shaped/email/SSN/denylist hits
+    // as GITHUB_PRIVACY_POLICY_VIOLATION. Pre-scanning them would shadow the privacy
+    // classification with a generic raw-secret rejection.
+
+    // Allowlist entries.
+    for entry in &input.allowlist {
+        scan_for_raw_credentials(&entry.allowlist_entry_id, &[])?;
+        scan_for_raw_credentials(&entry.source_repo_url_hash, &[])?;
+        for r in &entry.allowed_refs {
+            scan_for_raw_credentials(r, &[])?;
+        }
+        scan_for_raw_credentials(&entry.scope_owner, &[])?;
+        scan_for_raw_credentials(&entry.scope_label, &[])?;
+        scan_for_raw_credentials(&entry.expires_at_utc, &[])?;
+        scan_for_raw_credentials(&entry.audit_event_id, &[])?;
+    }
+
+    // Approval.
+    let appr = &input.approval;
+    scan_for_raw_credentials(&appr.approval_ref, &[])?;
+    scan_for_raw_credentials(&appr.approved_source_repo_url_hash, &[])?;
+    scan_for_raw_credentials(&appr.approved_at_utc, &[])?;
+    scan_for_raw_credentials(&appr.expires_at_utc, &[])?;
+    scan_for_raw_credentials(&appr.idempotency_key, &[])?;
+    scan_for_raw_credentials(&appr.audit_event_id, &[])?;
+
+    // Credential status.
+    let cred = &input.credential_status;
+    if let Some(s) = cred.credential_ref_id.as_deref() {
+        scan_for_raw_credentials(s, &[])?;
+    }
+    if let Some(s) = cred.credential_fingerprint_hint.as_deref() {
+        scan_for_raw_credentials(s, &[])?;
+    }
+    scan_for_raw_credentials(&cred.status_observed_at_utc, &[])?;
+
+    // Observed instant.
+    scan_for_raw_credentials(&input.observed_at_utc, &[])?;
+
+    // Expected commit SHA.
+    if let Some(s) = input.expected_commit_sha.as_deref() {
+        scan_for_raw_credentials(s, &[])?;
+    }
+
     Ok(())
 }
 
