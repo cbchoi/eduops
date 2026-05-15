@@ -3,9 +3,11 @@
 use std::cell::RefCell;
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use eduops_domain::Course;
+use eduops_domain::{BlockDocument, BlockDocumentError, Course, OwnerScope, project_document};
+
+pub const DOCUMENT_PROJECTION_PROFILE: &str = "eduops-projection/0.1";
 
 pub trait StorageAdapter {
     fn adapter_id(&self) -> &'static str;
@@ -118,6 +120,37 @@ impl From<io::Error> for StorageError {
     }
 }
 
+impl From<BlockDocumentError> for StorageError {
+    fn from(value: BlockDocumentError) -> Self {
+        Self {
+            code: value.code,
+            message: value.message,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MaterializeDocumentRequest {
+    pub workspace_root: PathBuf,
+    pub document: BlockDocument,
+    pub relative_path: String,
+    pub adapter_mode: String,
+    pub live_external_action: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MaterializedDocumentEvidence {
+    pub workspace_root: PathBuf,
+    pub source_json_path: PathBuf,
+    pub markdown_path: PathBuf,
+    pub manifest_path: PathBuf,
+    pub source_json_sha256: String,
+    pub markdown_projection_sha256: String,
+    pub projection_profile: String,
+    pub warnings: Vec<String>,
+    pub audit_event_id: String,
+}
+
 #[derive(Debug, Default)]
 pub struct LocalStorageAdapter {
     workspace_root: RefCell<Option<PathBuf>>,
@@ -202,6 +235,149 @@ impl LocalStorageAdapter {
             .clone()
             .ok_or_else(|| StorageError::new("EDUOPS_STATE_WORKSPACE_NOT_OPEN"))
     }
+
+    pub fn materialize_document(
+        &self,
+        request: MaterializeDocumentRequest,
+    ) -> Result<MaterializedDocumentEvidence, StorageError> {
+        if request.live_external_action || request.adapter_mode != "local" {
+            return Err(StorageError::new("EDUOPS_GATE_LOCAL_STORAGE_ONLY"));
+        }
+        let relative = validate_relative_document_path(&request.relative_path)?;
+        let scope_dir = owner_scope_dir(request.document.owner_scope);
+        let projection = project_document(&request.document)?;
+
+        let scope_root = request.workspace_root.join(scope_dir);
+        let mut parent_dir = scope_root.clone();
+        for segment in &relative.parent_segments {
+            parent_dir.push(segment);
+        }
+        fs::create_dir_all(&parent_dir)?;
+        let source_json_path = parent_dir.join(format!("{}.eduops.json", relative.stem));
+        let markdown_path = parent_dir.join(format!("{}.md", relative.stem));
+        let manifest_path = parent_dir.join(format!("{}.manifest.json", relative.stem));
+
+        fs::write(&source_json_path, projection.canonical_json.as_bytes())?;
+        fs::write(&markdown_path, projection.markdown_projection.as_bytes())?;
+
+        let warnings: Vec<String> = Vec::new();
+        let manifest = render_manifest_json(
+            &request.document,
+            &projection.canonical_json_sha256,
+            &projection.markdown_projection_sha256,
+            &warnings,
+        );
+        fs::write(&manifest_path, manifest.as_bytes())?;
+
+        Ok(MaterializedDocumentEvidence {
+            workspace_root: request.workspace_root,
+            source_json_path,
+            markdown_path,
+            manifest_path,
+            source_json_sha256: projection.canonical_json_sha256,
+            markdown_projection_sha256: projection.markdown_projection_sha256,
+            projection_profile: DOCUMENT_PROJECTION_PROFILE.to_string(),
+            warnings,
+            audit_event_id: format!(
+                "audit_storage_materialize_document_{}",
+                request.document.document_id
+            ),
+        })
+    }
+}
+
+struct RelativeDocumentPath {
+    parent_segments: Vec<String>,
+    stem: String,
+}
+
+fn validate_relative_document_path(value: &str) -> Result<RelativeDocumentPath, StorageError> {
+    let path = Path::new(value);
+    if path.is_absolute() {
+        return Err(StorageError::new("EDUOPS_VALIDATION_PATH_SCOPE"));
+    }
+    let mut segments: Vec<String> = Vec::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::Normal(part) => {
+                let segment = part
+                    .to_str()
+                    .ok_or_else(|| StorageError::new("EDUOPS_VALIDATION_PATH_SCOPE"))?;
+                if segment.is_empty() {
+                    return Err(StorageError::new("EDUOPS_VALIDATION_PATH_SCOPE"));
+                }
+                segments.push(segment.to_string());
+            }
+            _ => return Err(StorageError::new("EDUOPS_VALIDATION_PATH_SCOPE")),
+        }
+    }
+    let stem = segments
+        .pop()
+        .ok_or_else(|| StorageError::new("EDUOPS_VALIDATION_PATH_SCOPE"))?;
+    Ok(RelativeDocumentPath {
+        parent_segments: segments,
+        stem,
+    })
+}
+
+fn owner_scope_dir(scope: OwnerScope) -> &'static str {
+    match scope {
+        OwnerScope::Assignment => "assignment",
+        OwnerScope::Workspace => "workspace",
+        OwnerScope::Knowledge => "knowledge",
+        OwnerScope::ReportTemplate => "report_templates",
+    }
+}
+
+fn render_manifest_json(
+    document: &BlockDocument,
+    source_sha256: &str,
+    markdown_sha256: &str,
+    warnings: &[String],
+) -> String {
+    let warnings_json = if warnings.is_empty() {
+        "[]".to_string()
+    } else {
+        let entries: Vec<String> = warnings.iter().map(|w| quote_json_string(w)).collect();
+        format!("[{}]", entries.join(","))
+    };
+    format!(
+        concat!(
+            "{{",
+            "\"document_id\":{document_id},",
+            "\"markdown_projection_sha256\":\"{markdown_sha256}\",",
+            "\"owner_scope\":\"{owner_scope}\",",
+            "\"projection_profile\":\"{profile}\",",
+            "\"schema_version\":\"{schema}\",",
+            "\"source_json_sha256\":\"{source_sha256}\",",
+            "\"warnings\":{warnings}",
+            "}}"
+        ),
+        document_id = quote_json_string(&document.document_id),
+        markdown_sha256 = markdown_sha256,
+        owner_scope = document.owner_scope.as_str(),
+        profile = DOCUMENT_PROJECTION_PROFILE,
+        schema = document.schema_version,
+        source_sha256 = source_sha256,
+        warnings = warnings_json,
+    )
+}
+
+fn quote_json_string(value: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in value.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn serialize_course(course: &Course) -> String {

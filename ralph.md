@@ -177,7 +177,8 @@ M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference 
 M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at 17b07c0
 M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
 M3-T3 operation journal replay RED/GREEN complete at e441d71
-NEXT: M3-T4 local document materialization RED contract
+M3-T4 local document materialization RED/GREEN pending commit
+NEXT: M3-T5 Korean code/table fixture projection RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -233,8 +234,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-T1 | M3 | Add RED contract test for canonical `BlockDocument` and deterministic Markdown projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | fails for missing document/block/projection types | done in current Ralph run |
 | M3-T2 | M3 | Implement minimal `BlockDocument`, `EditorBlock`, deterministic canonical JSON, Markdown projection, and SHA-256 projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | identical input produces identical canonical JSON and Markdown projection hash | done in current Ralph run |
 | M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | done in current Ralph run |
-| M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | next |
-| M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | pending |
+| M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | done in current Ralph run |
+| M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | next |
 | M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | pending |
 | M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted; M4 roster/workspace milestone unblocked | pending |
 | M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | pending-after-M3-GATE |
@@ -291,6 +292,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-T4 local document materialization
+
+Prepare result:
+- Selected task: `M3-T4` local document materialization — next safe `pending` row after M3-T3 completed at `e441d71` and the queue current status was reconciled at `ecd9b0c`.
+- Controlled anchors checked: `notion-style-document-storage-architecture.md` section 3 (repository file layout with paired `.eduops.json`/`.md`/`.manifest.json`), section 11 (Markdown projection profile), section 12 (Git inclusion and local artifact policy), `block-schema.md` sections 7 and 8, current `ralph.md`, `crates/eduops_storage/src/lib.rs`, and `crates/eduops_storage/tests/m1_local_storage_contract.rs`.
+- Codebase evidence checked: clean working tree at HEAD `ecd9b0c`; `eduops_storage` previously exposed only the M1 `LocalStorageAdapter` for course workspaces with no document materialization API and no path-scope writer.
+- Consistency verdict: consistent. Scope stays inside `eduops_storage` and reuses the M3-T1/T2 `project_document` output as the truth source. It does not implement assignment sync, conflict resolution, autosave file format, search index, asset upload, Git checkpoint, or any live external action.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` failed with unresolved imports for `MaterializeDocumentRequest` and `materialize_document` method absent on `LocalStorageAdapter`.
+- Changed files: `crates/eduops_storage/src/lib.rs`, `crates/eduops_storage/tests/m3_document_materialization_contract.rs`, `ralph.md`.
+- Implementation summary: added `MaterializeDocumentRequest`, `MaterializedDocumentEvidence`, `DOCUMENT_PROJECTION_PROFILE = "eduops-projection/0.1"`, `From<BlockDocumentError>` for `StorageError`, `LocalStorageAdapter::materialize_document` that maps `owner_scope` to `assignment`/`workspace`/`knowledge`/`report_templates` directory, validates `relative_path` against absolute paths and any non-normal path component, calls `project_document`, writes `.eduops.json`/`.md`/`.manifest.json`, and records both hashes plus projection profile in a deterministic sorted-key manifest. After an initial path-construction defect made the write fail because the intermediate parent directory was not created, the path builder was rewritten to compute the parent directory before joining the file stem.
+- Focused GREEN: `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` passed all 6 cases: assignment-scope success, determinism across workspaces, `EDUOPS_GATE_LOCAL_STORAGE_ONLY` for live-external-action and non-local mode, `EDUOPS_VALIDATION_PATH_SCOPE` for parent-escape and absolute paths.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`.
+
+Reflection result:
+- Task-specific gate: passed for local materialization of `.eduops.json`, `.md`, and `.manifest.json` with deterministic hashes recorded in the manifest.
+- Potential issues: warnings array is currently always empty because heading/paragraph/checklist are lossless under the current Markdown projection; once `M3-T5` adds Korean code/table and richer block types, the warning model must populate manifest warnings for any projection loss without silently dropping content. The manifest does not yet record assignment-template lineage, asset references, journal range, validation profile binding, evidence refs, or projection profile version coexistence; those will be added when their requirements have explicit tests. Path-scope validation is intentionally limited to absolute-path and non-normal-component rejection; symbolic-link/case-fold escapes remain a later hardening task.
+- Success likelihood: 80% for `M3-T5` if scope stays limited to Korean text, code-block, and table projection fixture contracts inside `eduops_domain` with deterministic stable block IDs and projection output, without expanding storage or UI behavior.
+- Continue decision: continue after local commit; runtime remains well within the 5-hour budget and the next safe task is prepared.
+- Next selected task: `M3-T5` — Korean code/table projection fixture RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_storage/src/lib.rs`, `crates/eduops_storage/tests/m3_document_materialization_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-T4 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved imports/missing method in `m3_document_materialization_contract`
+- GREEN observed: 6/6 focused tests pass in `m3_document_materialization_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M3-T3 operation journal replay with tombstone preservation
 
