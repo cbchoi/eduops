@@ -201,7 +201,7 @@ RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence mu
 M5-T4 repository conflict contract RED/GREEN complete at 85ff379
 M5-AUTH-SPEC blocker recorded at dee97ec; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
 M5-COMPLETE accepted-constrained at b491147 for GATE-SLICE-D-ASSIGNMENT-SUBMISSION; scoped-authorization implementation deferred per EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED
-M6-PREP advisory C/C++ runner queue complete at pending commit; entry criterion (evaluation runner I/O contract) is missing
+M6-PREP advisory C/C++ runner queue complete at 112161b; entry criterion (evaluation runner I/O contract) is missing
 NEXT: M6-RUNNER-IO-SPEC runner I/O contract gap-closure blocker
 ```
 
@@ -369,9 +369,9 @@ Reflection result:
 - Next selected task: `M6-RUNNER-IO-SPEC` — author the runner I/O contract gap-closure blocker document under the Ralph safety boundary.
 
 Resume checkpoint:
-- Current HEAD: pending commit after this reflection update
-- Working tree: `ralph.md` modified by M6-PREP queue auto-expansion before commit
-- Last completed milestone/task: M6-PREP after docs/control commit
+- Current HEAD: `112161b` after M6-PREP commit; reconciled in a follow-up `docs:` commit
+- Working tree: clean after reconciliation commit
+- Last completed milestone/task: M6-PREP at `112161b`
 - Current in-progress task: none after commit
 - RED observed: not applicable; documentation/control checkpoint only
 - GREEN observed: not applicable; documentation/control checkpoint only
