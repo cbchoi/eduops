@@ -218,7 +218,7 @@ M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-
 M6-COMPLETE accepted-constrained at 38c2db0 for GATE-SLICE-E-ADVISORY-CPP-RUNNER; host process execution, real compiler invocation, hosted runners, and official grading authority explicitly out of scope; M8 export fixture and DEMO-1 evidence and M7 GitHub clone-only adapter remain pending on their human-authored prerequisites
 M8-PREP exporter-spec gap-closure documentation/control checkpoint complete at a85a93f; entry criterion (exporter implementation specification) is missing
 M8-EXPORT-SPEC blocker recorded at a85a93f; M8 milestone unclaimed under Ralph pending human-authored exporter implementation specification
-M7-PREP GitHub clone-only adapter queue expansion complete at pending commit; M7 stays inside fake-local/mock-http modes with clone-only mutation gate; live mutation explicitly blocked under Ralph
+M7-PREP GitHub clone-only adapter queue expansion complete at 0622f9a; M7 stays inside fake-local/mock-http modes with clone-only mutation gate; live mutation explicitly blocked under Ralph
 NEXT: M7-T1 — extend GitHub mode-gate to enumerate fake-local/mock-http/clone-readonly modes and surface deterministic `GITHUB_NON_CLONE_OPERATION_BLOCKED`/`GITHUB_LIVE_ACTION_BLOCKED` decisions; remain inside `eduops_git::github`; no live GitHub action
 ```
 
