@@ -58,6 +58,7 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `EDUOPS-UI-SHELL-DEMO-TEST-CARDS` | `docs/03-verification-validation/ui-shell-demo-test-cards.md` | M1A UI shell gate |
 | `SWENG-EDUTECH-DOCUMENT-STORAGE` | `docs/02-design-planning/notion-style-document-storage-architecture.md` | M3 canonical document storage, projection, journal, manifest |
 | `SWENG-EDUTECH-BLOCK-SCHEMA` | `docs/02-design-planning/block-schema.md` | M3 block identity, block types, privacy, validation, export fields |
+| `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` | `docs/06-implementation/m3-bridge-spec-blocker.md` | M3 editor adapter bridge specification gap deferral and M3 gate scope constraint |
 
 ## 4. Ralph Cycle Protocol
 
@@ -179,7 +180,8 @@ M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
 M3-T3 operation journal replay RED/GREEN complete at e441d71
 M3-T4 local document materialization RED/GREEN complete at 92e0d26
 M3-T5 Korean code/table fixture projection RED/GREEN complete at 4ff534e
-NEXT: M3-BRIDGE-SPEC editor adapter bridge gap closure
+M3-BRIDGE-SPEC blocker recorded pending commit; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
+NEXT: M3-GATE SLICE-B canonical document gate evidence summary
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -237,8 +239,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | done in current Ralph run |
 | M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | done in current Ralph run |
 | M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | done in current Ralph run |
-| M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | next |
-| M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted; M4 roster/workspace milestone unblocked | pending |
+| M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | done in current Ralph run with blocker recorded |
+| M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary, scoped per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` to canonical domain/storage/projection acceptance only | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted for constrained canonical document scope; editor adapter bridge implementation explicitly out of scope; M4 roster/workspace milestone unblocked | next |
 | M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | pending-after-M3-GATE |
 | M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
@@ -293,6 +295,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-BRIDGE-SPEC editor adapter bridge gap closure as recorded blocker
+
+Prepare result:
+- Selected task: `M3-BRIDGE-SPEC` documentation/control checkpoint — required by `implementation-milestones.md` §6 gap row before the M3 gate may be claimed without overclaiming editor integration.
+- Controlled anchors checked: `implementation-milestones.md` §M3 entry criteria/output artifacts/§6 gap table, `implementation-readiness-gap-analysis.md` `IMPL-GAP-P1-003`, `implementation-executability-improvement-plan.md` `P1-3`, `implementation-requirements-gap-register.md` `EDUOPS-CIR-004`, `block-schema.md`, `notion-style-document-storage-architecture.md`, `editor-stack-trade-study.md` (referenced from index), `korean-text-handling-profile.md` (referenced), current `ralph.md`.
+- Codebase evidence checked: clean working tree at HEAD `b3ba986`; no `editor-adapter-bridge-specification.md` file exists in `docs/02-design-planning/`.
+- Consistency verdict: consistent. Authoring or accepting the editor adapter bridge specification requires editor toolkit selection authority and Korean IME composition contract acceptance — both human design-owner decisions that the Ralph safety boundary does not permit Ralph to make directly. The safe checkpoint is a controlled blocker document that records the deferral, lists required follow-up, and constrains the M3 gate scope so it does not overclaim editor integration.
+- User-executed command required: no.
+- Planned validation: docs structure validation (Markdown fence/frontmatter sanity), Markdown link validation through `npm run m0:check`, and `git diff --check`.
+
+Do result:
+- RED command/result: not applicable; documentation/control checkpoint.
+- Changed files: `docs/06-implementation/m3-bridge-spec-blocker.md` (new), `docs/INDEX.md`, `docs/README.md`, `ralph.md`.
+- Implementation summary: authored `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` with explicit deferral decision (`EDUOPS-DEC-M3-BRIDGE-SPEC-DEFERRED`), constrained M3 acceptance scope (canonical block document, journal replay, materialization, Korean code/table projection) with explicit non-claims for editor adapter bridge implementation/toolkit/IME/UI/template-clone/feedback-attach/export-rendering, listed required follow-up steps that must be completed by a human design owner before claiming editor integration, and traced upstream anchors. Added the new document to `docs/INDEX.md` Implementation rows and `docs/README.md` document map. Added the new anchor to ralph.md §3, marked `M3-BRIDGE-SPEC` done with blocker recorded, set `M3-GATE` as the next safe row with the constrained-scope wording, and updated current status.
+- Validation: pass — `npm run m0:check` reported `desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, `fixture_corpus_status=ok`; local Markdown link sweep across `docs/` reported `bad_local_links=0`; `git diff --check` clean.
+
+Reflection result:
+- Task-specific gate: passed for blocker recording and M3 gate scope constraint.
+- Potential issues: this checkpoint does not author the editor adapter bridge specification; future editor integration work must wait until a human design owner authors `editor-adapter-bridge-specification.md` and updates the `IMPL-GAP-P1-003`/`EDUOPS-CIR-004` rows to `closed`. If a later Ralph run encounters the bridge-spec gap as still open, it must not author or accept the specification autonomously.
+- Success likelihood: 86% for `M3-GATE` if scope stays limited to recording the constrained canonical document acceptance with focused M3 tests pass, repository-level gates pass, and explicit non-claim wording matches `EDUOPS-M3-BRIDGE-SPEC-BLOCKER`.
+- Continue decision: continue after local commit; runtime remains well within the 5-hour budget.
+- Next selected task: `M3-GATE` — SLICE-B canonical document gate evidence summary with constrained scope per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER`.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/m3-bridge-spec-blocker.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-BRIDGE-SPEC after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint
+- GREEN observed: not applicable; documentation/control checkpoint
+- Quality gate status: pass — `npm run m0:check`; `git diff --check`
+- Next command to run: focused M3 test suite (`cargo test -p eduops_domain` and `cargo test -p eduops_storage --test m3_document_materialization_contract`) and repository-level gates as part of the M3-GATE evidence summary
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M3-T5 Korean code/table projection fixtures
 
