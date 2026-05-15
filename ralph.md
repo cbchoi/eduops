@@ -181,7 +181,8 @@ M3-T3 operation journal replay RED/GREEN complete at e441d71
 M3-T4 local document materialization RED/GREEN complete at 92e0d26
 M3-T5 Korean code/table fixture projection RED/GREEN complete at 4ff534e
 M3-BRIDGE-SPEC blocker recorded at 6718659; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
-NEXT: M3-GATE SLICE-B canonical document gate evidence summary
+M3-COMPLETE accepted-constrained at GATE-SLICE-B-CANONICAL-DOCUMENT pending commit; editor adapter bridge implementation deferred per EDUOPS-DEC-M3-BRIDGE-SPEC-DEFERRED
+NEXT: M4-PREP roster/identity/workspace provisioning auto-expansion
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -240,8 +241,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | done in current Ralph run |
 | M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | done in current Ralph run |
 | M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | done in current Ralph run with blocker recorded |
-| M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary, scoped per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` to canonical domain/storage/projection acceptance only | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted for constrained canonical document scope; editor adapter bridge implementation explicitly out of scope; M4 roster/workspace milestone unblocked | next |
-| M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | pending-after-M3-GATE |
+| M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary, scoped per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` to canonical domain/storage/projection acceptance only | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted for constrained canonical document scope; editor adapter bridge implementation explicitly out of scope; M4 roster/workspace milestone unblocked | done in current Ralph run |
+| M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | next |
 | M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
@@ -295,6 +296,39 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-GATE SLICE-B canonical document gate accepted-constrained
+
+Prepare result:
+- Selected task: `M3-GATE` SLICE-B canonical document gate evidence summary — next safe `pending` row after `M3-BRIDGE-SPEC` blocker recorded at `6718659` and queue current status reconciled at `2018941`.
+- Controlled anchors checked: `notion-style-document-storage-architecture.md` §9 V&V requirements 1–3, `block-schema.md`, `implementation-milestones.md` M3 acceptance gates, `m3-bridge-spec-blocker.md` constraint, existing M2 evidence summary format, current `ralph.md`, current Git state.
+- Codebase evidence checked: clean working tree at HEAD `2018941`; M3-T1/T2/T3/T4/T5 local commits at `8c2226f`/`e441d71`/`92e0d26`/`4ff534e`; M3-BRIDGE-SPEC blocker at `6718659`; constrained-scope wording prepared via the bridge-spec blocker.
+- Consistency verdict: consistent. Gate evidence records local acceptance with explicit non-claims for editor adapter bridge, editor toolkit, IME, UI integration, template clone, feedback attach, deferred typed blocks, deferred journal kinds, conflict, autosave persistence, search index, asset, Git checkpoint, and export pipeline.
+- User-executed command required: no.
+- Planned validation: focused M3 contracts and repository-level workspace gates.
+
+Do result:
+- Changed files: `docs/06-implementation/m3-slice-b-canonical-document-evidence.md` (new), `docs/INDEX.md`, `docs/README.md`, `ralph.md`.
+- Evidence summary: recorded `GATE-SLICE-B-CANONICAL-DOCUMENT` as accepted-constrained for canonical block document, deterministic JSON/Markdown projection with SHA-256 hashes, operation journal replay with stable block IDs and tombstone preservation, local document materialization (`.eduops.json`/`.md`/`.manifest.json`) with manifest hashes, and Korean/code/table projection fixtures. Explicit non-claims preserve the bridge-spec deferral and all deferred typed-block/journal/export/asset behavior.
+- Validation: pass — `cargo fmt --all --check`; `npm run m0:check` reported `desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, `fixture_corpus_status=ok`; `cargo test --workspace` reported `passed=38 failed=0 ignored=0`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` reported `6 passed`; `git diff --check` clean; docs link/JSON sweep reported `markdown_files=99`, `json_files=9`, `bad_local_links=0`, `bad_json_parse=0`.
+
+Reflection result:
+- Task-specific gate: passed-constrained. M3 is accepted for the canonical document scope only.
+- Potential issues: editor adapter bridge implementation remains deferred per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER`; future Ralph runs must not claim editor integration without first updating that blocker through a human-owner authored specification and decision record. Deferred typed-block types, deferred journal operations, conflict handling, autosave/journal persistence, asset handling, Git checkpoint linkage, and export pipeline remain explicit follow-up items. The bundled M3 evidence intentionally does not redeclare these as new tasks; they will be created through controlled `PREP` checkpoints when their dependency anchors are accepted.
+- Success likelihood: 84% for `M4-PREP` if scope stays a documentation/control checkpoint that inspects the M4 milestone section and roster/identity/access-control anchors and creates executable RED/GREEN rows or a blocker/doc-prep row if any entry criterion is weak.
+- Continue decision: continue after local commit; milestone auto-expansion rule activates next because M3 is accepted and queue advancement is safe.
+- Next selected task: `M4-PREP` — roster, identity, and workspace provisioning auto-expansion.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/m3-slice-b-canonical-document-evidence.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-GATE after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; gate evidence summary
+- GREEN observed: focused M3 contracts and full repository validation passed
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`; docs link/JSON sweep
+- Next command to run: M4 milestone section, roster schema, identity policy, and access-control anchor inspection to expand M4 RED/GREEN task rows or record a roster blocker
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M3-BRIDGE-SPEC editor adapter bridge gap closure as recorded blocker
 
