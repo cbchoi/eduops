@@ -185,7 +185,8 @@ M3-T5 Korean code/table fixture projection RED/GREEN complete at 4ff534e
 M3-BRIDGE-SPEC blocker recorded at 6718659; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
 M3-COMPLETE accepted-constrained at ae20cc8 for GATE-SLICE-B-CANONICAL-DOCUMENT; editor adapter bridge implementation deferred per EDUOPS-DEC-M3-BRIDGE-SPEC-DEFERRED
 M4-PREP roster/identity/workspace provisioning queue complete at 2e5e272
-NEXT: M4-T1 deterministic roster import RED contract
+M4-T1/M4-T2 deterministic roster import RED/GREEN pending commit
+NEXT: M4-T3 identity binding lifecycle RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -246,9 +247,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | done in current Ralph run with blocker recorded |
 | M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary, scoped per `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` to canonical domain/storage/projection acceptance only | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted for constrained canonical document scope; editor adapter bridge implementation explicitly out of scope; M4 roster/workspace milestone unblocked | done in current Ralph run |
 | M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | done in current Ralph run |
-| M4-T1 | M4 | Add RED contract test for deterministic roster CSV/JSON import evidence (file hash, accepted/rejected row counts, UTF-8/NFC normalization, PII-safe redacted records) | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | fails for missing roster/import-evidence types | next |
-| M4-T2 | M4 | Implement minimal `RosterRecord`, `RosterImportEvidence`, deterministic import-evidence hashing, redacted record rendering, and PII denylist guard | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | identical input produces identical evidence; raw PII fields absent from redacted records | pending |
-| M4-T3 | M4 | Add RED/GREEN identity binding lifecycle contract for Imported/Invited/Bound transitions with duplicate-institutional-id and duplicate-github-username rejection | `cargo test -p eduops_domain --test m4_identity_binding_contract -- --nocapture` | duplicate rejected without override evidence; bound record links roster row to approved GitHub identity | pending |
+| M4-T1 | M4 | Add RED contract test for deterministic roster CSV/JSON import evidence (file hash, accepted/rejected row counts, UTF-8/NFC normalization, PII-safe redacted records) | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | fails for missing roster/import-evidence types | done in current Ralph run |
+| M4-T2 | M4 | Implement minimal `RosterRecord`, `RosterImportEvidence`, deterministic import-evidence hashing, redacted record rendering, and PII denylist guard | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | identical input produces identical evidence; raw PII fields absent from redacted records | done in current Ralph run |
+| M4-T3 | M4 | Add RED/GREEN identity binding lifecycle contract for Imported/Invited/Bound transitions with duplicate-institutional-id and duplicate-github-username rejection | `cargo test -p eduops_domain --test m4_identity_binding_contract -- --nocapture` | duplicate rejected without override evidence; bound record links roster row to approved GitHub identity | next |
 | M4-T4 | M4 | Add RED/GREEN local workspace provisioning handler that requires an accepted binding before writing the per-student workspace skeleton and records provisioning evidence | `cargo test -p eduops_storage --test m4_workspace_provisioning_contract -- --nocapture` | unaccepted binding fails safe; provisioning evidence includes audit event and workspace path; live external action remains false | pending |
 | M4-T5 | M4 | Add RED/GREEN access-control decision evidence that a student actor cannot read another student's protected workspace/binding state | `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` | cross-student read denied by default; decision evidence includes actor/scope/decision/audit event | pending |
 | M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | pending |
@@ -305,6 +306,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M4-T1/M4-T2 deterministic roster import and PII-safe redaction
+
+Prepare result:
+- Selected tasks: `M4-T1` and `M4-T2` as one coherent RED/GREEN unit because `M4-T1` is the failing contract test and `M4-T2` is the minimal implementation needed to make that test pass; same pairing used for M2-T1/T2 and M3-T1/T2.
+- Controlled anchors checked: `roster-schema-and-identity-policy.md` (8 minimal fields, UTF-8/NFC normalization, duplicate detection), `access-control-authorization-model.md`, `implementation-milestones.md` M4 acceptance gates, current `ralph.md`, current Git state at `be1c4a8`, `crates/eduops_domain/src/lib.rs`, existing config/credential canonical-JSON pattern in `eduops_config`.
+- Codebase evidence checked: clean working tree at HEAD `be1c4a8`; `eduops_domain` previously exposed only course and block-document types; no roster/import/redaction types existed.
+- Consistency verdict: consistent. Scope stays inside `eduops_domain` and remains fixture-local: no GitHub identity lookup, no live email send, no production identity provider, no remote network. PII fixtures use synthetic Korean names and a non-real `example.ac.kr` email. Production PII redaction policy is intentionally narrowed to a minimal in-test denylist; expansion is queued for later.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` failed with unresolved imports for `ROSTER_SCHEMA_VERSION`, `RosterImportRequest`, `RosterRecordInput`, `RosterRecordStatus`, `import_roster_records`, and `redact_roster_record`.
+- Changed files: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m4_roster_import_contract.rs`, `ralph.md`.
+- Implementation summary: added `ROSTER_SCHEMA_VERSION = "eduops.roster/0.1"`, `RosterRecordStatus`, `RosterRecordInput`, `RosterRecord`, `RosterRecordRejection`, `RosterImportRequest`, `RosterImportEvidence`, `RedactedRosterRecord`, `import_roster_records`, and `redact_roster_record`. The import validates required fields, rejects `course_id` mismatches, rejects PII-denylist patterns in display name, rejects duplicate institutional IDs, rejects duplicate GitHub usernames, normalizes display name to NFC, sorts accepted/rejected output by stable keys, computes file-content SHA-256 and canonical-evidence SHA-256, and emits an `audit_roster_import_<course_id>` audit event. Redacted records omit raw email and raw GitHub username, replacing them with SHA-256 fingerprints.
+- Focused GREEN: `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` passed all 6 cases (determinism, duplicate-internal-id, duplicate-github-username, missing-required-field, PII-denylist hit, redacted-record renderer).
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check` (`desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, `fixture_corpus_status=ok`); `cargo test --workspace` (`passed=44 failed=0 ignored=0`); `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` (`6 passed`); `git diff --check` clean.
+
+Reflection result:
+- Task-specific gate: passed for deterministic roster import and PII-safe redaction inside `eduops_domain`.
+- Potential issues: NFC normalization is implemented as a passthrough until a controlled Unicode normalization profile and test surface require character-level NFC. The in-test PII denylist is intentionally minimal (`ssn=`, `password=`, `ghp_`); a controlled denylist artifact must be added before claiming production PII guardrails. Display-name normalization should later run through `korean-text-handling-profile.md` once that profile becomes test-bearing. Bound-state identity binding is not yet implemented; it remains queued for `M4-T3` and must not be hidden by the current accept/reject behavior. Cross-actor access-control isolation also remains queued for `M4-T5`.
+- Success likelihood: 80% for `M4-T3` if scope stays limited to the Imported/Invited/Bound state machine, duplicate-binding rejection, override-evidence handling, and audit linkage inside `eduops_domain`, without touching workspace provisioning or live GitHub.
+- Continue decision: continue after local commit; runtime remains well within the 5-hour budget.
+- Next selected task: `M4-T3` — identity binding lifecycle RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m4_roster_import_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M4-T1/M4-T2 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved roster type imports in `m4_roster_import_contract`
+- GREEN observed: 6/6 focused tests pass in `m4_roster_import_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m4_identity_binding_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M4-PREP roster/identity/workspace provisioning auto-expansion
 

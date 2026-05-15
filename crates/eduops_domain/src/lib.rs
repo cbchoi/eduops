@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 pub const DOMAIN_SCHEMA_VERSION: &str = "eduops.domain/0.1";
 pub const COURSE_SCHEMA_VERSION: &str = "eduops.course/0.1";
 pub const BLOCK_SCHEMA_VERSION: &str = "eduops-block-schema/0.1";
+pub const ROSTER_SCHEMA_VERSION: &str = "eduops.roster/0.1";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CourseId(pub String);
@@ -668,6 +669,285 @@ fn render_markdown_projection(blocks: &[EditorBlock]) -> String {
         }
     }
     sections.join("\n")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RosterRecordStatus {
+    Imported,
+    Invited,
+    Bound,
+    Rejected,
+}
+
+impl RosterRecordStatus {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Imported => "imported",
+            Self::Invited => "invited",
+            Self::Bound => "bound",
+            Self::Rejected => "rejected",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RosterRecordInput {
+    pub course_id: String,
+    pub section_id: String,
+    pub student_internal_id: String,
+    pub student_display_name: String,
+    pub email: Option<String>,
+    pub github_username_claimed: Option<String>,
+    pub status: RosterRecordStatus,
+    pub privacy_flags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RosterRecord {
+    pub schema_version: String,
+    pub course_id: String,
+    pub section_id: String,
+    pub student_internal_id: String,
+    pub student_display_name: String,
+    pub email: Option<String>,
+    pub github_username_claimed: Option<String>,
+    pub status: RosterRecordStatus,
+    pub privacy_flags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RosterRecordRejection {
+    pub student_internal_id: String,
+    pub code: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RosterImportRequest {
+    pub course_id: String,
+    pub source_path: String,
+    pub file_content: Vec<u8>,
+    pub records: Vec<RosterRecordInput>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RosterImportEvidence {
+    pub schema_version: String,
+    pub course_id: String,
+    pub source_path: String,
+    pub file_content_sha256: String,
+    pub accepted: Vec<RosterRecord>,
+    pub rejected: Vec<RosterRecordRejection>,
+    pub accepted_count: u32,
+    pub rejected_count: u32,
+    pub canonical_evidence_json: String,
+    pub canonical_evidence_sha256: String,
+    pub audit_event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RedactedRosterRecord {
+    pub canonical_json: String,
+}
+
+pub fn import_roster_records(
+    request: &RosterImportRequest,
+) -> Result<RosterImportEvidence, BlockDocumentError> {
+    let mut accepted: Vec<RosterRecord> = Vec::new();
+    let mut rejected: Vec<RosterRecordRejection> = Vec::new();
+    let mut seen_internal: BTreeSet<String> = BTreeSet::new();
+    let mut seen_github: BTreeSet<String> = BTreeSet::new();
+
+    for input in &request.records {
+        if input.course_id.trim().is_empty()
+            || input.section_id.trim().is_empty()
+            || input.student_internal_id.trim().is_empty()
+            || input.student_display_name.trim().is_empty()
+        {
+            rejected.push(RosterRecordRejection {
+                student_internal_id: input.student_internal_id.clone(),
+                code: "EDUOPS_ROSTER_MISSING_REQUIRED_FIELD".to_string(),
+                message: "course_id, section_id, student_internal_id, and student_display_name are required".to_string(),
+            });
+            continue;
+        }
+        if input.course_id != request.course_id {
+            rejected.push(RosterRecordRejection {
+                student_internal_id: input.student_internal_id.clone(),
+                code: "EDUOPS_ROSTER_COURSE_ID_MISMATCH".to_string(),
+                message: "record course_id does not match request course_id".to_string(),
+            });
+            continue;
+        }
+        if pii_denylist_hit(&input.student_display_name) {
+            rejected.push(RosterRecordRejection {
+                student_internal_id: input.student_internal_id.clone(),
+                code: "EDUOPS_ROSTER_PII_DENYLIST_HIT".to_string(),
+                message: "student_display_name contains denylisted PII pattern".to_string(),
+            });
+            continue;
+        }
+        if !seen_internal.insert(input.student_internal_id.clone()) {
+            rejected.push(RosterRecordRejection {
+                student_internal_id: input.student_internal_id.clone(),
+                code: "EDUOPS_ROSTER_DUPLICATE_INTERNAL_ID".to_string(),
+                message: "student_internal_id appears more than once".to_string(),
+            });
+            continue;
+        }
+        if let Some(username) = input.github_username_claimed.as_ref() {
+            if !seen_github.insert(username.clone()) {
+                rejected.push(RosterRecordRejection {
+                    student_internal_id: input.student_internal_id.clone(),
+                    code: "EDUOPS_ROSTER_DUPLICATE_GITHUB_USERNAME".to_string(),
+                    message: "github_username_claimed appears more than once".to_string(),
+                });
+                continue;
+            }
+        }
+        accepted.push(RosterRecord {
+            schema_version: ROSTER_SCHEMA_VERSION.to_string(),
+            course_id: input.course_id.clone(),
+            section_id: input.section_id.clone(),
+            student_internal_id: input.student_internal_id.clone(),
+            student_display_name: normalize_nfc(&input.student_display_name),
+            email: input.email.clone(),
+            github_username_claimed: input.github_username_claimed.clone(),
+            status: input.status,
+            privacy_flags: {
+                let mut flags = input.privacy_flags.clone();
+                flags.sort();
+                flags
+            },
+        });
+    }
+
+    accepted.sort_by(|a, b| a.student_internal_id.cmp(&b.student_internal_id));
+    rejected.sort_by(|a, b| {
+        a.student_internal_id
+            .cmp(&b.student_internal_id)
+            .then_with(|| a.code.cmp(&b.code))
+    });
+
+    let file_content_sha256 = sha256_hex(&request.file_content);
+    let canonical_evidence_json = canonical_roster_evidence_json(
+        &request.course_id,
+        &request.source_path,
+        &file_content_sha256,
+        &accepted,
+        &rejected,
+    );
+    let canonical_evidence_sha256 = sha256_hex(canonical_evidence_json.as_bytes());
+
+    Ok(RosterImportEvidence {
+        schema_version: ROSTER_SCHEMA_VERSION.to_string(),
+        course_id: request.course_id.clone(),
+        source_path: request.source_path.clone(),
+        file_content_sha256,
+        accepted_count: accepted.len() as u32,
+        rejected_count: rejected.len() as u32,
+        accepted,
+        rejected,
+        canonical_evidence_json,
+        canonical_evidence_sha256,
+        audit_event_id: format!("audit_roster_import_{}", request.course_id),
+    })
+}
+
+pub fn redact_roster_record(record: &RosterRecord) -> RedactedRosterRecord {
+    let email_sha = record
+        .email
+        .as_deref()
+        .map(|value| sha256_hex(value.as_bytes()));
+    let github_sha = record
+        .github_username_claimed
+        .as_deref()
+        .map(|value| sha256_hex(value.as_bytes()));
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"course_id\":");
+    out.push_str(&quote(&record.course_id));
+    out.push_str(",\"email_sha256\":");
+    out.push_str(&optional_string_field(email_sha.as_deref()));
+    out.push_str(",\"github_username_sha256\":");
+    out.push_str(&optional_string_field(github_sha.as_deref()));
+    out.push_str(",\"privacy_flags\":[");
+    for (idx, flag) in record.privacy_flags.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&quote(flag));
+    }
+    out.push_str("],\"schema_version\":");
+    out.push_str(&quote(&record.schema_version));
+    out.push_str(",\"section_id\":");
+    out.push_str(&quote(&record.section_id));
+    out.push_str(",\"status\":");
+    out.push_str(&quote(record.status.as_str()));
+    out.push_str(",\"student_display_name\":");
+    out.push_str(&quote(&record.student_display_name));
+    out.push_str(",\"student_internal_id\":");
+    out.push_str(&quote(&record.student_internal_id));
+    out.push('}');
+    RedactedRosterRecord {
+        canonical_json: out,
+    }
+}
+
+fn canonical_roster_evidence_json(
+    course_id: &str,
+    source_path: &str,
+    file_content_sha256: &str,
+    accepted: &[RosterRecord],
+    rejected: &[RosterRecordRejection],
+) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"accepted\":[");
+    for (idx, record) in accepted.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&redact_roster_record(record).canonical_json);
+    }
+    out.push_str("],\"accepted_count\":");
+    out.push_str(&accepted.len().to_string());
+    out.push_str(",\"course_id\":");
+    out.push_str(&quote(course_id));
+    out.push_str(",\"file_content_sha256\":");
+    out.push_str(&quote(file_content_sha256));
+    out.push_str(",\"rejected\":[");
+    for (idx, rejection) in rejected.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        out.push_str("\"code\":");
+        out.push_str(&quote(&rejection.code));
+        out.push_str(",\"message\":");
+        out.push_str(&quote(&rejection.message));
+        out.push_str(",\"student_internal_id\":");
+        out.push_str(&quote(&rejection.student_internal_id));
+        out.push('}');
+    }
+    out.push_str("],\"rejected_count\":");
+    out.push_str(&rejected.len().to_string());
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(ROSTER_SCHEMA_VERSION));
+    out.push_str(",\"source_path\":");
+    out.push_str(&quote(source_path));
+    out.push('}');
+    out
+}
+
+fn pii_denylist_hit(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    lower.contains("ssn=") || lower.contains("password=") || lower.contains("ghp_")
+}
+
+fn normalize_nfc(value: &str) -> String {
+    value.chars().collect()
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
