@@ -1,6 +1,11 @@
 #![forbid(unsafe_code)]
 
 pub const RUNNER_INPUT_SCHEMA_VERSION: &str = "eduops.runner.input/0.1";
+pub const RUNNER_COMMAND_PLAN_SCHEMA_VERSION: &str = "eduops.runner.command-plan/0.1";
+pub const RUNNER_COMPILE_RESULT_SCHEMA_VERSION: &str = "eduops.runner.compile-result/0.1";
+pub const RUNNER_RUN_RESULT_SCHEMA_VERSION: &str = "eduops.runner.run-result/0.1";
+pub const RUNNER_DIAGNOSTIC_SCHEMA_VERSION: &str = "eduops.runner.diagnostic/0.1";
+pub const RUNNER_EVIDENCE_SCHEMA_VERSION: &str = "eduops.runner.evidence/0.1";
 
 pub trait RunnerAdapter {
     fn adapter_id(&self) -> &'static str;
@@ -184,6 +189,338 @@ impl RunnerInputPackage {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunnerStage {
+    Compile,
+    Run,
+}
+
+impl RunnerStage {
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Compile => "compile",
+            Self::Run => "run",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunnerStagePlan {
+    pub stage: RunnerStage,
+    pub program: String,
+    pub argv: Vec<String>,
+    pub cwd: String,
+    pub env_allowlist: Vec<String>,
+    pub stdin: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunnerCommandPlan {
+    pub schema_version: String,
+    pub compile: RunnerStagePlan,
+    pub run: RunnerStagePlan,
+    pub canonical_json: String,
+    pub plan_sha256: String,
+}
+
+impl RunnerCommandPlan {
+    pub fn derive(pkg: &RunnerInputPackage) -> Result<Self, RunnerError> {
+        let (program, std_flag) = match pkg.language {
+            RunnerLanguage::C11 => ("gcc", "-std=c11"),
+            RunnerLanguage::C17 => ("gcc", "-std=c17"),
+            RunnerLanguage::Cpp17 => ("g++", "-std=c++17"),
+            RunnerLanguage::Cpp20 => ("g++", "-std=c++20"),
+        };
+        let primary = pkg
+            .source_files
+            .iter()
+            .find(|src| src.role == "primary")
+            .ok_or_else(|| {
+                RunnerError::new(
+                    "EDUOPS_RUNNER_INPUT_PRIMARY_SOURCE_MISSING",
+                    "source_files must include exactly one entry with role=primary",
+                )
+            })?;
+        let mut argv = vec![
+            std_flag.to_string(),
+            "-O0".to_string(),
+            "-Wall".to_string(),
+            "-Wextra".to_string(),
+            "-o".to_string(),
+            "work/main".to_string(),
+            primary.path.clone(),
+        ];
+        for src in &pkg.source_files {
+            if src.role != "primary" {
+                argv.push(src.path.clone());
+            }
+        }
+        let compile = RunnerStagePlan {
+            stage: RunnerStage::Compile,
+            program: program.to_string(),
+            argv,
+            cwd: "work".to_string(),
+            env_allowlist: vec!["PATH".to_string(), "TMPDIR".to_string()],
+            stdin: None,
+        };
+        let run = RunnerStagePlan {
+            stage: RunnerStage::Run,
+            program: "work/main".to_string(),
+            argv: Vec::new(),
+            cwd: "work".to_string(),
+            env_allowlist: vec!["TMPDIR".to_string()],
+            stdin: pkg.stdin_fixture.as_ref().map(|s| s.path.clone()),
+        };
+        let canonical_json = canonical_command_plan_json(&compile, &run);
+        let plan_sha256 = sha256_hex(canonical_json.as_bytes());
+        Ok(Self {
+            schema_version: RUNNER_COMMAND_PLAN_SCHEMA_VERSION.to_string(),
+            compile,
+            run,
+            canonical_json,
+            plan_sha256,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunnerCompileStatus {
+    Success,
+    Failed,
+}
+
+impl RunnerCompileStatus {
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Success => "success",
+            Self::Failed => "compile_failed",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunnerRunStatus {
+    Success,
+    RunFailed,
+    Timeout,
+    MemoryExceeded,
+    ManualReview,
+    PathEscapeRejected,
+    NetworkRejected,
+    PolicyRejected,
+}
+
+impl RunnerRunStatus {
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Success => "success",
+            Self::RunFailed => "run_failed",
+            Self::Timeout => "timeout",
+            Self::MemoryExceeded => "memory_exceeded",
+            Self::ManualReview => "manual_review",
+            Self::PathEscapeRejected => "path_escape_rejected",
+            Self::NetworkRejected => "network_rejected",
+            Self::PolicyRejected => "policy_rejected",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunnerDiagnosticSeverity {
+    Error,
+    Warning,
+    Note,
+}
+
+impl RunnerDiagnosticSeverity {
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Warning => "warning",
+            Self::Note => "note",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdvisoryDiagnostic {
+    pub severity: RunnerDiagnosticSeverity,
+    pub code: String,
+    pub message: String,
+    pub source_ref: Option<String>,
+    pub advisory_only: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CompileResult {
+    pub schema_version: String,
+    pub stage: RunnerStage,
+    pub status: RunnerCompileStatus,
+    pub exit_code: i32,
+    pub stdout_sha256: String,
+    pub stderr_sha256: String,
+    pub diagnostics: Vec<AdvisoryDiagnostic>,
+    pub started_at: String,
+    pub completed_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunResult {
+    pub schema_version: String,
+    pub stage: RunnerStage,
+    pub status: RunnerRunStatus,
+    pub exit_code: i32,
+    pub stdout_sha256: String,
+    pub stderr_sha256: String,
+    pub output_truncated: bool,
+    pub wall_time_ms: u64,
+    pub peak_memory_bytes: u64,
+    pub started_at: String,
+    pub completed_at: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunnerEvidenceManifest {
+    pub schema_version: String,
+    pub run_id: String,
+    pub request_id: String,
+    pub profile_id: String,
+    pub advisory_only: bool,
+    pub official_grading_evidence: bool,
+    pub live_external_action: bool,
+    pub network_adapter_calls: u32,
+    pub host_wide_sandbox_mutation: bool,
+    pub input_package_sha256: String,
+    pub command_plan_sha256: String,
+    pub compile_result: Option<CompileResult>,
+    pub run_result: Option<RunResult>,
+    pub diagnostics: Vec<AdvisoryDiagnostic>,
+    pub audit_event_id: String,
+    pub manual_review_required: bool,
+    pub canonical_json: String,
+    pub manifest_sha256: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct FakeRunnerSeed {
+    pub compile_status: RunnerCompileStatus,
+    pub compile_exit_code: i32,
+    pub compile_stdout_bytes: Vec<u8>,
+    pub compile_stderr_bytes: Vec<u8>,
+    pub compile_started_at: String,
+    pub compile_completed_at: String,
+    pub compile_diagnostics: Vec<AdvisoryDiagnostic>,
+    pub run_status: Option<RunnerRunStatus>,
+    pub run_exit_code: Option<i32>,
+    pub run_stdout_bytes: Vec<u8>,
+    pub run_stderr_bytes: Vec<u8>,
+    pub run_started_at: Option<String>,
+    pub run_completed_at: Option<String>,
+    pub run_wall_time_ms: Option<u64>,
+    pub run_peak_memory_bytes: Option<u64>,
+    pub run_output_truncated: bool,
+    pub run_diagnostics: Vec<AdvisoryDiagnostic>,
+}
+
+pub fn execute_with_fake_runner(
+    pkg: &RunnerInputPackage,
+    plan: &RunnerCommandPlan,
+    seed: FakeRunnerSeed,
+) -> Result<RunnerEvidenceManifest, RunnerError> {
+    let compile = CompileResult {
+        schema_version: RUNNER_COMPILE_RESULT_SCHEMA_VERSION.to_string(),
+        stage: RunnerStage::Compile,
+        status: seed.compile_status,
+        exit_code: seed.compile_exit_code,
+        stdout_sha256: sha256_hex(&seed.compile_stdout_bytes),
+        stderr_sha256: sha256_hex(&seed.compile_stderr_bytes),
+        diagnostics: seed.compile_diagnostics,
+        started_at: seed.compile_started_at,
+        completed_at: seed.compile_completed_at,
+    };
+
+    let run = if matches!(seed.compile_status, RunnerCompileStatus::Success) {
+        match (
+            seed.run_status,
+            seed.run_exit_code,
+            seed.run_started_at,
+            seed.run_completed_at,
+            seed.run_wall_time_ms,
+            seed.run_peak_memory_bytes,
+        ) {
+            (
+                Some(status),
+                Some(exit_code),
+                Some(started_at),
+                Some(completed_at),
+                Some(wall),
+                Some(mem),
+            ) => Some(RunResult {
+                schema_version: RUNNER_RUN_RESULT_SCHEMA_VERSION.to_string(),
+                stage: RunnerStage::Run,
+                status,
+                exit_code,
+                stdout_sha256: sha256_hex(&seed.run_stdout_bytes),
+                stderr_sha256: sha256_hex(&seed.run_stderr_bytes),
+                output_truncated: seed.run_output_truncated,
+                wall_time_ms: wall,
+                peak_memory_bytes: mem,
+                started_at,
+                completed_at,
+            }),
+            _ => None,
+        }
+    } else {
+        None
+    };
+
+    let manual_review_required = run
+        .as_ref()
+        .is_some_and(|r| matches!(r.status, RunnerRunStatus::ManualReview) || r.output_truncated);
+
+    let mut diagnostics = Vec::new();
+    diagnostics.extend(compile.diagnostics.clone());
+    diagnostics.extend(seed.run_diagnostics);
+
+    let run_id = format!("runner-evidence-{}", pkg.request_id);
+    let profile_id = "eduops.runner.advisory-cpp.fixture/0.1".to_string();
+
+    let canonical_json = canonical_evidence_manifest_json(
+        &run_id,
+        &pkg.request_id,
+        &profile_id,
+        &pkg.canonical_json_sha256,
+        &plan.plan_sha256,
+        compile_result_canonical_json(&compile),
+        run.as_ref().map(run_result_canonical_json),
+        &diagnostics,
+        &pkg.audit_event_id,
+        manual_review_required,
+    );
+    let manifest_sha256 = sha256_hex(canonical_json.as_bytes());
+
+    Ok(RunnerEvidenceManifest {
+        schema_version: RUNNER_EVIDENCE_SCHEMA_VERSION.to_string(),
+        run_id,
+        request_id: pkg.request_id.clone(),
+        profile_id,
+        advisory_only: true,
+        official_grading_evidence: false,
+        live_external_action: false,
+        network_adapter_calls: 0,
+        host_wide_sandbox_mutation: false,
+        input_package_sha256: pkg.canonical_json_sha256.clone(),
+        command_plan_sha256: plan.plan_sha256.clone(),
+        compile_result: Some(compile),
+        run_result: run,
+        diagnostics,
+        audit_event_id: pkg.audit_event_id.clone(),
+        manual_review_required,
+        canonical_json,
+        manifest_sha256,
+    })
+}
+
 fn require_field(name: &str, value: &str) -> Result<(), RunnerError> {
     if value.trim().is_empty() {
         return Err(RunnerError::new(
@@ -322,6 +659,194 @@ fn canonical_optional_string(value: Option<&str>) -> String {
         None => "null".to_string(),
         Some(v) => quote(v),
     }
+}
+
+fn canonical_command_plan_json(compile: &RunnerStagePlan, run: &RunnerStagePlan) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"compile\":");
+    out.push_str(&canonical_stage_plan_json(compile));
+    out.push_str(",\"run\":");
+    out.push_str(&canonical_stage_plan_json(run));
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(RUNNER_COMMAND_PLAN_SCHEMA_VERSION));
+    out.push('}');
+    out
+}
+
+fn canonical_stage_plan_json(plan: &RunnerStagePlan) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"argv\":");
+    out.push_str(&canonical_string_array(&plan.argv));
+    out.push_str(",\"cwd\":");
+    out.push_str(&quote(&plan.cwd));
+    out.push_str(",\"env_allowlist\":");
+    out.push_str(&canonical_string_array(&plan.env_allowlist));
+    out.push_str(",\"program\":");
+    out.push_str(&quote(&plan.program));
+    out.push_str(",\"stage\":");
+    out.push_str(&quote(plan.stage.token()));
+    out.push_str(",\"stdin\":");
+    out.push_str(&canonical_optional_string(plan.stdin.as_deref()));
+    out.push('}');
+    out
+}
+
+fn canonical_string_array(items: &[String]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, item) in items.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&quote(item));
+    }
+    out.push(']');
+    out
+}
+
+fn canonical_diagnostic_json(diag: &AdvisoryDiagnostic) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"advisory_only\":");
+    out.push_str(if diag.advisory_only { "true" } else { "false" });
+    out.push_str(",\"code\":");
+    out.push_str(&quote(&diag.code));
+    out.push_str(",\"message\":");
+    out.push_str(&quote(&diag.message));
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(RUNNER_DIAGNOSTIC_SCHEMA_VERSION));
+    out.push_str(",\"severity\":");
+    out.push_str(&quote(diag.severity.token()));
+    out.push_str(",\"source_ref\":");
+    out.push_str(&canonical_optional_string(diag.source_ref.as_deref()));
+    out.push('}');
+    out
+}
+
+fn canonical_diagnostic_array(diags: &[AdvisoryDiagnostic]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, diag) in diags.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&canonical_diagnostic_json(diag));
+    }
+    out.push(']');
+    out
+}
+
+fn compile_result_canonical_json(result: &CompileResult) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"completed_at\":");
+    out.push_str(&quote(&result.completed_at));
+    out.push_str(",\"diagnostics\":");
+    out.push_str(&canonical_diagnostic_array(&result.diagnostics));
+    out.push_str(",\"exit_code\":");
+    out.push_str(&result.exit_code.to_string());
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(RUNNER_COMPILE_RESULT_SCHEMA_VERSION));
+    out.push_str(",\"stage\":");
+    out.push_str(&quote(result.stage.token()));
+    out.push_str(",\"started_at\":");
+    out.push_str(&quote(&result.started_at));
+    out.push_str(",\"status\":");
+    out.push_str(&quote(result.status.token()));
+    out.push_str(",\"stderr_sha256\":");
+    out.push_str(&quote(&result.stderr_sha256));
+    out.push_str(",\"stdout_sha256\":");
+    out.push_str(&quote(&result.stdout_sha256));
+    out.push('}');
+    out
+}
+
+fn run_result_canonical_json(result: &RunResult) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"completed_at\":");
+    out.push_str(&quote(&result.completed_at));
+    out.push_str(",\"exit_code\":");
+    out.push_str(&result.exit_code.to_string());
+    out.push_str(",\"output_truncated\":");
+    out.push_str(if result.output_truncated {
+        "true"
+    } else {
+        "false"
+    });
+    out.push_str(",\"peak_memory_bytes\":");
+    out.push_str(&result.peak_memory_bytes.to_string());
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(RUNNER_RUN_RESULT_SCHEMA_VERSION));
+    out.push_str(",\"stage\":");
+    out.push_str(&quote(result.stage.token()));
+    out.push_str(",\"started_at\":");
+    out.push_str(&quote(&result.started_at));
+    out.push_str(",\"status\":");
+    out.push_str(&quote(result.status.token()));
+    out.push_str(",\"stderr_sha256\":");
+    out.push_str(&quote(&result.stderr_sha256));
+    out.push_str(",\"stdout_sha256\":");
+    out.push_str(&quote(&result.stdout_sha256));
+    out.push_str(",\"wall_time_ms\":");
+    out.push_str(&result.wall_time_ms.to_string());
+    out.push('}');
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
+fn canonical_evidence_manifest_json(
+    run_id: &str,
+    request_id: &str,
+    profile_id: &str,
+    input_package_sha256: &str,
+    command_plan_sha256: &str,
+    compile_json: String,
+    run_json: Option<String>,
+    diagnostics: &[AdvisoryDiagnostic],
+    audit_event_id: &str,
+    manual_review_required: bool,
+) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"advisory_only\":true");
+    out.push_str(",\"audit_event_id\":");
+    out.push_str(&quote(audit_event_id));
+    out.push_str(",\"command_plan_sha256\":");
+    out.push_str(&quote(command_plan_sha256));
+    out.push_str(",\"compile_result\":");
+    out.push_str(&compile_json);
+    out.push_str(",\"diagnostics\":");
+    out.push_str(&canonical_diagnostic_array(diagnostics));
+    out.push_str(",\"host_wide_sandbox_mutation\":false");
+    out.push_str(",\"input_package_sha256\":");
+    out.push_str(&quote(input_package_sha256));
+    out.push_str(",\"live_external_action\":false");
+    out.push_str(",\"manual_review_required\":");
+    out.push_str(if manual_review_required {
+        "true"
+    } else {
+        "false"
+    });
+    out.push_str(",\"network_adapter_calls\":0");
+    out.push_str(",\"official_grading_evidence\":false");
+    out.push_str(",\"profile_id\":");
+    out.push_str(&quote(profile_id));
+    out.push_str(",\"request_id\":");
+    out.push_str(&quote(request_id));
+    out.push_str(",\"run_id\":");
+    out.push_str(&quote(run_id));
+    out.push_str(",\"run_result\":");
+    match run_json {
+        Some(json) => out.push_str(&json),
+        None => out.push_str("null"),
+    }
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(RUNNER_EVIDENCE_SCHEMA_VERSION));
+    out.push('}');
+    out
 }
 
 fn quote(value: &str) -> String {
