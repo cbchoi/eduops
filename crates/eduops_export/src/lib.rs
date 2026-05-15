@@ -454,8 +454,9 @@ pub struct ExportManifest {
 }
 
 impl ExportManifest {
-    /// Placeholder constructor for type-contract tests only. M8-T2 will replace
-    /// this with the deterministic manifest-only fixture adapter.
+    /// Placeholder constructor for type-contract tests only. The deterministic
+    /// manifest-only fixture adapter `assemble_manifest_only` is the production
+    /// path for non-test code.
     pub fn placeholder_for_test(request: &ExportRequest) -> Self {
         Self {
             manifest_schema_version: EXPORT_MANIFEST_SCHEMA_VERSION.to_string(),
@@ -484,6 +485,532 @@ impl ExportManifest {
             manifest_sha256: String::new(),
         }
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExportFixtureBlock {
+    pub block_id: String,
+    pub block_kind: String,
+    pub content_hash: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExportFixtureDocument {
+    pub blocks: Vec<ExportFixtureBlock>,
+}
+
+const SUPPORTED_BLOCK_KINDS: &[&str] =
+    &["heading", "paragraph", "code", "table", "image", "citation"];
+
+/// Assemble a fixture-local manifest-only `ExportResult` from a request and a
+/// fixture canonical document. This path is purely in-process: no host process
+/// is invoked, no external call is made, no real DOCX/HWPX writer is invoked.
+///
+/// Per the constrained spec, only the `canonical_hwpx_generator_stub` writer
+/// profile is executable here. Deferred or prohibited profiles fail closed
+/// before any artifact is constructed — those guards are exercised in M8-T3.
+pub fn assemble_manifest_only(
+    request: &ExportRequest,
+    document: &ExportFixtureDocument,
+) -> Result<ExportResult, ExportError> {
+    if !request.writer_profile.is_executable_under_ralph() {
+        let code = if request.writer_profile.requires_live_external_action() {
+            "EXPORT_LIVE_EXTERNAL_BLOCKED"
+        } else if request.writer_profile.requires_host_process() {
+            "EXPORT_HOST_PROCESS_BLOCKED"
+        } else {
+            "EXPORT_PROFILE_DEFERRED"
+        };
+        return Err(ExportError::new(
+            code,
+            format!(
+                "writer profile `{}` is not executable under Ralph constrained scope",
+                request.writer_profile.token()
+            ),
+        ));
+    }
+
+    let mut warnings: Vec<ExportWarning> = Vec::new();
+    let mut unsupported_blocks: Vec<ExportUnsupportedBlock> = Vec::new();
+    let mut supported_block_ids: Vec<String> = Vec::new();
+
+    for block in &document.blocks {
+        if SUPPORTED_BLOCK_KINDS.contains(&block.block_kind.as_str()) {
+            supported_block_ids.push(block.block_id.clone());
+            match block.block_kind.as_str() {
+                "code" => warnings.push(ExportWarning::new(
+                    ExportWarningCode::CodeMonospaceFallback,
+                    format!(
+                        "code block `{}` rendered with monospace fallback",
+                        block.block_id
+                    ),
+                    format!(
+                        "audit_export_warning_code_{}_{}",
+                        request.request_id, block.block_id
+                    ),
+                )),
+                "image" => warnings.push(ExportWarning::new(
+                    ExportWarningCode::ImagePlaceholderDeclared,
+                    format!(
+                        "image block `{}` represented as placeholder",
+                        block.block_id
+                    ),
+                    format!(
+                        "audit_export_warning_image_{}_{}",
+                        request.request_id, block.block_id
+                    ),
+                )),
+                "table" => warnings.push(ExportWarning::new(
+                    ExportWarningCode::TableOverflowWarning,
+                    format!("table block `{}` may overflow page bounds", block.block_id),
+                    format!(
+                        "audit_export_warning_table_{}_{}",
+                        request.request_id, block.block_id
+                    ),
+                )),
+                "citation" => warnings.push(ExportWarning::new(
+                    ExportWarningCode::CitationRewriteDeferred,
+                    format!("citation block `{}` rewrite deferred", block.block_id),
+                    format!(
+                        "audit_export_warning_citation_{}_{}",
+                        request.request_id, block.block_id
+                    ),
+                )),
+                _ => {}
+            }
+        } else {
+            unsupported_blocks.push(ExportUnsupportedBlock {
+                block_id: block.block_id.clone(),
+                block_kind: block.block_kind.clone(),
+                reason: format!(
+                    "block kind `{}` is not represented under constrained fixture profile",
+                    block.block_kind
+                ),
+            });
+            warnings.push(ExportWarning::new(
+                ExportWarningCode::UnsupportedBlock,
+                format!(
+                    "block `{}` of kind `{}` is unsupported",
+                    block.block_id, block.block_kind
+                ),
+                format!(
+                    "audit_export_warning_unsupported_{}_{}",
+                    request.request_id, block.block_id
+                ),
+            ));
+        }
+    }
+
+    let mut artifacts: Vec<ExportArtifact> = Vec::new();
+    let mut fallback_records: Vec<ExportFallbackArtifact> = Vec::new();
+
+    if matches!(request.target_format, ExportTargetFormat::Hwpx) {
+        let payload = format!(
+            "placeholder-hwpx:{}:{}",
+            request.request_id, request.canonical_document_hash
+        );
+        let sha = sha256_hex(payload.as_bytes());
+        artifacts.push(ExportArtifact {
+            artifact_id: format!("art_{}_placeholder_hwpx", request.request_id),
+            artifact_kind: ExportArtifactKind::PlaceholderHwpx,
+            target_format: ExportTargetFormat::Hwpx,
+            path_hint: "fixture/placeholder.hwpx.json".to_string(),
+            sha256: sha,
+            byte_length: payload.len() as u64,
+            derived_from_block_ids: supported_block_ids.clone(),
+            placeholder: true,
+        });
+    }
+
+    if matches!(request.target_format, ExportTargetFormat::Docx) {
+        let payload = format!(
+            "placeholder-docx:{}:{}",
+            request.request_id, request.canonical_document_hash
+        );
+        let sha = sha256_hex(payload.as_bytes());
+        artifacts.push(ExportArtifact {
+            artifact_id: format!("art_{}_placeholder_docx", request.request_id),
+            artifact_kind: ExportArtifactKind::PlaceholderDocx,
+            target_format: ExportTargetFormat::Docx,
+            path_hint: "fixture/placeholder.docx.json".to_string(),
+            sha256: sha,
+            byte_length: payload.len() as u64,
+            derived_from_block_ids: supported_block_ids.clone(),
+            placeholder: true,
+        });
+    }
+
+    if matches!(
+        request.fallback_policy,
+        ExportFallbackPolicy::WarnAndManifest
+    ) {
+        let payload = format!(
+            "fallback-markdown:{}:{}",
+            request.request_id, request.canonical_document_hash
+        );
+        let sha = sha256_hex(payload.as_bytes());
+        let artifact_id = format!("art_{}_fallback_markdown", request.request_id);
+        artifacts.push(ExportArtifact {
+            artifact_id: artifact_id.clone(),
+            artifact_kind: ExportArtifactKind::FallbackMarkdown,
+            target_format: ExportTargetFormat::ManifestOnly,
+            path_hint: "fixture/fallback.md".to_string(),
+            sha256: sha,
+            byte_length: payload.len() as u64,
+            derived_from_block_ids: supported_block_ids.clone(),
+            placeholder: false,
+        });
+        fallback_records.push(ExportFallbackArtifact {
+            artifact_id,
+            fallback_kind: ExportArtifactKind::FallbackMarkdown,
+            reason: "warn_and_manifest fallback emitted alongside placeholder artifact".to_string(),
+        });
+    }
+
+    let manifest_artifact_id = format!("art_{}_manifest_json", request.request_id);
+    let manifest_artifact_payload = format!(
+        "manifest_json:{}:{}",
+        request.request_id, request.canonical_document_hash
+    );
+    let manifest_artifact_sha = sha256_hex(manifest_artifact_payload.as_bytes());
+    artifacts.push(ExportArtifact {
+        artifact_id: manifest_artifact_id.clone(),
+        artifact_kind: ExportArtifactKind::ManifestJson,
+        target_format: ExportTargetFormat::ManifestOnly,
+        path_hint: "fixture/manifest.json".to_string(),
+        sha256: manifest_artifact_sha,
+        byte_length: manifest_artifact_payload.len() as u64,
+        derived_from_block_ids: supported_block_ids.clone(),
+        placeholder: false,
+    });
+
+    let mut artifact_hashes: Vec<ExportArtifactHashEntry> = artifacts
+        .iter()
+        .map(|a| ExportArtifactHashEntry {
+            artifact_id: a.artifact_id.clone(),
+            sha256: a.sha256.clone(),
+            byte_length: a.byte_length,
+        })
+        .collect();
+    artifact_hashes.sort_by(|a, b| a.artifact_id.cmp(&b.artifact_id));
+
+    let mut audit_event_ids: Vec<String> = Vec::new();
+    audit_event_ids.push(format!("audit_export_manifest_{}", request.request_id));
+    audit_event_ids.push(format!(
+        "audit_export_target_{}_{}",
+        request.target_format.token(),
+        request.request_id
+    ));
+
+    let canonical_json = canonical_manifest_json(CanonicalManifestView {
+        request,
+        artifact_hashes: &artifact_hashes,
+        warnings: &warnings,
+        unsupported_blocks: &unsupported_blocks,
+        fallback_artifacts: &fallback_records,
+        audit_event_ids: &audit_event_ids,
+    });
+    let manifest_sha256 = sha256_hex(canonical_json.as_bytes());
+
+    let manifest = ExportManifest {
+        manifest_schema_version: EXPORT_MANIFEST_SCHEMA_VERSION.to_string(),
+        request_id: request.request_id.clone(),
+        source_document_id: request.source_document_id.clone(),
+        source_commit_sha: request.source_commit_sha.clone(),
+        block_schema_version: request.block_schema_version.clone(),
+        canonical_document_hash: request.canonical_document_hash.clone(),
+        template_id: request.template_id.clone(),
+        template_version: request.template_version.clone(),
+        writer_profile: request.writer_profile,
+        target_format: request.target_format,
+        locale_profile: request.locale_profile.clone(),
+        font_profile: request.font_profile.clone(),
+        redaction_profile: request.redaction_profile,
+        artifact_hashes,
+        warnings,
+        unsupported_blocks,
+        fallback_artifacts: fallback_records,
+        audit_event_ids,
+        external_call_made: false,
+        host_process_invoked: false,
+        live_external_action: false,
+        demo_claim_made: false,
+        canonical_json,
+        manifest_sha256,
+    };
+
+    Ok(ExportResult {
+        request_id: request.request_id.clone(),
+        status: ExportResultStatus::SucceededWithWarnings,
+        manifest,
+        artifacts,
+        warnings: Vec::new(),
+        diagnostics: Vec::new(),
+        external_call_made: false,
+        host_process_invoked: false,
+        demo_claim_made: false,
+    })
+}
+
+struct CanonicalManifestView<'a> {
+    request: &'a ExportRequest,
+    artifact_hashes: &'a [ExportArtifactHashEntry],
+    warnings: &'a [ExportWarning],
+    unsupported_blocks: &'a [ExportUnsupportedBlock],
+    fallback_artifacts: &'a [ExportFallbackArtifact],
+    audit_event_ids: &'a [String],
+}
+
+fn canonical_manifest_json(view: CanonicalManifestView<'_>) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"artifact_hashes\":");
+    out.push_str(&canonical_artifact_hashes(view.artifact_hashes));
+    out.push_str(",\"audit_event_ids\":");
+    out.push_str(&canonical_string_array(view.audit_event_ids));
+    out.push_str(",\"block_schema_version\":");
+    out.push_str(&quote(&view.request.block_schema_version));
+    out.push_str(",\"canonical_document_hash\":");
+    out.push_str(&quote(&view.request.canonical_document_hash));
+    out.push_str(",\"demo_claim_made\":false");
+    out.push_str(",\"external_call_made\":false");
+    out.push_str(",\"fallback_artifacts\":");
+    out.push_str(&canonical_fallback_artifacts(view.fallback_artifacts));
+    out.push_str(",\"font_profile\":");
+    out.push_str(&quote(&view.request.font_profile));
+    out.push_str(",\"host_process_invoked\":false");
+    out.push_str(",\"live_external_action\":false");
+    out.push_str(",\"locale_profile\":");
+    out.push_str(&quote(&view.request.locale_profile));
+    out.push_str(",\"manifest_schema_version\":");
+    out.push_str(&quote(EXPORT_MANIFEST_SCHEMA_VERSION));
+    out.push_str(",\"redaction_profile\":");
+    out.push_str(&quote(view.request.redaction_profile.token()));
+    out.push_str(",\"request_id\":");
+    out.push_str(&quote(&view.request.request_id));
+    out.push_str(",\"source_commit_sha\":");
+    out.push_str(&quote(&view.request.source_commit_sha));
+    out.push_str(",\"source_document_id\":");
+    out.push_str(&quote(&view.request.source_document_id));
+    out.push_str(",\"target_format\":");
+    out.push_str(&quote(view.request.target_format.token()));
+    out.push_str(",\"template_id\":");
+    out.push_str(&quote(&view.request.template_id));
+    out.push_str(",\"template_version\":");
+    out.push_str(&quote(&view.request.template_version));
+    out.push_str(",\"unsupported_blocks\":");
+    out.push_str(&canonical_unsupported_blocks(view.unsupported_blocks));
+    out.push_str(",\"warnings\":");
+    out.push_str(&canonical_warnings(view.warnings));
+    out.push_str(",\"writer_profile\":");
+    out.push_str(&quote(view.request.writer_profile.token()));
+    out.push('}');
+    out
+}
+
+fn canonical_artifact_hashes(entries: &[ExportArtifactHashEntry]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, entry) in entries.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        out.push_str("\"artifact_id\":");
+        out.push_str(&quote(&entry.artifact_id));
+        out.push_str(",\"byte_length\":");
+        out.push_str(&entry.byte_length.to_string());
+        out.push_str(",\"sha256\":");
+        out.push_str(&quote(&entry.sha256));
+        out.push('}');
+    }
+    out.push(']');
+    out
+}
+
+fn canonical_warnings(warnings: &[ExportWarning]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, w) in warnings.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        out.push_str("\"audit_event_id\":");
+        out.push_str(&quote(&w.audit_event_id));
+        out.push_str(",\"code\":");
+        out.push_str(&quote(w.code.code()));
+        out.push_str(",\"reason\":");
+        out.push_str(&quote(&w.reason));
+        out.push('}');
+    }
+    out.push(']');
+    out
+}
+
+fn canonical_unsupported_blocks(blocks: &[ExportUnsupportedBlock]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, b) in blocks.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        out.push_str("\"block_id\":");
+        out.push_str(&quote(&b.block_id));
+        out.push_str(",\"block_kind\":");
+        out.push_str(&quote(&b.block_kind));
+        out.push_str(",\"reason\":");
+        out.push_str(&quote(&b.reason));
+        out.push('}');
+    }
+    out.push(']');
+    out
+}
+
+fn canonical_fallback_artifacts(records: &[ExportFallbackArtifact]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, r) in records.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        out.push_str("\"artifact_id\":");
+        out.push_str(&quote(&r.artifact_id));
+        out.push_str(",\"fallback_kind\":");
+        out.push_str(&quote(r.fallback_kind.token()));
+        out.push_str(",\"reason\":");
+        out.push_str(&quote(&r.reason));
+        out.push('}');
+    }
+    out.push(']');
+    out
+}
+
+fn canonical_string_array(items: &[String]) -> String {
+    let mut out = String::new();
+    out.push('[');
+    for (idx, item) in items.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&quote(item));
+    }
+    out.push(']');
+    out
+}
+
+fn quote(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for ch in value.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            ch if (ch as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", ch as u32)),
+            ch => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    sha256(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn sha256(bytes: &[u8]) -> [u8; 32] {
+    const H0: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+        0x5be0cd19,
+    ];
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
+        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
+        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
+        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
+        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+        0xc67178f2,
+    ];
+
+    let mut message = bytes.to_vec();
+    let bit_len = (message.len() as u64) * 8;
+    message.push(0x80);
+    while message.len() % 64 != 56 {
+        message.push(0);
+    }
+    message.extend_from_slice(&bit_len.to_be_bytes());
+
+    let mut h = H0;
+    for chunk in message.chunks(64) {
+        let mut w = [0_u32; 64];
+        for (idx, word) in chunk.chunks(4).take(16).enumerate() {
+            w[idx] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
+        }
+        for idx in 16..64 {
+            let s0 =
+                w[idx - 15].rotate_right(7) ^ w[idx - 15].rotate_right(18) ^ (w[idx - 15] >> 3);
+            let s1 = w[idx - 2].rotate_right(17) ^ w[idx - 2].rotate_right(19) ^ (w[idx - 2] >> 10);
+            w[idx] = w[idx - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[idx - 7])
+                .wrapping_add(s1);
+        }
+
+        let mut a = h[0];
+        let mut b = h[1];
+        let mut c = h[2];
+        let mut d = h[3];
+        let mut e = h[4];
+        let mut f = h[5];
+        let mut g = h[6];
+        let mut hh = h[7];
+
+        for idx in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[idx])
+                .wrapping_add(w[idx]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+
+            hh = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+        h[5] = h[5].wrapping_add(f);
+        h[6] = h[6].wrapping_add(g);
+        h[7] = h[7].wrapping_add(hh);
+    }
+
+    let mut out = [0_u8; 32];
+    for (idx, value) in h.iter().enumerate() {
+        out[idx * 4..idx * 4 + 4].copy_from_slice(&value.to_be_bytes());
+    }
+    out
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
