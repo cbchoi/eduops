@@ -198,3 +198,7 @@ The Ralph-loop readiness gaps are now supplemented with [SLICE-A and GH-SLICE-0 
 ## GitHub clone-only clarification
 
 GitHub is now explicitly limited to **clone-only** repository-source behavior in the current EduOps baseline. The GitHub adapter may validate clone configuration, plan clone targets, perform approved read-only clone/fetch, and record clone evidence. It shall not create repositories, push branches, invite collaborators, mutate branch protection, write webhooks/check-runs, archive repositories, or administer GitHub organizations. See [GitHub Clone-Only Baseline Review](00-research-analysis/github-clone-only-baseline-review.md), [GitHub Adapter Specification](02-design-planning/github-adapter-specification.md), and [GitHub Adapter Software Design Description](02-design-planning/github-adapter-software-design-description.md).
+
+## M8 constrained export specification
+
+- [Exporter implementation specification](02-design-planning/exporter-implementation-specification.md) — constrained fixture-local M8 export type contract and manifest-only evidence boundary.

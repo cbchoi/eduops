@@ -420,16 +420,17 @@ Every Ralph implementation task must preserve:
 - M3 canonical document path complete.
 - M5 submission path complete.
 - M6 advisory evaluation complete.
-- Exporter implementation specification is authored and accepted.
+- Exporter implementation specification is authored and accepted for the constrained fixture-local scope: [Exporter implementation specification](../02-design-planning/exporter-implementation-specification.md).
 
 **Output artifacts.**
 
-- Export adapter and DOCX/HWPX writer profiles.
+- Export adapter and manifest-only DOCX/HWPX placeholder writer profile contracts.
 - Export manifest with source SHA, template reference, tool profile, content hash, and warning codes.
-- DEMO-1 harness and consolidated evidence package.
+- DEMO-1 candidate evidence package shape, with no DEMO-1 acceptance claim.
 
 **Document anchors.**
 
+- [Exporter implementation specification](../02-design-planning/exporter-implementation-specification.md)
 - [HWP and HWPX export strategy](../02-design-planning/hwp-export-strategy.md)
 - [Export fidelity acceptance](../02-design-planning/export-fidelity-acceptance.md)
 - [Working demonstration and evidence plan](../03-verification-validation/working-demonstration-evidence-plan.md)
@@ -437,14 +438,14 @@ Every Ralph implementation task must preserve:
 
 **Acceptance gates.**
 
-- Korean and English text, headings, code blocks, tables, images, and citations are preserved within declared loss profile.
+- Korean and English text, headings, code blocks, tables, images, and citations are represented through canonical block IDs, manifest records, placeholder/fallback artifacts, and explicit warning codes within the constrained fixture-local loss profile.
 - Export manifest is hash-linked to the canonical source.
-- DEMO-1 evidence remains local-only with `live_external_action=false`.
-- Prior slice gates pass together in the consolidated demo run.
+- DEMO-1 candidate evidence remains local-only with `live_external_action=false`, `host_process_invoked=false`, and `demo_claim_made=false`.
+- Prior slice gates pass together in the consolidated fixture run.
 
 **Risks/dependencies.**
 
-- DOCX/HWPX fidelity, converter licensing, and demo overclaim are primary risks.
+- DOCX/HWPX fidelity, converter licensing, demo overclaim, and placeholder-output misinterpretation are primary risks. Real converter integration remains outside this constrained milestone unless a later human-owned decision authorizes it.
 
 ## 5. Recommended first development milestone
 

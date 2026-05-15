@@ -372,3 +372,13 @@ These tests close the M6 runner I/O contract entry criterion for fixture-local R
 | STD-M6-004 | EDUOPS-FR-018, EDUOPS-NFR-029, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify timeout, memory, output-cap, and runtime-error failure modes. | Evidence records limit profile, observed/simulated usage, status code, and manual-review flag when needed. |
 | STD-M6-005 | EDUOPS-FR-056, EDUOPS-NFR-029, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify sandbox boundary negative fixtures for path traversal, network disabled, and unavailable controls. | Runner fails before execution for path escape or missing required controls and records zero network calls. |
 | STD-M6-006 | EDUOPS-FR-017, EDUOPS-FR-018, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify `RunnerEvidenceManifest` canonical schema and non-claims. | Manifest has `advisory_only=true`, `official_grading_evidence=false`, `live_external_action=false`, `network_adapter_calls=0`, `host_wide_sandbox_mutation=false`. |
+
+## M8 constrained exporter test addendum
+
+`STD-047` is extended for the constrained M8 fixture-local exporter scope by [Exporter implementation specification](../02-design-planning/exporter-implementation-specification.md). The first executable Ralph tests shall cover:
+
+- `M8-T1`: `ExportRequest`, `ExportResult`, `ExportArtifact`, `ExportManifest`, target format, writer profile, status, and export warning code type contracts.
+- `M8-T2`: manifest-only fixture adapter with deterministic canonical manifest hashing and placeholder/fallback artifact records.
+- `M8-T3`: fail-closed guards for deferred writer profiles, host process request, live external action, DEMO-1 claim, unsupported blocks, and raw-secret leakage.
+
+Acceptance boundary: these tests may assert `external_call_made=false`, `host_process_invoked=false`, and `demo_claim_made=false`; they shall not assert real DOCX/HWPX generation, visual fidelity acceptance, Hancom/LibreOffice/UNO execution, server-side conversion, or DEMO-1 closure.

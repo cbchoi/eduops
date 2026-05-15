@@ -1,8 +1,8 @@
 ---
 title: M8 Exporter Implementation Specification Gap Closure
 document_id: EDUOPS-M8-EXPORT-SPEC-BLOCKER
-version: 0.1.0
-status: blocker-recorded
+version: 0.2.0
+status: constrained-delegation-authorized
 date: 2026-05-15
 owner: develop
 quality_context: ISO 9001 draft documented information
@@ -14,6 +14,7 @@ traceability:
     - SWENG-EDUTECH-BLOCK-SCHEMA
   gaps_recorded:
     - Exporter implementation specification (M8 row in implementation-milestones §6)
+    - Constrained fixture-local exporter type contract authorized by user
 ---
 
 # M8 Exporter Implementation Specification Gap Closure
@@ -48,23 +49,23 @@ Authoring or commissioning an exporter implementation specification crosses a de
 |---|---|
 | Decision ID | `EDUOPS-DEC-M8-EXPORT-SPEC-DEFERRED` |
 | Decision date | 2026-05-15 |
-| Status | blocker-recorded; M8 milestone unclaimed under Ralph |
+| Status | constrained delegation authorized; full exporter remains deferred |
 | Authority required | human design owner with converter-license, fidelity, privacy/redaction, host-tool-execution, and DEMO-1 approval authority |
-| Ralph delegation | not authorized to author the specification or implement exporter behavior |
+| Ralph delegation | authorized only for constrained fixture-local type contract and manifest-only export evidence |
 
-The exporter implementation specification is deferred to a separate controlled document/decision pass. M8 remains unclaimed under Ralph and shall not produce executable `M8-T*` RED/GREEN rows while this blocker is open.
+The full exporter implementation specification remains deferred for real DOCX/HWPX generation, converter licensing, host-tool execution, privacy/legal approval, and DEMO-1 acceptance. The user has authorized Ralph to author and execute a constrained fixture-local type contract in [Exporter implementation specification — constrained fixture-local type contract](../02-design-planning/exporter-implementation-specification.md). M8 may produce executable `M8-T*` RED/GREEN rows only inside that constrained scope.
 
 ## 3. M8 status under this gap-closure decision
 
-M8 status while this blocker is open:
+M8 status after constrained delegation:
 
-- the `eduops_export` crate retains its `ExportAdapter` trait stub only;
-- no executable RED/GREEN export-adapter tests are queued under Ralph;
+- the `eduops_export` crate may define fixture-local `ExportRequest`, `ExportResult`, `ExportArtifact`, `ExportManifest`, warning-code, target-format, and writer-profile types;
+- Ralph may queue RED/GREEN export-adapter tests for manifest-only fixture evidence;
 - no host process is invoked for export (no LibreOffice/UNO/Hancom automation, no server-side converter);
 - no live external action is performed by Ralph during M8 work;
-- the M8 row in the active task queue remains `pending-after-EXPORT-SPEC` until the exporter implementation specification is authored and accepted by an authorized human owner.
+- real DOCX/HWPX writer behavior, fidelity acceptance, privacy/legal policy, and DEMO-1 acceptance remain deferred to an authorized human owner.
 
-This gap closure does not claim, demonstrate, or imply implemented DOCX/HWPX exporter behavior or DEMO-1 evidence acceptance.
+This constrained closure does not claim, demonstrate, or imply real DOCX/HWPX exporter behavior or DEMO-1 evidence acceptance. It permits only fixture-local type contracts, manifest-only evidence, placeholder/fallback artifact records, deterministic hashes, and safety guards.
 
 ## 4. Required follow-up before claiming exporter implementation
 
@@ -86,6 +87,20 @@ The following work shall be completed by an authorized human owner before any mi
 4. coordinate with the [block schema](../02-design-planning/block-schema.md) for export-aware block fields, with the [notion-style document storage architecture](../02-design-planning/notion-style-document-storage-architecture.md) for canonical-source linkage, and with the [working demonstration and evidence plan](../03-verification-validation/working-demonstration-evidence-plan.md) for the DEMO-1 harness contract.
 
 After this work, a later Ralph or implementation pass may create executable `M8-T*` fixture-local tasks restricted to a single writer profile (initially likely `canonical-hwpx-generator`) and shall not invoke host tools, real LibreOffice/UNO/Hancom processes, or server-side converters under Ralph.
+
+## 4A. Constrained delegation accepted on 2026-05-15
+
+The user explicitly authorized Ralph to proceed with the recommended constrained scope:
+
+```text
+Ralph may author the M8 constrained fixture-local exporter type contract.
+Allowed: ExportRequest/ExportResult/ExportArtifact/ExportManifest, warning codes,
+manifest-only fixture export, deterministic evidence hash.
+Excluded: real DOCX/HWPX generation, Hancom/LibreOffice/UNO/server-side converter,
+host process execution, live external action, fidelity/privacy/DEMO-1 acceptance claim.
+```
+
+The accepted constrained specification is [Exporter implementation specification — constrained fixture-local type contract](../02-design-planning/exporter-implementation-specification.md). The follow-up checklist in §4 remains authoritative for any future full exporter, but it is no longer a blocker for the constrained `M8-T1` through `M8-GATE` Ralph queue.
 
 ## 5. Why this is a recorded blocker rather than a closed gap
 
@@ -116,4 +131,4 @@ Recording the gap as a controlled blocker (mirroring [`EDUOPS-M3-BRIDGE-SPEC-BLO
 
 ## 7. Non-claims
 
-This document does not implement an exporter adapter, invoke any DOCX/HWPX writer or converter (LibreOffice/UNO, Hancom automation, server-side converter), produce real output artifacts, accept any fidelity threshold, approve any writer profile or license, claim DEMO-1 evidence acceptance, or expand M8 acceptance beyond the deferred status recorded in §3. It records the deferral and keeps the M8 milestone unclaimed under Ralph.
+This document does not implement an exporter adapter, invoke any DOCX/HWPX writer or converter (LibreOffice/UNO, Hancom automation, server-side converter), produce real output artifacts, accept any fidelity threshold, approve any writer profile or license, or claim DEMO-1 evidence acceptance. It records constrained delegation for fixture-local manifest-only M8 work while preserving the full-export deferral.

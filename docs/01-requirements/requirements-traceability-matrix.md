@@ -213,3 +213,9 @@ The M6 runner I/O contract adds exact fixture-test anchors for the evaluation re
 | `EDUOPS-FR-018` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md), [Canonical domain IDL](../02-design-planning/canonical-domain-idl.md) | `STD-015`, `STD-016`, `STD-M6-003`, `STD-M6-004`, `STD-M6-006` | Exact fixture-local compile/run/failure evidence anchors exist; live runner policy remains out of scope. |
 | `EDUOPS-FR-056` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md), [Process topology and IPC contract](../02-design-planning/process-topology-and-ipc-contract.md) | `STD-048`, `STD-M6-003`, `STD-M6-005`, `STD-M6-006` | Exact advisory/official separation and sandbox boundary anchors exist for local fixtures. |
 | `EDUOPS-NFR-029` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md) | `STD-M6-004`, `STD-M6-005`, `STD-M6-006` | Exact timeout, memory, network-deny, path-boundary, and evidence-manifest anchors exist for fixture tests. |
+
+## M8 constrained exporter traceability addendum
+
+The constrained M8 exporter implementation specification is [Exporter implementation specification](../02-design-planning/exporter-implementation-specification.md). It supports `EDUOPS-FR-044`, `EDUOPS-FR-045`, `EDUOPS-FR-046`, `EDUOPS-FR-055`, `EDUOPS-NFR-016`, `EDUOPS-NFR-019`, and `EDUOPS-NFR-022` only for fixture-local manifest-only evidence. The corresponding V&V anchor is `STD-047`.
+
+Traceability boundary: this addendum does not claim real DOCX/HWPX output, hosted conversion, Hancom/LibreOffice/UNO execution, production export fidelity, privacy/legal approval, or DEMO-1 acceptance. Those remain deferred by [M8 exporter implementation specification gap closure](../06-implementation/m8-export-spec-blocker.md).
