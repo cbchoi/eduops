@@ -63,6 +63,7 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `SWENG-EDUTECH-ACM` | `docs/02-design-planning/access-control-authorization-model.md` | M4 default-deny, student isolation, audit-evidence rules |
 | `SWENG-EDUTECH-STATE-TABLES` | `docs/02-design-planning/state-machine-implementation-tables.md` | M5 student lifecycle, assignment release, submission, sync conflict, authoritative time |
 | `SWENG-EDUTECH-REPO-WORKFLOW` | `docs/02-design-planning/repository-permission-workflow.md` | M5 assignment/workspace/knowledge boundary, submission workflow, conflict prevention |
+| `EDUOPS-M5-AUTH-SPEC-BLOCKER` | `docs/06-implementation/m5-auth-spec-blocker.md` | M5 scoped submission/review authorization implementation specification gap deferral and M5 gate scope constraint |
 
 ## 4. Ralph Cycle Protocol
 
@@ -197,7 +198,8 @@ M5-T1/M5-T2 assignment release state machine RED/GREEN complete at f48c7af
 M5-T3 submission state machine RED/GREEN complete at 2eb609b
 RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
 M5-T4 repository conflict contract RED/GREEN complete at 85ff379
-NEXT: M5-AUTH-SPEC scoped submission/review authorization specification gap-closure
+M5-AUTH-SPEC blocker recorded at pending commit; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
+NEXT: M5-GATE SLICE-D constrained-scope assignment publication/sync/submission gate
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -269,8 +271,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M5-T2 | M5 | Implement minimal `AssignmentVersion`, `AssignmentReleaseRegistry`, deterministic version creation with content hash, and release/update transitions with audit evidence | `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture` | identical inputs produce identical canonical versions; guards reject ineligible transitions | done in current Ralph run |
 | M5-T3 | M5 | Add RED/GREEN submission state-machine contract (draft → checkpointed → queued → pushed → confirmed) with distinct queued/pushed/confirmed evidence and rejected/manual-review failure paths | `cargo test -p eduops_domain --test m5_submission_state_contract -- --nocapture` | queued, pushed, and confirmed are distinct; backend confirmation required before confirmed; manual-review on conflict | done in current Ralph run |
 | M5-T4 | M5 | Add RED/GREEN repository conflict contract that rejects assignment-update writes outside `assignment/**` and never overwrites `workspace/**` or `knowledge/**` paths | `cargo test -p eduops_storage --test m5_repository_conflict_contract -- --nocapture` | unauthorized scope write fails safe; conflict evidence records affected paths/hashes/audit | done in current Ralph run |
-| M5-AUTH-SPEC | M5 | Close the scoped submission/review authorization implementation specification gap or record a blocker before claiming production submission/review authority | docs/control validation against `implementation-milestones.md` gap table and authorization anchors | M5 gate cannot overclaim production authorization if scoped-authorization spec remains weak | next |
-| M5-GATE | M5 | Run SLICE-D assignment publication/sync/submission state-machine gate and record controlled evidence summary | repository-level validation plus focused M5 tests and docs link/JSON checks | M5 accepted for fixture-local assignment/submission state-machine boundary; M6 advisory C/C++ runner unblocked when runner I/O contract is authored | pending |
+| M5-AUTH-SPEC | M5 | Close the scoped submission/review authorization implementation specification gap or record a blocker before claiming production submission/review authority | docs/control validation against `implementation-milestones.md` gap table and authorization anchors | M5 gate cannot overclaim production authorization if scoped-authorization spec remains weak | done in current Ralph run with blocker recorded |
+| M5-GATE | M5 | Run SLICE-D assignment publication/sync/submission state-machine gate and record controlled evidence summary, scoped per `EDUOPS-M5-AUTH-SPEC-BLOCKER` to fixture-local assignment release, submission state machine, and repository conflict acceptance only | repository-level validation plus focused M5 tests and docs link/JSON checks | M5 accepted for fixture-local assignment/submission state-machine boundary; scoped-authorization implementation explicitly out of scope; M6 advisory C/C++ runner unblocked when runner I/O contract is authored | next |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
 | M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
@@ -337,6 +339,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M5-AUTH-SPEC scoped submission/review authorization spec blocker recorded
+
+Prepare result:
+- Selected task: `M5-AUTH-SPEC` documentation/control gap-closure — next safe `pending` row after M5-T4 completed at `85ff379` and queue current status reconciled at `a854d5f`.
+- Controlled anchors checked: `implementation-milestones.md` §6 milestone-gated gap table ("Authorization implementation specification — Required before M5"), `access-control-authorization-model.md` AC-001 through AC-014 and §6/§7/§8/§9 rules, `state-machine-implementation-tables.md` §3–§5, `repository-permission-workflow.md` §1/§5/§7, current `ralph.md`, current Git state at `a854d5f`, the `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` precedent.
+- Codebase evidence checked: clean working tree at HEAD `a854d5f`; the access-control rules baseline exists at the design-document level but no executable submission/review authorization specification (per-action handler enumeration, decision-record persistence schema, allow-with-confirmation/approval/queue flow, TA scope-grant lifecycle, offline promotion rule, audit-event persistence) is authored.
+- Consistency verdict: consistent for documentation/control gap-closure. The Ralph safety boundary forbids authoring the authorization implementation specification itself because that crosses policy authority, TA delegation policy, retention/redaction policy, and approval-workflow ownership owned by human design owners. Recording the gap as a controlled blocker (mirroring `EDUOPS-M3-BRIDGE-SPEC-BLOCKER`) preserves traceability and constrains the M5 gate so the fixture-local M5-T1/T2/T3/T4 scope can be accepted on its own merits.
+- User-executed command required: no.
+- Planned validation: docs link/JSON sweep, queue presence check, `git diff --check`.
+
+Do result:
+- Changed files: `docs/06-implementation/m5-auth-spec-blocker.md` (new), `docs/INDEX.md`, `docs/README.md`, `ralph.md`.
+- Control update summary: authored the `EDUOPS-M5-AUTH-SPEC-BLOCKER` decision record with M5 gate scope constraint (limits acceptance to deterministic M5-T1/T2 assignment release, M5-T3 submission state machine, M5-T4 repository conflict guard, and the M4-T5 default-deny baseline), explicit non-claims for the deferred production authorization work (scoped-authorization engine, decision-record persistence schema, allow-with-confirmation/approval/queue mechanics, TA scope-grant lifecycle, offline promotion enforcement, instructor publication-update notification surface, TA review queue, feedback release authority, evaluator/sync-worker boundary, live GitHub push, observability ingestion), required-follow-up checklist for an authorized human owner, traceability table, and §7 non-claims. Updated `docs/INDEX.md` and `docs/README.md` to list the new controlled document. Updated `ralph.md` §3 anchors with `EDUOPS-M5-AUTH-SPEC-BLOCKER`, advanced current status, marked `M5-AUTH-SPEC` row as done-with-blocker, and updated `M5-GATE` row description to reference the constrained scope.
+- Scope boundary: the blocker does not author the authorization implementation specification, accept any decision schema, approve any confirmation/approval workflow, or close the authorization implementation gap. It records the deferral and constrains the M5 gate scope.
+- Validation: pass — local Markdown link sweep across `docs/` reported `bad_local_links=0`; `git diff --check` clean; queue and §3 anchor rows updated.
+
+Reflection result:
+- Task-specific gate: gap-closure decision recorded; no behavior implemented.
+- Potential issues: the blocker explicitly defers production authorization work; if a future Ralph or implementation pass produces an authorization specification later, the blocker entry must be reconciled and the M5-GATE scope updated. The `decide_access` function from M4-T5 remains the only access-control surface in `eduops_storage`; M5-GATE evidence summary must record that surface as the baseline and note the explicit non-claim for the production scoped-authorization engine.
+- Success likelihood: 82% for `M5-GATE` if scope records constrained acceptance for the fixture-local assignment release/submission state machine and repository conflict guard with the explicit non-claims this blocker captures.
+- Continue decision: continue after local commit; runtime remains within the 5-hour budget and a safe `next` row (`M5-GATE`) remains.
+- Next selected task: `M5-GATE` — SLICE-D constrained-scope assignment publication/sync/submission gate evidence summary.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/m5-auth-spec-blocker.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M5-AUTH-SPEC after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control gap-closure record
+- GREEN observed: not applicable; documentation/control gap-closure record
+- Quality gate status: pass — Markdown link sweep; `git diff --check`; queue and anchor row updates
+- Next command to run: author `docs/06-implementation/m5-slice-d-assignment-submission-evidence.md` with the constrained-scope acceptance and run repository-level validation
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M5-T4 repository conflict contract
 
