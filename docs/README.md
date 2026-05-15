@@ -90,6 +90,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M5 SLICE-D assignment publication, submission, and repository conflict gate evidence](06-implementation/m5-slice-d-assignment-submission-evidence.md)
 - [M6 evaluation runner I/O contract specification gap closure](06-implementation/m6-runner-io-spec-blocker.md)
 - [M6 evaluation runner I/O contract](02-design-planning/evaluation-runner-io-contract.md)
+- [M6 SLICE-E advisory C/C++ runner gate evidence](06-implementation/m6-slice-e-advisory-cpp-runner-evidence.md)
 - [M1A desktop gate closure runbook](06-implementation/m1a-desktop-gate-closure-runbook.md)
 - [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md)
 - [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)

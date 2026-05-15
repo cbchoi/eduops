@@ -209,7 +209,8 @@ M6-PREP-RERUN advisory fixture-local M6 RED/GREEN queue expansion complete at e2
 M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at e59edb6
 M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
 M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at 97a6b35
-NEXT: M6-GATE — SLICE-E constrained advisory C/C++ runner gate; after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
+M6-COMPLETE accepted-constrained at pending commit for GATE-SLICE-E-ADVISORY-CPP-RUNNER; host process execution, real compiler invocation, hosted runners, and official grading authority explicitly out of scope; M8 export fixture and DEMO-1 evidence and M7 GitHub clone-only adapter remain pending on their human-authored prerequisites
+NEXT: M7-PREP / M8-PREP auto-expansion (parallel-safe after M6 gate accepted); M8-PREP requires exporter implementation specification before any executable RED/GREEN rows can be queued, and M7-PREP requires explicit user-selected safe integration point before any executable RED/GREEN rows can be queued
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -289,7 +290,7 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M6-T1 | M6 | Add RED contract test for `RunnerInputPackage` field validation, allowed C/C++ language profiles, source-file fixture refs, and deterministic canonical-JSON SHA-256 | `cargo test -p eduops_runner --test m6_runner_io_contract -- --nocapture` | fails for missing input-package validation/canonical-hash types; STD-M6-001 covered | done in current Ralph run |
 | M6-T2 | M6 | Add RED/GREEN advisory compile/run result schema, command-plan evidence, and `RunnerEvidenceManifest` canonical JSON + hash; produced by an in-process fake executor only | `cargo test -p eduops_runner --test m6_runner_evidence_contract -- --nocapture` | success and compile-failure fixtures record distinct stdout/stderr SHA-256, command-plan SHA-256, manifest `advisory_only=true`/`official_grading_evidence=false`/`live_external_action=false`/`network_adapter_calls=0`/`host_wide_sandbox_mutation=false`; STD-M6-002/003/006 covered | done in current Ralph run |
 | M6-T3 | M6 | Add RED/GREEN negative policy fixtures for timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, and non-C/C++ profile rejection | `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture` | each negative fixture fails before host process start, records policy-violation evidence, and never marks `live_external_action=true`; STD-M6-004/005 covered | done in current Ralph run |
-| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6-T1/T2/T3 complete and record constrained evidence summary | repository-level validation plus focused M6 runner I/O/evidence/policy tests and docs link/JSON checks | M6 accepted only for fixture-local advisory runner I/O/evidence/policy behavior; no official grading, host process execution, live external action, hosted runner, raw credential lookup, or host-wide sandbox mutation | next |
+| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6-T1/T2/T3 complete and record constrained evidence summary | repository-level validation plus focused M6 runner I/O/evidence/policy tests and docs link/JSON checks | M6 accepted only for fixture-local advisory runner I/O/evidence/policy behavior; no official grading, host process execution, live external action, hosted runner, raw credential lookup, or host-wide sandbox mutation | done in current Ralph run |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue in parallel-safe order after M6-PREP-RERUN or M6-GATE, preserving clone-only/fake/mock/dry-run boundaries | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-parallel-after-M6-prep-safe-point |
 | M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates; may be planned in parallel with M7-PREP after M6 gate closes | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
 
@@ -355,6 +356,39 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M6-GATE SLICE-E constrained advisory C/C++ runner gate accepted-constrained
+
+Prepare result:
+- Selected task: `M6-GATE` SLICE-E constrained-scope evidence summary — next safe row after M6-T3 completed at `97a6b35` and queue current status reconciled at `726c8f6`.
+- Controlled anchors checked: `docs/06-implementation/implementation-milestones.md` §M6 acceptance gates (advisory results cannot be promoted to official grading evidence; timeout/memory/path-traversal negative fixtures pass; runner emits audit evidence before any external process start; runner cannot touch host files outside the permitted workspace boundary), `docs/02-design-planning/evaluation-runner-io-contract.md` §13 non-claims, `docs/06-implementation/m6-runner-io-spec-blocker.md` (closed-by-contract), current `ralph.md`, current Git state at `726c8f6`, M3/M4/M5 evidence-summary formats.
+- Codebase evidence checked: clean working tree at HEAD `726c8f6`; M6-T1/T2/T3 local commits at `e59edb6`/`a352910`/`97a6b35`; M6 runner I/O contract at `f402f60`; constrained-scope wording prepared with explicit non-claims for host process execution, real compiler invocation, hosted runners, OS-level sandbox configuration, official grading authority, real timeout/memory/file-descriptor enforcement, late-policy enforcement, evaluator integration, and DEMO-1 export.
+- Consistency verdict: consistent. Gate records fixture-local acceptance with the four §M6 acceptance gates mapped to specific test names, plus explicit non-claims that match the runner I/O contract §10 fixture-only execution boundary and §13 non-claims.
+- User-executed command required: no.
+- Planned validation: focused M6 contracts and repository-level workspace gates plus docs link/JSON sweep.
+
+Do result:
+- Changed files: `docs/06-implementation/m6-slice-e-advisory-cpp-runner-evidence.md` (new), `docs/INDEX.md`, `docs/README.md`, `ralph.md`.
+- Evidence summary: recorded `GATE-SLICE-E-ADVISORY-CPP-RUNNER` as accepted-constrained for fixture-local `RunnerInputPackage` validation and canonical hashing, `RunnerCommandPlan` derivation with deterministic plan SHA-256, compile/run result schemas, in-process fake executor, `RunnerEvidenceManifest` canonical JSON with hardcoded non-claim literals plus `manifest_sha256`, and `enforce_sandbox_policy` with `EDUOPS_RUNNER_POLICY_NETWORK_REJECTED`/`EDUOPS_RUNNER_POLICY_CONTROL_UNAVAILABLE` rejects. Explicit non-claims preserve all deferred host process execution, real compiler invocation, hosted runner, OS-level sandbox configuration, official grading authority, real OS-level timeout/memory enforcement, late-policy enforcement, evaluator integration, and DEMO-1 export work.
+- Validation: pass — `cargo fmt --all --check`; `npm run m0:check` (`desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, `fixture_corpus_status=ok`); `cargo test --workspace` all green including M6-T1 10 passed, M6-T2 5 passed, M6-T3 9 passed; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` reported `6 passed`; `git diff --check` clean; docs link/JSON sweep reported `bad_local_links=0`, `bad_json_parse=0`.
+
+Reflection result:
+- Task-specific gate: passed-constrained. M6 is accepted for the fixture-local advisory C/C++ runner I/O/evidence/policy scope.
+- Potential issues: `enforce_sandbox_policy` evidence is not yet wired into `RunnerEvidenceManifest.policy_records`; that integration belongs to a host-runner adapter task whose specification must be authored before Ralph can queue executable rows. Real wall-clock timeout, memory, file-descriptor, and process-count enforcement remain unimplemented (the fake executor accepts seeded values only). Assignment-side conflict detection against released-version baseline hashes remains as an M5 follow-up. Host-process execution and real toolchain selection are explicit non-claims and require an authorized human owner before any Ralph row may queue host runs.
+- Success likelihood: 70% for `M7-PREP` and `M8-PREP` auto-expansion. Each requires a human-authored specification or selected safe integration point: `M7-PREP` requires explicit user-selected safe integration point for the GitHub clone-only adapter; `M8-PREP` requires the exporter implementation specification before any executable RED/GREEN rows can be queued. The next Ralph run is therefore likely to either record blockers (mirroring `EDUOPS-M3-BRIDGE-SPEC-BLOCKER`/`EDUOPS-M5-AUTH-SPEC-BLOCKER`) or stop at a safe milestone boundary. Lower than 75% reflects that this is the first stop-condition #8 candidate of the loop (no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint without crossing the non-delegable safety boundary).
+- Continue decision: continue after local commit; the next Ralph run will need to evaluate whether to record `M7-PREP` and/or `M8-PREP` blockers under Ralph or stop at a safe milestone boundary. In the current tmux-backed continuous cadence, the next action is to perform the stop preflight defined in Section 10.1 and either continue to a safe row or stop with the named condition.
+- Next selected task: stop preflight — re-read Section 8 and decide whether `M7-PREP` blocker recording or `M8-PREP` blocker recording is safely executable under Ralph in this loop, or stop with Section 10.2 condition #8 if no safe row remains.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/m6-slice-e-advisory-cpp-runner-evidence.md` (new), `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M6-GATE after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; gate evidence summary
+- GREEN observed: focused M6 contracts and full repository validation passed
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`; docs link/JSON sweep
+- Next command to run: stop preflight per Section 10.1; record `M7-PREP`/`M8-PREP` blockers under Ralph if safely executable, otherwise stop with Section 10.2 condition #8
+- Stop condition: none for this row; next iteration must run the stop preflight
 
 ### 2026-05-15 KST — Ralph run: M6-T3 advisory runner negative policy fixtures
 
