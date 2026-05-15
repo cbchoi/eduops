@@ -199,7 +199,7 @@ M5-T3 submission state machine RED/GREEN complete at 2eb609b
 RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
 M5-T4 repository conflict contract RED/GREEN complete at 85ff379
 M5-AUTH-SPEC blocker recorded at dee97ec; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
-M5-COMPLETE accepted-constrained at pending commit for GATE-SLICE-D-ASSIGNMENT-SUBMISSION; scoped-authorization implementation deferred per EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED
+M5-COMPLETE accepted-constrained at b491147 for GATE-SLICE-D-ASSIGNMENT-SUBMISSION; scoped-authorization implementation deferred per EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED
 NEXT: M6-PREP advisory C/C++ runner auto-expansion (requires runner I/O contract; expect runner-spec blocker)
 ```
 
@@ -364,9 +364,9 @@ Reflection result:
 - Next selected task: `M6-PREP` — auto-expand advisory C/C++ runner queue after M5 gate.
 
 Resume checkpoint:
-- Current HEAD: pending commit after this reflection update
-- Working tree: `docs/06-implementation/m5-slice-d-assignment-submission-evidence.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
-- Last completed milestone/task: M5-GATE after commit
+- Current HEAD: `b491147` after M5-GATE commit; reconciled in a follow-up `docs:` commit
+- Working tree: clean after reconciliation commit
+- Last completed milestone/task: M5-GATE at `b491147`
 - Current in-progress task: none after commit
 - RED observed: not applicable; gate evidence summary
 - GREEN observed: focused M5 contracts and full repository validation passed
