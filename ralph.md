@@ -180,7 +180,7 @@ M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
 M3-T3 operation journal replay RED/GREEN complete at e441d71
 M3-T4 local document materialization RED/GREEN complete at 92e0d26
 M3-T5 Korean code/table fixture projection RED/GREEN complete at 4ff534e
-M3-BRIDGE-SPEC blocker recorded pending commit; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
+M3-BRIDGE-SPEC blocker recorded at 6718659; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
 NEXT: M3-GATE SLICE-B canonical document gate evidence summary
 ```
 
