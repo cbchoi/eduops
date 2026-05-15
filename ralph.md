@@ -207,7 +207,7 @@ M6-PREP advisory C/C++ runner queue complete at 112161b; entry criterion (evalua
 M6-RUNNER-IO-SPEC blocker recorded at f24339f; closed by Evaluation runner I/O contract accepted at f402f60; M6-PREP may rerun for fixture-local advisory runner tasks
 M6-PREP-RERUN advisory fixture-local M6 RED/GREEN queue expansion complete at e20904e; M6-T1 input-package contract is the next product-code row
 M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at e59edb6
-M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at pending commit
+M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
 NEXT: M6-T3 — negative policy fixtures (timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, non-C/C++ profile rejection); after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
 ```
 
