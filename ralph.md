@@ -67,6 +67,9 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `SWENG-EDUTECH-EVAL-EXEC` | `docs/02-design-planning/evaluation-execution-profile.md` | M6 execution profiles, runner authority, sandbox controls, evaluation evidence schema seeds |
 | `SWENG-EDUTECH-EVAL-RUNNER-IO` | `docs/02-design-planning/evaluation-runner-io-contract.md` | M6 fixture-local input package, command plan, compile/run result, diagnostic, resource-limit, sandbox, and evidence-manifest schemas |
 | `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` | `docs/06-implementation/m6-runner-io-spec-blocker.md` | M6 evaluation runner I/O contract specification gap closure record (closed-by-contract) |
+| `SWENG-EDUTECH-HWP-EXPORT` | `docs/02-design-planning/hwp-export-strategy.md` | M8 export route options, manifest fields, initial fidelity fixtures |
+| `SWENG-EDUTECH-EXPORT-FIDELITY` | `docs/02-design-planning/export-fidelity-acceptance.md` | M8 export fidelity acceptance criteria |
+| `EDUOPS-M8-EXPORT-SPEC-BLOCKER` | `docs/06-implementation/m8-export-spec-blocker.md` | M8 exporter implementation specification gap deferral; M8 milestone unclaimed under Ralph |
 
 ## 4. Ralph Cycle Protocol
 
@@ -210,7 +213,9 @@ M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at 
 M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
 M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at 97a6b35
 M6-COMPLETE accepted-constrained at 38c2db0 for GATE-SLICE-E-ADVISORY-CPP-RUNNER; host process execution, real compiler invocation, hosted runners, and official grading authority explicitly out of scope; M8 export fixture and DEMO-1 evidence and M7 GitHub clone-only adapter remain pending on their human-authored prerequisites
-NEXT: M7-PREP / M8-PREP auto-expansion (parallel-safe after M6 gate accepted); M8-PREP requires exporter implementation specification before any executable RED/GREEN rows can be queued, and M7-PREP requires explicit user-selected safe integration point before any executable RED/GREEN rows can be queued
+M8-PREP exporter-spec gap-closure documentation/control checkpoint complete at pending commit; entry criterion (exporter implementation specification) is missing
+M8-EXPORT-SPEC blocker recorded at pending commit; M8 milestone unclaimed under Ralph pending human-authored exporter implementation specification
+NEXT: M7-PREP auto-expansion (clone-only/fake/mock/dry-run boundary inspection); after M7-PREP, await human-authored exporter implementation specification before any M8-T* executable rows can be queued
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -292,7 +297,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M6-T3 | M6 | Add RED/GREEN negative policy fixtures for timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, and non-C/C++ profile rejection | `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture` | each negative fixture fails before host process start, records policy-violation evidence, and never marks `live_external_action=true`; STD-M6-004/005 covered | done in current Ralph run |
 | M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6-T1/T2/T3 complete and record constrained evidence summary | repository-level validation plus focused M6 runner I/O/evidence/policy tests and docs link/JSON checks | M6 accepted only for fixture-local advisory runner I/O/evidence/policy behavior; no official grading, host process execution, live external action, hosted runner, raw credential lookup, or host-wide sandbox mutation | done in current Ralph run |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue in parallel-safe order after M6-PREP-RERUN or M6-GATE, preserving clone-only/fake/mock/dry-run boundaries | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-parallel-after-M6-prep-safe-point |
-| M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates; may be planned in parallel with M7-PREP after M6 gate closes | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
+| M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates; may be planned in parallel with M7-PREP after M6 gate closes | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | done in current Ralph run |
+| M8-EXPORT-SPEC | M8 | Close the exporter implementation specification gap or record a blocker before any executable M8 RED/GREEN work | docs/control validation against `implementation-milestones.md` gap table, `hwp-export-strategy.md`, and `export-fidelity-acceptance.md` | M8 cannot author executable export adapter behavior without an accepted exporter implementation specification; blocker recorded under Ralph safety boundary | done in current Ralph run with blocker recorded |
+| M8-GATE | M8 | Run SLICE-G export fixture and DEMO-1 evidence gate after exporter implementation specification is authored/accepted and `M8-T*` fixture-local tasks complete | repository-level validation plus focused M8 tests and docs link/JSON checks | M8 acceptance requires accepted exporter implementation specification; until then, M8 remains unclaimed under Ralph per `EDUOPS-M8-EXPORT-SPEC-BLOCKER` | pending-after-EXPORT-SPEC |
 
 ## 9. Milestone Backlog Summary
 
@@ -356,6 +363,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M8-PREP export fixture/DEMO-1 auto-expansion with exporter-spec blocker recorded
+
+Prepare result:
+- Selected task: `M8-PREP` documentation/control auto-expansion under the milestone auto-expansion rule, because `M6-COMPLETE` was accepted-constrained at `38c2db0` / reconciled at `0b22119` and M3-COMPLETE / M5-COMPLETE / M6-COMPLETE are all accepted, so the M8 entry criteria for gate dependencies are met.
+- Controlled anchors checked: `implementation-milestones.md` §M8 entry criteria (M3 ✅, M5 ✅, M6 ✅; exporter implementation specification ❌) and §6 milestone-gated gap table ("Exporter implementation specification — Required before M8" — DOCX/HWPX output needs controlled writer behavior and fidelity thresholds before implementation), `hwp-export-strategy.md` (route options, manifest fields, initial fidelity fixtures at draft level), `export-fidelity-acceptance.md` (draft), `student-knowledge-export-profile.md`, the M3/M5/M6 blocker precedents, `crates/eduops_export/src/lib.rs` (only `ExportAdapter` trait stub), current `ralph.md`, current Git state at `0b22119`.
+- Codebase evidence checked: clean working tree at HEAD `0b22119`; `eduops_export` is a trait stub with no `ExportRequest`/`ExportResult`/`ExportManifest`/`ExportArtifact` types, no writer profile registry, no `export_warning_code` enumeration, no fidelity threshold definitions, no privacy/redaction profile types. The three strategy/fidelity/knowledge-export anchor documents exist at design-level draft.
+- Consistency verdict: consistent. The M8 entry criterion (exporter implementation specification authored and accepted) is missing. Authoring the exporter implementation specification crosses converter-license authority (Hancom automation, LibreOffice/UNO, server-side converter), fidelity-threshold authority owned by the academic/operations function, privacy/redaction policy authority crossing retention/legal review, host-tool execution authority (LibreOffice/UNO and Hancom automation invoke host processes), live-external-action authority for any deferred server-side converter route, DEMO-1 evidence acceptance authority crossing demonstration approval, and design owner sign-off through the decision log. Recording the gap as a controlled blocker (mirroring `EDUOPS-M3-BRIDGE-SPEC-BLOCKER`, `EDUOPS-M5-AUTH-SPEC-BLOCKER`, and the initial `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` pattern) preserves traceability and keeps the M8 milestone unclaimed under Ralph until the exporter implementation specification is authored and accepted.
+- User-executed command required: no.
+- Planned validation: docs link/JSON sweep, `git diff --check`, queue presence check.
+
+Do result:
+- Changed files: `docs/06-implementation/m8-export-spec-blocker.md` (new), `docs/INDEX.md`, `docs/README.md`, `ralph.md`.
+- Control update summary: authored the `EDUOPS-M8-EXPORT-SPEC-BLOCKER` decision record with M8 status under deferral (the `eduops_export` crate retains its `ExportAdapter` trait stub only; no executable RED/GREEN export-adapter tests are queued under Ralph; no host process is invoked for export; no live external action is performed by Ralph during M8 work), required-follow-up checklist for an authorized human owner (author `docs/02-design-planning/exporter-implementation-specification.md` covering `ExportRequest`/`ExportResult`/`ExportArtifact`/`ExportManifest` types, controlled writer profile registry per route, `ExportManifest` canonical JSON schema, `export_warning_code` enumeration, fidelity threshold definitions, fallback artifact lifecycle, privacy/redaction profile, audit evidence requirements, fail-closed offline rule, test requirements aligned with M8 acceptance gates), traceability table, and §7 non-claims. Updated `docs/INDEX.md` and `docs/README.md` to list the new controlled document. Updated `ralph.md` §3 anchors with `SWENG-EDUTECH-HWP-EXPORT`, `SWENG-EDUTECH-EXPORT-FIDELITY`, and `EDUOPS-M8-EXPORT-SPEC-BLOCKER`; advanced current status; marked `M8-PREP` and `M8-EXPORT-SPEC` rows done-with-blocker and updated `M8-GATE` row description to reference the constrained gate scope.
+- Scope boundary: the blocker does not author the exporter implementation specification, accept any writer profile, approve any fidelity threshold, claim DEMO-1 evidence acceptance, invoke any host tool, or expand M8 acceptance beyond the deferred status. It records the deferral and keeps the M8 milestone unclaimed under Ralph.
+- Validation: pass — local Markdown link sweep across `docs/` reported `bad_local_links=0`; `git diff --check` clean; queue and §3 anchor rows updated.
+
+Reflection result:
+- Task-specific gate: gap-closure decision recorded; no behavior implemented.
+- Potential issues: the blocker explicitly defers production exporter work; if a future Ralph or implementation pass produces an exporter implementation specification later, the blocker entry must be reconciled and the M8-GATE scope updated. The `eduops_export` trait stub remains intentionally unchanged. The risk-register link inside the blocker references `risk-register.md` from a relative path that depends on the doc's location; the local docs sweep reported `bad_local_links=0`, confirming the relative path resolves correctly.
+- Success likelihood: 78% for `M7-PREP` if it stays a documentation/control checkpoint that inspects current `eduops_git::github` module state, GitHub adapter spec/SDD anchors, and either records an integration-point blocker (similar to the present M8 blocker) or queues fake-local/mock-http/dry-run RED/GREEN rows that do not require a human-authored live-mode integration point.
+- Continue decision: continue after local commit; runtime remains within the 5-hour budget and a safe `next` row (`M7-PREP`) remains.
+- Next selected task: `M7-PREP` — auto-expand GitHub clone-only adapter queue, preserving clone-only/fake/mock/dry-run boundaries.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/m8-export-spec-blocker.md` (new), `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M8-PREP / M8-EXPORT-SPEC after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control gap-closure record
+- GREEN observed: not applicable; documentation/control gap-closure record
+- Quality gate status: pass — Markdown link sweep; `git diff --check`; queue and anchor row updates
+- Next command to run: M7 milestone section, GitHub adapter specification/SDD, current `eduops_git::github` module state, and topology/token-model anchor inspection to expand M7 fake-local/mock-http/dry-run RED/GREEN rows or record an integration-point blocker
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M6-GATE SLICE-E constrained advisory C/C++ runner gate accepted-constrained
 
