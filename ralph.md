@@ -174,8 +174,9 @@ M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference gate
-M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at pending commit
-NEXT: M3-T1 canonical block document RED contract
+M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at 17b07c0
+M3-T1/M3-T2 canonical block document RED/GREEN pending commit
+NEXT: M3-T3 operation journal replay RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -228,9 +229,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M2-T4 | M2 | Add invalid-config and offline/no-network fixture behavior | `cargo test -p eduops_config --test m2_config_safety_contract -- --nocapture` | unknown protected keys fail safe; offline fixture records zero network calls | done in current Ralph run |
 | M2-GATE | M2 | Run configuration/credential gate and record controlled evidence summary | repository-level validation plus config/credential focused tests | M2 accepted; M7 clone-only adapter unblocked | done in current Ralph run |
 | M3-PREP | M3 | Re-read canonical document storage, block schema, fixture corpus, source boundaries, and define first executable M3 task queue | validation-first doc/code inspection | M3 queue prepared without product behavior | done in current Ralph run |
-| M3-T1 | M3 | Add RED contract test for canonical `BlockDocument` and deterministic Markdown projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | fails for missing document/block/projection types | next |
-| M3-T2 | M3 | Implement minimal `BlockDocument`, `EditorBlock`, deterministic canonical JSON, Markdown projection, and SHA-256 projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | identical input produces identical canonical JSON and Markdown projection hash | pending |
-| M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | pending |
+| M3-T1 | M3 | Add RED contract test for canonical `BlockDocument` and deterministic Markdown projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | fails for missing document/block/projection types | done in current Ralph run |
+| M3-T2 | M3 | Implement minimal `BlockDocument`, `EditorBlock`, deterministic canonical JSON, Markdown projection, and SHA-256 projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | identical input produces identical canonical JSON and Markdown projection hash | done in current Ralph run |
+| M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | next |
 | M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | pending |
 | M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | pending |
 | M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | pending |
@@ -289,6 +290,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-T1/M3-T2 canonical block document RED/GREEN
+
+Prepare result:
+- Selected tasks: `M3-T1` and `M3-T2` as one coherent RED/GREEN unit because `M3-T1` is the failing contract test and `M3-T2` is the minimal implementation needed to make that test pass; identical pairing pattern was used for M2-T1/M2-T2.
+- Controlled anchors checked: `notion-style-document-storage-architecture.md` (`EditorDocument`, `EditorBlock`, projection profile, schema labels), `block-schema.md` (canonical envelope, block fields, initial block types), `implementation-milestones.md` M3, current `ralph.md` queue at HEAD `17b07c0`, `crates/eduops_domain/src/lib.rs`, `crates/eduops_config/src/lib.rs` (SHA-256 and canonical JSON pattern reused), and existing M2 contract test layout.
+- Codebase evidence checked: clean working tree at HEAD `17b07c0`; `eduops_domain` previously exposed only `DOMAIN_SCHEMA_VERSION`, `COURSE_SCHEMA_VERSION`, `CourseId`, and `Course` with no document/block/projection behavior and no tests directory.
+- Consistency verdict: consistent. The task is limited to canonical `BlockDocument`/`EditorBlock`/projection contracts inside `eduops_domain`. It does not touch storage materialization (deferred to `M3-T4`), operation journal replay (`M3-T3`), Korean/code/table fixture projection (`M3-T5`), editor adapter bridge, UI, GitHub behavior, remote sync, export, or any live external action.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` failed with unresolved imports for `BLOCK_SCHEMA_VERSION`, `BlockDocument`, `BlockDocumentMetadata`, `EditorBlock`, `OwnerScope`, `PrivacyClass`, `ValidationState`, and `project_document`.
+- Changed files: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m3_block_document_contract.rs`, `ralph.md`.
+- Implementation summary: added `BLOCK_SCHEMA_VERSION` (`eduops-block-schema/0.1`), `OwnerScope`, `PrivacyClass`, `ValidationState`, `BlockPayload` (heading/paragraph/checklist), `ChecklistItem`, `EditorBlock` with stable `block_id`/`parent_block_id`/`order_key`, `BlockDocument`, `BlockDocumentMetadata`, `BlockDocumentProjection`, `BlockDocumentError`, deterministic canonical JSON with sorted keys and ordered blocks by `order_key`, derived Markdown projection with LF endings and double-newline separators, SHA-256 hashes for both projections, duplicate-`block_id` rejection, and schema-version guard. SHA-256 helper mirrors the existing pattern in `eduops_config`.
+- Focused GREEN: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` passed all 5 cases including determinism across input field order, Korean heading/paragraph/checklist Markdown projection equality, schema-version rejection, and duplicate-block-id rejection.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`.
+
+Reflection result:
+- Task-specific gate: passed for canonical block document and deterministic Markdown projection hashes.
+- Potential issues: block payload coverage is intentionally limited to `heading`, `paragraph`, and `checklist` so M3-T1/M3-T2 stay a small RED/GREEN unit. `code`, `table`, `image`, `diagram`, `experiment`, `decision`, `reflection`, `reference`, and `export_placeholder` types remain queued for later M3 increments (`M3-T5` Korean/code/table fixtures and follow-up tasks). The minimal SHA-256 helper is duplicated across `eduops_config` and `eduops_domain`; this is acceptable for now and can be deduplicated later under a shared utility crate without altering current behavior. The current canonical JSON omits some `block-schema.md` fields (`content`, `source_payload`, `attributes`, `validation_state` payload, `export_binding`, `evidence_refs`) because the M3-T1/M3-T2 increment only commits to what tests assert; these will be added when their tests exist.
+- Success likelihood: 82% for `M3-T3` if scope stays limited to insert/update/delete operations with stable block IDs and tombstone-preserving replay inside `eduops_domain`, without touching storage materialization.
+- Continue decision: continue after local commit; the run remains within the bounded 5-hour budget and the next safe task is prepared.
+- Next selected task: `M3-T3` — operation journal replay RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m3_block_document_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-T1/M3-T2 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved imports in `m3_block_document_contract`
+- GREEN observed: 5/5 focused tests pass in `m3_block_document_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph control update: downstream expansion queue plan
 

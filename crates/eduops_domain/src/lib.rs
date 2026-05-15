@@ -1,7 +1,10 @@
 #![forbid(unsafe_code)]
 
+use std::collections::BTreeSet;
+
 pub const DOMAIN_SCHEMA_VERSION: &str = "eduops.domain/0.1";
 pub const COURSE_SCHEMA_VERSION: &str = "eduops.course/0.1";
+pub const BLOCK_SCHEMA_VERSION: &str = "eduops-block-schema/0.1";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CourseId(pub String);
@@ -52,4 +55,479 @@ impl Course {
 #[must_use]
 pub fn schema_version() -> &'static str {
     DOMAIN_SCHEMA_VERSION
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OwnerScope {
+    Assignment,
+    Workspace,
+    Knowledge,
+    ReportTemplate,
+}
+
+impl OwnerScope {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Assignment => "assignment",
+            Self::Workspace => "workspace",
+            Self::Knowledge => "knowledge",
+            Self::ReportTemplate => "report_template",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrivacyClass {
+    Course,
+    StudentPrivate,
+    Submission,
+    PublicExampleCandidate,
+}
+
+impl PrivacyClass {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Course => "course",
+            Self::StudentPrivate => "student_private",
+            Self::Submission => "submission",
+            Self::PublicExampleCandidate => "public_example_candidate",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValidationState {
+    Unchecked,
+    Pass,
+    Warning,
+    Fail,
+}
+
+impl ValidationState {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Unchecked => "unchecked",
+            Self::Pass => "pass",
+            Self::Warning => "warning",
+            Self::Fail => "fail",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BlockPayload {
+    Heading { text: String },
+    Paragraph { text: String },
+    Checklist { items: Vec<ChecklistItem> },
+}
+
+impl BlockPayload {
+    #[must_use]
+    pub fn type_label(&self) -> &'static str {
+        match self {
+            Self::Heading { .. } => "heading",
+            Self::Paragraph { .. } => "paragraph",
+            Self::Checklist { .. } => "checklist",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChecklistItem {
+    pub text: String,
+    pub checked: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditorBlock {
+    pub block_id: String,
+    pub parent_block_id: Option<String>,
+    pub order_key: String,
+    pub role: String,
+    pub payload: BlockPayload,
+    pub privacy_class: PrivacyClass,
+    pub validation_state: ValidationState,
+}
+
+impl EditorBlock {
+    #[must_use]
+    pub fn heading(
+        block_id: impl Into<String>,
+        parent_block_id: Option<String>,
+        order_key: impl Into<String>,
+        role: impl Into<String>,
+        text: impl Into<String>,
+        privacy_class: PrivacyClass,
+        validation_state: ValidationState,
+    ) -> Self {
+        Self {
+            block_id: block_id.into(),
+            parent_block_id,
+            order_key: order_key.into(),
+            role: role.into(),
+            payload: BlockPayload::Heading { text: text.into() },
+            privacy_class,
+            validation_state,
+        }
+    }
+
+    #[must_use]
+    pub fn paragraph(
+        block_id: impl Into<String>,
+        parent_block_id: Option<String>,
+        order_key: impl Into<String>,
+        role: impl Into<String>,
+        text: impl Into<String>,
+        privacy_class: PrivacyClass,
+        validation_state: ValidationState,
+    ) -> Self {
+        Self {
+            block_id: block_id.into(),
+            parent_block_id,
+            order_key: order_key.into(),
+            role: role.into(),
+            payload: BlockPayload::Paragraph { text: text.into() },
+            privacy_class,
+            validation_state,
+        }
+    }
+
+    #[must_use]
+    pub fn checklist(
+        block_id: impl Into<String>,
+        parent_block_id: Option<String>,
+        order_key: impl Into<String>,
+        role: impl Into<String>,
+        items: Vec<(impl Into<String>, bool)>,
+        privacy_class: PrivacyClass,
+        validation_state: ValidationState,
+    ) -> Self {
+        let items = items
+            .into_iter()
+            .map(|(text, checked)| ChecklistItem {
+                text: text.into(),
+                checked,
+            })
+            .collect();
+        Self {
+            block_id: block_id.into(),
+            parent_block_id,
+            order_key: order_key.into(),
+            role: role.into(),
+            payload: BlockPayload::Checklist { items },
+            privacy_class,
+            validation_state,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockDocumentMetadata {
+    pub created_by: String,
+    pub updated_at: String,
+    pub source_commit_sha: Option<String>,
+    pub validation_profile: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockDocument {
+    pub schema_version: String,
+    pub document_id: String,
+    pub assignment_instance_id: Option<String>,
+    pub owner_scope: OwnerScope,
+    pub blocks: Vec<EditorBlock>,
+    pub metadata: BlockDocumentMetadata,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockDocumentProjection {
+    pub schema_version: String,
+    pub canonical_json: String,
+    pub canonical_json_sha256: String,
+    pub markdown_projection: String,
+    pub markdown_projection_sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockDocumentError {
+    pub code: String,
+    pub message: String,
+}
+
+impl BlockDocumentError {
+    #[must_use]
+    pub fn new(code: impl Into<String>) -> Self {
+        let code = code.into();
+        Self {
+            message: code.clone(),
+            code,
+        }
+    }
+}
+
+pub fn project_document(
+    document: &BlockDocument,
+) -> Result<BlockDocumentProjection, BlockDocumentError> {
+    if document.schema_version != BLOCK_SCHEMA_VERSION {
+        return Err(BlockDocumentError::new(
+            "EDUOPS_DOMAIN_BLOCK_SCHEMA_VERSION",
+        ));
+    }
+
+    let mut seen = BTreeSet::new();
+    for block in &document.blocks {
+        if !seen.insert(block.block_id.as_str()) {
+            return Err(BlockDocumentError::new("EDUOPS_DOMAIN_BLOCK_ID_DUPLICATE"));
+        }
+    }
+
+    let mut ordered_blocks = document.blocks.clone();
+    ordered_blocks.sort_by(|left, right| {
+        left.order_key
+            .cmp(&right.order_key)
+            .then_with(|| left.block_id.cmp(&right.block_id))
+    });
+
+    let canonical_json = canonical_document_json(document, &ordered_blocks);
+    let canonical_json_sha256 = sha256_hex(canonical_json.as_bytes());
+    let markdown_projection = render_markdown_projection(&ordered_blocks);
+    let markdown_projection_sha256 = sha256_hex(markdown_projection.as_bytes());
+
+    Ok(BlockDocumentProjection {
+        schema_version: BLOCK_SCHEMA_VERSION.to_string(),
+        canonical_json,
+        canonical_json_sha256,
+        markdown_projection,
+        markdown_projection_sha256,
+    })
+}
+
+fn canonical_document_json(document: &BlockDocument, blocks: &[EditorBlock]) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"assignment_instance_id\":");
+    out.push_str(&optional_string_field(
+        document.assignment_instance_id.as_deref(),
+    ));
+    out.push_str(",\"blocks\":[");
+    for (idx, block) in blocks.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&canonical_block_json(block));
+    }
+    out.push_str("],\"document_id\":");
+    out.push_str(&quote(&document.document_id));
+    out.push_str(",\"metadata\":");
+    out.push_str(&canonical_metadata_json(&document.metadata));
+    out.push_str(",\"owner_scope\":");
+    out.push_str(&quote(document.owner_scope.as_str()));
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(&document.schema_version));
+    out.push('}');
+    out
+}
+
+fn canonical_block_json(block: &EditorBlock) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"block_id\":");
+    out.push_str(&quote(&block.block_id));
+    out.push_str(",\"order_key\":");
+    out.push_str(&quote(&block.order_key));
+    out.push_str(",\"parent_block_id\":");
+    out.push_str(&optional_string_field(block.parent_block_id.as_deref()));
+    out.push_str(",\"payload\":");
+    out.push_str(&canonical_payload_json(&block.payload));
+    out.push_str(",\"privacy_class\":");
+    out.push_str(&quote(block.privacy_class.as_str()));
+    out.push_str(",\"role\":");
+    out.push_str(&quote(&block.role));
+    out.push_str(",\"type\":");
+    out.push_str(&quote(block.payload.type_label()));
+    out.push_str(",\"validation_state\":");
+    out.push_str(&quote(block.validation_state.as_str()));
+    out.push('}');
+    out
+}
+
+fn canonical_payload_json(payload: &BlockPayload) -> String {
+    match payload {
+        BlockPayload::Heading { text } | BlockPayload::Paragraph { text } => {
+            format!("{{\"text\":{}}}", quote(text))
+        }
+        BlockPayload::Checklist { items } => {
+            let mut out = String::from("{\"items\":[");
+            for (idx, item) in items.iter().enumerate() {
+                if idx > 0 {
+                    out.push(',');
+                }
+                out.push_str(&format!(
+                    "{{\"checked\":{},\"text\":{}}}",
+                    if item.checked { "true" } else { "false" },
+                    quote(&item.text)
+                ));
+            }
+            out.push_str("]}");
+            out
+        }
+    }
+}
+
+fn canonical_metadata_json(metadata: &BlockDocumentMetadata) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"created_by\":");
+    out.push_str(&quote(&metadata.created_by));
+    out.push_str(",\"source_commit_sha\":");
+    out.push_str(&optional_string_field(
+        metadata.source_commit_sha.as_deref(),
+    ));
+    out.push_str(",\"updated_at\":");
+    out.push_str(&quote(&metadata.updated_at));
+    out.push_str(",\"validation_profile\":");
+    out.push_str(&quote(&metadata.validation_profile));
+    out.push('}');
+    out
+}
+
+fn optional_string_field(value: Option<&str>) -> String {
+    match value {
+        Some(s) => quote(s),
+        None => "null".to_string(),
+    }
+}
+
+fn quote(value: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in value.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn render_markdown_projection(blocks: &[EditorBlock]) -> String {
+    let mut sections: Vec<String> = Vec::new();
+    for block in blocks {
+        match &block.payload {
+            BlockPayload::Heading { text } => sections.push(format!("# {text}\n")),
+            BlockPayload::Paragraph { text } => sections.push(format!("{text}\n")),
+            BlockPayload::Checklist { items } => {
+                let mut chunk = String::new();
+                for item in items {
+                    let marker = if item.checked { "x" } else { " " };
+                    chunk.push_str(&format!("- [{marker}] {}\n", item.text));
+                }
+                sections.push(chunk);
+            }
+        }
+    }
+    sections.join("\n")
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = sha256(bytes);
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn sha256(bytes: &[u8]) -> [u8; 32] {
+    const H0: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+        0x5be0cd19,
+    ];
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
+        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
+        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
+        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
+        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+        0xc67178f2,
+    ];
+
+    let mut message = bytes.to_vec();
+    let bit_len = (message.len() as u64) * 8;
+    message.push(0x80);
+    while message.len() % 64 != 56 {
+        message.push(0);
+    }
+    message.extend_from_slice(&bit_len.to_be_bytes());
+
+    let mut h = H0;
+    for chunk in message.chunks(64) {
+        let mut w = [0_u32; 64];
+        for (idx, word) in chunk.chunks(4).take(16).enumerate() {
+            w[idx] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
+        }
+        for idx in 16..64 {
+            let s0 =
+                w[idx - 15].rotate_right(7) ^ w[idx - 15].rotate_right(18) ^ (w[idx - 15] >> 3);
+            let s1 = w[idx - 2].rotate_right(17) ^ w[idx - 2].rotate_right(19) ^ (w[idx - 2] >> 10);
+            w[idx] = w[idx - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[idx - 7])
+                .wrapping_add(s1);
+        }
+
+        let mut a = h[0];
+        let mut b = h[1];
+        let mut c = h[2];
+        let mut d = h[3];
+        let mut e = h[4];
+        let mut f = h[5];
+        let mut g = h[6];
+        let mut hh = h[7];
+
+        for idx in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[idx])
+                .wrapping_add(w[idx]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+
+            hh = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+        h[5] = h[5].wrapping_add(f);
+        h[6] = h[6].wrapping_add(g);
+        h[7] = h[7].wrapping_add(hh);
+    }
+
+    let mut out = [0_u8; 32];
+    for (idx, value) in h.iter().enumerate() {
+        out[idx * 4..idx * 4 + 4].copy_from_slice(&value.to_be_bytes());
+    }
+    out
 }
