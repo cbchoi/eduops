@@ -203,3 +203,13 @@ The detailed design anchor for `EDUOPS-FR-080..084` and `EDUOPS-NFR-034..036` is
 | `EDUOPS-FR-081` | Operations are limited to validate clone configuration, plan clone, clone/fetch read-only, and query clone evidence. | Repository creation, push, branch/tag creation, collaborator invitation, branch protection mutation, webhook/check-run writes. |
 | `EDUOPS-FR-083` | Clone evidence states are planned/cloned/verified. | Treating clone evidence as submitted/provisioned/confirmed workflow state. |
 | `EDUOPS-FR-084` | Non-clone GitHub operations are denied before external request. | Any code path that performs GitHub mutation under current baseline. |
+## 5. M6 runner I/O contract traceability supplement
+
+The M6 runner I/O contract adds exact fixture-test anchors for the evaluation requirement group. These rows supplement the grouped matrix above and are implementation-ready for fixture-local TDD only.
+
+| Requirement ID | Design/interface anchor | Verification anchor | TDD readiness |
+|---|---|---|---|
+| `EDUOPS-FR-017` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md), [Evaluation execution profile](../02-design-planning/evaluation-execution-profile.md) | `STD-014`, `STD-M6-001`, `STD-M6-002`, `STD-M6-006` | Exact fixture-local advisory runner input/command/evidence anchors exist; production official grading remains out of scope. |
+| `EDUOPS-FR-018` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md), [Canonical domain IDL](../02-design-planning/canonical-domain-idl.md) | `STD-015`, `STD-016`, `STD-M6-003`, `STD-M6-004`, `STD-M6-006` | Exact fixture-local compile/run/failure evidence anchors exist; live runner policy remains out of scope. |
+| `EDUOPS-FR-056` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md), [Process topology and IPC contract](../02-design-planning/process-topology-and-ipc-contract.md) | `STD-048`, `STD-M6-003`, `STD-M6-005`, `STD-M6-006` | Exact advisory/official separation and sandbox boundary anchors exist for local fixtures. |
+| `EDUOPS-NFR-029` | [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md) | `STD-M6-004`, `STD-M6-005`, `STD-M6-006` | Exact timeout, memory, network-deny, path-boundary, and evidence-manifest anchors exist for fixture tests. |

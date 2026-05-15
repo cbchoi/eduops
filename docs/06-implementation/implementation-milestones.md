@@ -348,7 +348,7 @@ Every Ralph implementation task must preserve:
 **Entry criteria.**
 
 - M5 submission evidence accepted.
-- Evaluation runner I/O contract is authored and accepted.
+- Evaluation runner I/O contract is authored and accepted: [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md).
 
 **Output artifacts.**
 
@@ -359,6 +359,7 @@ Every Ralph implementation task must preserve:
 
 **Document anchors.**
 
+- [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md)
 - [Evaluation execution profile](../02-design-planning/evaluation-execution-profile.md)
 - [Canonical domain IDL](../02-design-planning/canonical-domain-idl.md)
 - [Process topology and IPC contract](../02-design-planning/process-topology-and-ipc-contract.md)

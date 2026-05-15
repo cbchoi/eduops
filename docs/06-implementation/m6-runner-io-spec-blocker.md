@@ -2,7 +2,7 @@
 title: M6 Evaluation Runner I/O Contract Specification Gap Closure
 document_id: EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER
 version: 0.1.0
-status: blocker-recorded
+status: closed-by-contract
 date: 2026-05-15
 owner: develop
 quality_context: ISO 9001 draft documented information
@@ -45,28 +45,28 @@ Authoring or commissioning the evaluation runner I/O contract crosses a design/d
 |---|---|
 | Decision ID | `EDUOPS-DEC-M6-RUNNER-IO-SPEC-DEFERRED` |
 | Decision date | 2026-05-15 |
-| Status | blocker-recorded; M6 gate not claimable under Ralph |
+| Status | closed by [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md); M6-PREP may create fixture-local advisory runner RED/GREEN tasks |
 | Authority required | human design owner with sandbox policy, toolchain selection, and academic integrity authority |
 | Ralph delegation | not authorized to author the specification or implement runner behavior |
 
-The evaluation runner I/O contract specification is deferred to a separate controlled document/decision pass. The M6 SLICE-E advisory C/C++ runner milestone remains unclaimed under Ralph until the runner I/O contract is authored and accepted by an authorized human owner.
+The evaluation runner I/O contract specification has been authored and accepted for fixture-local advisory implementation in [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md). The previous blocker is closed for M6-PREP. M6 remains constrained to fixture-local advisory C/C++ runner behavior and shall not claim official grading, live external execution, hosted runners, or host-wide sandbox mutation.
 
 ## 3. M6 status under this gap-closure decision
 
-M6 status under this gap-closure decision:
+M6 status after contract closure:
 
-- the `eduops_runner` crate retains its `RunnerAdapter` trait stub with `adapter_id()` only; no `RunRequest` / `RunResult` / `RunnerEvidence` types are added;
-- no executable RED/GREEN runner-adapter tests are queued under Ralph;
-- no host C/C++ compilation, no host process execution, no sandbox configuration code is authored under Ralph;
-- the M6 row in the active task queue records this deferral and remains `pending-after-M6-RUNNER-IO-SPEC-and-human-authored-spec` for `M6-GATE`.
+- [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md) defines `RunnerInputPackage`, command plan, result, diagnostic, resource-limit, sandbox, and evidence-manifest schemas;
+- M6-PREP may create executable RED/GREEN tasks for fixture-local advisory runner behavior;
+- initial implementation may use fake/local deterministic adapters and shall not perform live external action, official grading, hosted execution, raw credential lookup, or host-wide sandbox mutation;
+- the M6 row in the active task queue may move from `pending-after-M6-RUNNER-IO-SPEC-and-human-authored-spec` to a fixture-local `M6-PREP` queue.
 
-This gap closure does not claim, demonstrate, or imply any C/C++ advisory runner behavior. It records the deferral and keeps the active task queue safe.
+This gap closure still does not claim, demonstrate, or imply implemented C/C++ advisory runner behavior. It closes only the specification entry criterion so Ralph can create M6 fixture-local RED/GREEN tasks.
 
-## 4. Required follow-up before claiming runner adapter implementation
+## 4. Closed follow-up before claiming runner adapter implementation
 
-The following work shall be completed by an authorized human owner before any milestone or gate claims advisory C/C++ runner behavior:
+The required specification follow-up is now satisfied by [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md). The implementation follow-up remains constrained as follows before any milestone or gate claims advisory C/C++ runner behavior:
 
-1. author `docs/02-design-planning/evaluation-runner-io-contract.md` covering:
+1. use [Evaluation runner I/O contract](../02-design-planning/evaluation-runner-io-contract.md), which covers:
    - `RunRequest` / `RunResult` / `RunnerEvidence` type contract for the `RunnerAdapter` trait, including command/argv/env, stdin/stdout/stderr handling, working-directory isolation, and toolchain profile selection (gcc/clang/MSVC and version policy);
    - `ResourceLimitsProfile` canonical JSON schema (wall/CPU timeout, peak memory, process count, file descriptor count, output byte cap, filesystem allowlist) consistent with `evaluation-execution-profile.md` §4–§5;
    - `SandboxProfile` specification for Linux (rlimit/seccomp/namespace/cgroup) and Windows (Job Object limits/AppContainer/network blocking/filesystem allowlist) with fail-closed semantics on configuration mismatch;
@@ -79,9 +79,9 @@ The following work shall be completed by an authorized human owner before any mi
 3. update the affected RTM and STD rows to reference the new specification as the runner I/O contract acceptance source;
 4. coordinate with the [process topology and IPC contract](../02-design-planning/process-topology-and-ipc-contract.md) for runner-worker boundary and envelope expectations, and with the [canonical domain IDL](../02-design-planning/canonical-domain-idl.md) for evidence-type identity.
 
-Only after these steps may a later Ralph or implementation pass create executable M6 tasks (`M6-T*`) or claim advisory C/C++ runner behavior in an M6 evidence summary.
+After this contract closure, Ralph may create executable M6 fixture-local tasks (`M6-T*`). M6 evidence may claim only fixture-local advisory runner I/O/evidence behavior until later host-runner and official-grading gates are accepted.
 
-## 5. Why this is a recorded blocker rather than a closed gap
+## 5. Why this remains constrained after closure
 
 The Ralph safety boundary prohibits live external action, destructive change, system-level sandbox configuration, and any work that requires authority Ralph does not hold. Authoring the evaluation runner I/O contract specification is a design decision pass that requires:
 
@@ -91,7 +91,7 @@ The Ralph safety boundary prohibits live external action, destructive change, sy
 - design owner sign-off through the [decision log](../05-decisions/decision-log.md);
 - coordination with the [evaluation execution profile](../02-design-planning/evaluation-execution-profile.md), [process topology and IPC contract](../02-design-planning/process-topology-and-ipc-contract.md), [canonical domain IDL](../02-design-planning/canonical-domain-idl.md), and the [risk register](../04-risk-management/risk-register.md) entries for unsafe C/C++ execution.
 
-Recording the gap as a controlled blocker preserves traceability without overclaiming acceptance or inventing implementation work outside Ralph's safety boundary.
+Closing the specification gap preserves traceability without overclaiming host execution, official grading, or production sandbox acceptance outside Ralph's safety boundary.
 
 ## 6. Traceability
 
@@ -106,4 +106,4 @@ Recording the gap as a controlled blocker preserves traceability without overcla
 
 ## 7. Non-claims
 
-This document does not author the evaluation runner I/O contract specification, select a compiler toolchain, accept any sandbox configuration, approve any resource-limit policy, close the evaluation runner I/O contract gap, implement runner adapter behavior, invoke a compiler, execute host C/C++ binaries, or claim advisory or official evaluation evidence. It records the deferral and keeps the M6 milestone unclaimed under Ralph.
+This document does not implement runner adapter behavior, invoke a compiler, execute host C/C++ binaries, approve official grading, approve hosted runners, mutate host-wide sandbox configuration, or claim production evaluation evidence. The linked contract closes the M6 specification entry criterion for fixture-local advisory implementation only.

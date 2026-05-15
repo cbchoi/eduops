@@ -360,3 +360,15 @@ These gates refine `STD-050`, `STD-079`, `STD-082`, `STD-084`, and `STD-085` for
 - `TC-GH-000` fake-local GitHub no-network gate.
 
 These cards are the only approved entry points for a product-code Ralph loop until additional cards are reviewed and committed.
+## 19. M6 advisory C/C++ runner I/O contract fixture tests
+
+These tests close the M6 runner I/O contract entry criterion for fixture-local RED/GREEN implementation. They do not claim official grading evidence, hosted execution, live external action, or host-wide sandbox mutation.
+
+| Test ID | Trace | Test objective | Acceptance seed |
+|---|---|---|---|
+| STD-M6-001 | EDUOPS-FR-017, EDUOPS-FR-018, SWENG-EDUTECH-EVAL-RUNNER-IO | Validate `RunnerInputPackage` required fields, allowed C/C++ language profiles, source fixture references, and deterministic canonical hash. | Invalid/missing fields and non-C/C++ profiles fail before command planning; identical input packages hash identically. |
+| STD-M6-002 | EDUOPS-FR-017, EDUOPS-NFR-029, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify command-plan evidence is recorded before compile/run process start. | Compile/run command plan includes program, argv, cwd, env allowlist, stdin mode, and plan SHA-256. |
+| STD-M6-003 | EDUOPS-FR-018, EDUOPS-FR-056, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify compile/run result schema and advisory diagnostics for success and compile failure fixtures. | Compile failure records stderr hash and diagnostic; run stage is skipped; success records separate stdout/stderr hashes. |
+| STD-M6-004 | EDUOPS-FR-018, EDUOPS-NFR-029, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify timeout, memory, output-cap, and runtime-error failure modes. | Evidence records limit profile, observed/simulated usage, status code, and manual-review flag when needed. |
+| STD-M6-005 | EDUOPS-FR-056, EDUOPS-NFR-029, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify sandbox boundary negative fixtures for path traversal, network disabled, and unavailable controls. | Runner fails before execution for path escape or missing required controls and records zero network calls. |
+| STD-M6-006 | EDUOPS-FR-017, EDUOPS-FR-018, SWENG-EDUTECH-EVAL-RUNNER-IO | Verify `RunnerEvidenceManifest` canonical schema and non-claims. | Manifest has `advisory_only=true`, `official_grading_evidence=false`, `live_external_action=false`, `network_adapter_calls=0`, `host_wide_sandbox_mutation=false`. |
