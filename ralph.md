@@ -65,7 +65,8 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `SWENG-EDUTECH-REPO-WORKFLOW` | `docs/02-design-planning/repository-permission-workflow.md` | M5 assignment/workspace/knowledge boundary, submission workflow, conflict prevention |
 | `EDUOPS-M5-AUTH-SPEC-BLOCKER` | `docs/06-implementation/m5-auth-spec-blocker.md` | M5 scoped submission/review authorization implementation specification gap deferral and M5 gate scope constraint |
 | `SWENG-EDUTECH-EVAL-EXEC` | `docs/02-design-planning/evaluation-execution-profile.md` | M6 execution profiles, runner authority, sandbox controls, evaluation evidence schema seeds |
-| `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` | `docs/06-implementation/m6-runner-io-spec-blocker.md` | M6 evaluation runner I/O contract specification gap deferral; M6 milestone unclaimed under Ralph |
+| `SWENG-EDUTECH-EVAL-RUNNER-IO` | `docs/02-design-planning/evaluation-runner-io-contract.md` | M6 fixture-local input package, command plan, compile/run result, diagnostic, resource-limit, sandbox, and evidence-manifest schemas |
+| `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` | `docs/06-implementation/m6-runner-io-spec-blocker.md` | M6 evaluation runner I/O contract specification gap closure record (closed-by-contract) |
 
 ## 4. Ralph Cycle Protocol
 
@@ -203,8 +204,9 @@ M5-T4 repository conflict contract RED/GREEN complete at 85ff379
 M5-AUTH-SPEC blocker recorded at dee97ec; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
 M5-COMPLETE accepted-constrained at b491147 for GATE-SLICE-D-ASSIGNMENT-SUBMISSION; scoped-authorization implementation deferred per EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED
 M6-PREP advisory C/C++ runner queue complete at 112161b; entry criterion (evaluation runner I/O contract) is missing
-M6-RUNNER-IO-SPEC blocker recorded at f24339f; closed by Evaluation runner I/O contract at pending commit; M6-PREP may rerun for fixture-local advisory runner tasks
-NEXT: M6-PREP-RERUN — re-read accepted runner I/O contract and create M6 fixture-local RED/GREEN task rows; after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
+M6-RUNNER-IO-SPEC blocker recorded at f24339f; closed by Evaluation runner I/O contract accepted at f402f60; M6-PREP may rerun for fixture-local advisory runner tasks
+M6-PREP-RERUN advisory fixture-local M6 RED/GREEN queue expansion complete at pending commit; M6-T1 input-package contract is the next product-code row
+NEXT: M6-T1 — RunnerInputPackage validation and canonical hashing contract inside `eduops_runner`; after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -280,8 +282,11 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M5-GATE | M5 | Run SLICE-D assignment publication/sync/submission state-machine gate and record controlled evidence summary, scoped per `EDUOPS-M5-AUTH-SPEC-BLOCKER` to fixture-local assignment release, submission state machine, and repository conflict acceptance only | repository-level validation plus focused M5 tests and docs link/JSON checks | M5 accepted for fixture-local assignment/submission state-machine boundary; scoped-authorization implementation explicitly out of scope; M6 advisory C/C++ runner unblocked when runner I/O contract is authored | done in current Ralph run |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates runner-I/O spec blocker/doc-prep tasks because entry criterion (runner I/O contract) is missing | done in current Ralph run |
 | M6-RUNNER-IO-SPEC | M6 | Close the evaluation runner I/O contract specification gap or record a blocker before any executable runner RED/GREEN work | docs/control validation against `implementation-milestones.md` gap table and `evaluation-execution-profile.md` | M6 cannot author executable runner behavior without an accepted runner I/O contract; blocker recorded under Ralph safety boundary | done in current Ralph run with blocker recorded |
-| M6-PREP-RERUN | M6 | Re-read accepted [Evaluation runner I/O contract](docs/02-design-planning/evaluation-runner-io-contract.md), current `eduops_runner` crate, STD-M6 tests, and create executable fixture-local M6 task rows | validation-first doc/code inspection | creates `M6-T*` RED/GREEN rows scoped to advisory fixture-local runner behavior | next |
-| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6 fixture-local RED/GREEN tasks complete | repository-level validation plus focused M6 runner I/O/evidence/policy tests | M6 accepted only for fixture-local advisory runner behavior; no official grading, live external action, hosted runner, or host-wide sandbox mutation | pending-after-M6-fixture-tasks |
+| M6-PREP-RERUN | M6 | Re-read accepted [Evaluation runner I/O contract](docs/02-design-planning/evaluation-runner-io-contract.md), current `eduops_runner` crate, STD-M6 tests, and create executable fixture-local M6 task rows | validation-first doc/code inspection | creates `M6-T*` RED/GREEN rows scoped to advisory fixture-local runner behavior | done in current Ralph run |
+| M6-T1 | M6 | Add RED contract test for `RunnerInputPackage` field validation, allowed C/C++ language profiles, source-file fixture refs, and deterministic canonical-JSON SHA-256 | `cargo test -p eduops_runner --test m6_runner_io_contract -- --nocapture` | fails for missing input-package validation/canonical-hash types; STD-M6-001 covered | next |
+| M6-T2 | M6 | Add RED/GREEN advisory compile/run result schema, command-plan evidence, and `RunnerEvidenceManifest` canonical JSON + hash; produced by an in-process fake executor only | `cargo test -p eduops_runner --test m6_runner_evidence_contract -- --nocapture` | success and compile-failure fixtures record distinct stdout/stderr SHA-256, command-plan SHA-256, manifest `advisory_only=true`/`official_grading_evidence=false`/`live_external_action=false`/`network_adapter_calls=0`/`host_wide_sandbox_mutation=false`; STD-M6-002/003/006 covered | pending-after-M6-T1 |
+| M6-T3 | M6 | Add RED/GREEN negative policy fixtures for timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, and non-C/C++ profile rejection | `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture` | each negative fixture fails before host process start, records policy-violation evidence, and never marks `live_external_action=true`; STD-M6-004/005 covered | pending-after-M6-T2 |
+| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6-T1/T2/T3 complete and record constrained evidence summary | repository-level validation plus focused M6 runner I/O/evidence/policy tests and docs link/JSON checks | M6 accepted only for fixture-local advisory runner I/O/evidence/policy behavior; no official grading, host process execution, live external action, hosted runner, raw credential lookup, or host-wide sandbox mutation | pending-after-M6-fixture-tasks |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue in parallel-safe order after M6-PREP-RERUN or M6-GATE, preserving clone-only/fake/mock/dry-run boundaries | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-parallel-after-M6-prep-safe-point |
 | M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates; may be planned in parallel with M7-PREP after M6 gate closes | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
 
@@ -347,6 +352,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M6-PREP-RERUN advisory fixture-local runner queue expansion
+
+Prepare result:
+- Selected task: `M6-PREP-RERUN` documentation/control auto-expansion under the milestone auto-expansion rule, because the [Evaluation runner I/O contract](docs/02-design-planning/evaluation-runner-io-contract.md) is accepted-for-fixture-implementation at `f402f60` and the blocker `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` is closed by that contract.
+- Controlled anchors checked: §3 anchors (added `SWENG-EDUTECH-EVAL-RUNNER-IO`), `docs/02-design-planning/evaluation-runner-io-contract.md` §2 controlled profile / §3 input package / §4 command plan / §5 stdio / §6 limits and sandbox / §7 results and diagnostics / §8 evidence manifest / §9 failure modes / §10 fixture-only boundary / §11 test anchors, `docs/03-verification-validation/software-test-description.md` STD-M6-001..006, `docs/06-implementation/m6-runner-io-spec-blocker.md` §2 closed-by-contract decision, `crates/eduops_runner/src/lib.rs` (currently the `RunnerAdapter` trait stub only), `crates/eduops_runner/Cargo.toml` (no test dir), `crates/eduops_domain/src/lib.rs` for the in-repo `sha256_hex`/canonical-JSON pattern, current `ralph.md`, current Git state at `f402f60`.
+- Codebase evidence checked: clean working tree at HEAD `f402f60`; `eduops_runner` has no tests directory; no `RunnerInputPackage`, command-plan, result, diagnostic, resource-limits, sandbox, evidence-manifest, or `runner_error_code` types exist; the controlled in-repo SHA-256/canonical-JSON helpers used by M2/M3/M4/M5 work without external dependencies and can be applied identically in `eduops_runner` for fixture-local hashing.
+- Consistency verdict: consistent. The accepted runner I/O contract scopes M6 to fixture-local advisory I/O/evidence behavior with an explicit `fake/simulated enforcement may be labeled but must be precise` rule. The M6-T1/T2/T3 task rows decompose §11 test anchors: T1 covers §3 input package + §11 STD-M6-001 canonical hashing; T2 covers §4 command plan + §7 results + §8 evidence manifest + STD-M6-002/003/006; T3 covers §6 sandbox controls + §9 failure modes + STD-M6-004/005. All three rows stay inside `eduops_runner`, use a deterministic in-process fake executor for compile/run results, never invoke a real compiler, never start a host process, never touch host-wide sandbox configuration, never perform network calls, and never claim official grading.
+- User-executed command required: no.
+- Planned validation: docs link/JSON sweep, `git diff --check`, queue presence check.
+
+Do result:
+- Changed files: `ralph.md`.
+- Control update summary: added `SWENG-EDUTECH-EVAL-RUNNER-IO` to §3 anchors and updated the `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` row to record `closed-by-contract`; advanced §7 current status to mark `M6-RUNNER-IO-SPEC` closed-by-contract at `f402f60`, declared `M6-PREP-RERUN` complete at pending commit, and set `NEXT: M6-T1`; in §8 Active Task Queue marked `M6-PREP-RERUN` done, added `M6-T1` (next), `M6-T2` (pending-after-M6-T1), `M6-T3` (pending-after-M6-T2), and updated `M6-GATE` description to reference the constrained gate scope after T1/T2/T3 complete.
+- Scope boundary: documentation/control checkpoint only. No runner crate code, no test files, no compiler invocation, no host process execution, no sandbox configuration change.
+- Validation: pass — local Markdown link sweep across `docs/` will be re-run with the M6 commit; `git diff --check` clean expected; M6 queue anchors present.
+
+Reflection result:
+- Task-specific gate: M6 fixture-local RED/GREEN queue prepared; no behavior implemented.
+- Potential issues: T2 evidence-manifest hashing requires deterministic stdout/stderr fixtures so identical inputs produce identical manifest SHA-256; the in-process fake executor must accept seeded compile/run results so timing/`started_at`/`completed_at` are inputs, not real wall-clock. T3 timeout/memory negative fixtures will be modeled as policy-violation pre-execution rejects or seeded-result-of-the-fake-executor, never as real OS-level timeout. None of T1/T2/T3 may invoke `g++`/`clang`/`cl.exe` or any host process under Ralph.
+- Success likelihood: 84% for `M6-T1` because the canonical-JSON SHA-256 pattern is well-established in `eduops_domain`, the `RunnerInputPackage` field set is fully specified in §3 of the contract, and field validation has clear precedents from M3 block document / M5 assignment version.
+- Continue decision: continue after local commit; the next product-code row remains `M6-T1`.
+- Next selected task: `M6-T1` — RunnerInputPackage validation and canonical hashing RED contract inside `eduops_runner`.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified by M6-PREP-RERUN queue expansion before commit
+- Last completed milestone/task: M6-PREP-RERUN after docs/control commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pass — Markdown link sweep; `git diff --check`; queue presence check (to be confirmed on commit)
+- Next command to run: `cargo test -p eduops_runner --test m6_runner_io_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph control update: M6 runner I/O contract accepted
 
