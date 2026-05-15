@@ -7,6 +7,7 @@ pub const COURSE_SCHEMA_VERSION: &str = "eduops.course/0.1";
 pub const BLOCK_SCHEMA_VERSION: &str = "eduops-block-schema/0.1";
 pub const ROSTER_SCHEMA_VERSION: &str = "eduops.roster/0.1";
 pub const ASSIGNMENT_SCHEMA_VERSION: &str = "eduops.assignment/0.1";
+pub const SUBMISSION_SCHEMA_VERSION: &str = "eduops.submission/0.1";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CourseId(pub String);
@@ -1350,6 +1351,229 @@ impl AssignmentReleaseRegistry {
                 .then_with(|| a.version_label.cmp(&b.version_label))
         });
         sorted
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubmissionState {
+    Checkpointed,
+    Queued,
+    Pushed,
+    Confirmed,
+    Rejected,
+    ManualReview,
+}
+
+impl SubmissionState {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Checkpointed => "checkpointed",
+            Self::Queued => "queued",
+            Self::Pushed => "pushed",
+            Self::Confirmed => "confirmed",
+            Self::Rejected => "rejected",
+            Self::ManualReview => "manual_review",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubmissionRecord {
+    pub schema_version: String,
+    pub submission_id: String,
+    pub course_id: String,
+    pub assignment_id: String,
+    pub assignment_version_label: String,
+    pub student_internal_id: String,
+    pub checkpoint_sha: String,
+    pub checkpoint_at: String,
+    pub state: SubmissionState,
+    pub submitted_at: Option<String>,
+    pub pushed_ref: Option<String>,
+    pub pushed_commit_sha: Option<String>,
+    pub authoritative_received_at: Option<String>,
+    pub error_code: Option<String>,
+    pub error_message: Option<String>,
+    pub audit_event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubmissionError {
+    pub code: String,
+    pub message: String,
+}
+
+impl SubmissionError {
+    #[must_use]
+    pub fn new(code: impl Into<String>) -> Self {
+        let code = code.into();
+        Self {
+            message: code.clone(),
+            code,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct SubmissionRegistry {
+    records: Vec<SubmissionRecord>,
+}
+
+impl SubmissionRegistry {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn checkpoint(
+        &mut self,
+        course_id: &str,
+        assignment_id: &str,
+        assignment_version_label: &str,
+        student_internal_id: &str,
+        checkpoint_sha: &str,
+        checkpoint_at: &str,
+    ) -> Result<SubmissionRecord, SubmissionError> {
+        if course_id.trim().is_empty()
+            || assignment_id.trim().is_empty()
+            || assignment_version_label.trim().is_empty()
+            || student_internal_id.trim().is_empty()
+            || checkpoint_sha.trim().is_empty()
+            || checkpoint_at.trim().is_empty()
+        {
+            return Err(SubmissionError::new(
+                "EDUOPS_SUBMISSION_MISSING_REQUIRED_FIELD",
+            ));
+        }
+        let submission_id = format!(
+            "sub_{}_{}_{}_{}",
+            student_internal_id, course_id, assignment_id, assignment_version_label
+        );
+        if self
+            .records
+            .iter()
+            .any(|r| r.submission_id == submission_id)
+        {
+            return Err(SubmissionError::new("EDUOPS_SUBMISSION_DUPLICATE_ID"));
+        }
+        let record = SubmissionRecord {
+            schema_version: SUBMISSION_SCHEMA_VERSION.to_string(),
+            submission_id: submission_id.clone(),
+            course_id: course_id.to_string(),
+            assignment_id: assignment_id.to_string(),
+            assignment_version_label: assignment_version_label.to_string(),
+            student_internal_id: student_internal_id.to_string(),
+            checkpoint_sha: checkpoint_sha.to_string(),
+            checkpoint_at: checkpoint_at.to_string(),
+            state: SubmissionState::Checkpointed,
+            submitted_at: None,
+            pushed_ref: None,
+            pushed_commit_sha: None,
+            authoritative_received_at: None,
+            error_code: None,
+            error_message: None,
+            audit_event_id: format!("audit_submission_checkpoint_{submission_id}"),
+        };
+        self.records.push(record.clone());
+        Ok(record)
+    }
+
+    pub fn queue(
+        &mut self,
+        submission_id: &str,
+        submitted_at: &str,
+    ) -> Result<SubmissionRecord, SubmissionError> {
+        let record = self.expect_record(submission_id)?;
+        if record.state != SubmissionState::Checkpointed {
+            return Err(SubmissionError::new("EDUOPS_SUBMISSION_INVALID_TRANSITION"));
+        }
+        record.state = SubmissionState::Queued;
+        record.submitted_at = Some(submitted_at.to_string());
+        record.audit_event_id = format!("audit_submission_queue_{}", record.submission_id);
+        Ok(record.clone())
+    }
+
+    pub fn mark_pushed(
+        &mut self,
+        submission_id: &str,
+        pushed_ref: &str,
+        pushed_commit_sha: &str,
+    ) -> Result<SubmissionRecord, SubmissionError> {
+        let record = self.expect_record(submission_id)?;
+        if record.state != SubmissionState::Queued {
+            return Err(SubmissionError::new("EDUOPS_SUBMISSION_INVALID_TRANSITION"));
+        }
+        record.state = SubmissionState::Pushed;
+        record.pushed_ref = Some(pushed_ref.to_string());
+        record.pushed_commit_sha = Some(pushed_commit_sha.to_string());
+        record.audit_event_id = format!("audit_submission_pushed_{}", record.submission_id);
+        Ok(record.clone())
+    }
+
+    pub fn confirm(
+        &mut self,
+        submission_id: &str,
+        authoritative_received_at: &str,
+    ) -> Result<SubmissionRecord, SubmissionError> {
+        let record = self.expect_record(submission_id)?;
+        if record.state != SubmissionState::Pushed {
+            return Err(SubmissionError::new("EDUOPS_SUBMISSION_INVALID_TRANSITION"));
+        }
+        record.state = SubmissionState::Confirmed;
+        record.authoritative_received_at = Some(authoritative_received_at.to_string());
+        record.audit_event_id = format!("audit_submission_confirmed_{}", record.submission_id);
+        Ok(record.clone())
+    }
+
+    pub fn mark_rejected(
+        &mut self,
+        submission_id: &str,
+        code: &str,
+        message: &str,
+    ) -> Result<SubmissionRecord, SubmissionError> {
+        let record = self.expect_record(submission_id)?;
+        if !matches!(
+            record.state,
+            SubmissionState::Queued | SubmissionState::Pushed
+        ) {
+            return Err(SubmissionError::new("EDUOPS_SUBMISSION_INVALID_TRANSITION"));
+        }
+        record.state = SubmissionState::Rejected;
+        record.error_code = Some(code.to_string());
+        record.error_message = Some(message.to_string());
+        record.audit_event_id = format!("audit_submission_rejected_{}", record.submission_id);
+        Ok(record.clone())
+    }
+
+    pub fn mark_manual_review(
+        &mut self,
+        submission_id: &str,
+        reason: &str,
+    ) -> Result<SubmissionRecord, SubmissionError> {
+        let record = self.expect_record(submission_id)?;
+        record.state = SubmissionState::ManualReview;
+        record.error_code = Some("EDUOPS_SUBMISSION_REQUIRES_MANUAL_REVIEW".to_string());
+        record.error_message = Some(reason.to_string());
+        record.audit_event_id = format!("audit_submission_manual_review_{}", record.submission_id);
+        Ok(record.clone())
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> Vec<SubmissionRecord> {
+        let mut sorted = self.records.clone();
+        sorted.sort_by(|a, b| a.submission_id.cmp(&b.submission_id));
+        sorted
+    }
+
+    fn expect_record(
+        &mut self,
+        submission_id: &str,
+    ) -> Result<&mut SubmissionRecord, SubmissionError> {
+        self.records
+            .iter_mut()
+            .find(|r| r.submission_id == submission_id)
+            .ok_or_else(|| SubmissionError::new("EDUOPS_SUBMISSION_NOT_FOUND"))
     }
 }
 
