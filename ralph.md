@@ -219,7 +219,7 @@ M6-COMPLETE accepted-constrained at 38c2db0 for GATE-SLICE-E-ADVISORY-CPP-RUNNER
 M8-PREP exporter-spec gap-closure documentation/control checkpoint complete at a85a93f; entry criterion (exporter implementation specification) is missing
 M8-EXPORT-SPEC blocker recorded at a85a93f; M8 milestone unclaimed under Ralph pending human-authored exporter implementation specification
 M7-PREP GitHub clone-only adapter queue expansion complete at 0622f9a; M7 stays inside fake-local/mock-http modes with clone-only mutation gate; live mutation explicitly blocked under Ralph
-M7-T1 GitHub mode-gate enumeration (FakeLocal/MockHttp/CloneReadonly modes; GITHUB_NON_CLONE_OPERATION_BLOCKED; GITHUB_LIVE_ACTION_BLOCKED) RED/GREEN complete at pending commit
+M7-T1 GitHub mode-gate enumeration (FakeLocal/MockHttp/CloneReadonly modes; GITHUB_NON_CLONE_OPERATION_BLOCKED; GITHUB_LIVE_ACTION_BLOCKED) RED/GREEN complete at 29542a8
 NEXT: M7-T2 — privacy naming evaluator rejecting raw student IDs and PII candidates with `GITHUB_PRIVACY_POLICY_VIOLATION` before any clone plan
 ```
 
