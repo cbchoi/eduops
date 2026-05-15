@@ -209,7 +209,7 @@ M6-PREP-RERUN advisory fixture-local M6 RED/GREEN queue expansion complete at e2
 M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at e59edb6
 M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
 M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at 97a6b35
-M6-COMPLETE accepted-constrained at pending commit for GATE-SLICE-E-ADVISORY-CPP-RUNNER; host process execution, real compiler invocation, hosted runners, and official grading authority explicitly out of scope; M8 export fixture and DEMO-1 evidence and M7 GitHub clone-only adapter remain pending on their human-authored prerequisites
+M6-COMPLETE accepted-constrained at 38c2db0 for GATE-SLICE-E-ADVISORY-CPP-RUNNER; host process execution, real compiler invocation, hosted runners, and official grading authority explicitly out of scope; M8 export fixture and DEMO-1 evidence and M7 GitHub clone-only adapter remain pending on their human-authored prerequisites
 NEXT: M7-PREP / M8-PREP auto-expansion (parallel-safe after M6 gate accepted); M8-PREP requires exporter implementation specification before any executable RED/GREEN rows can be queued, and M7-PREP requires explicit user-selected safe integration point before any executable RED/GREEN rows can be queued
 ```
 
