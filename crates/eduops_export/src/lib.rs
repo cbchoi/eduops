@@ -488,6 +488,52 @@ impl ExportManifest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ExportSecretLeakage {
+    CredentialShapedValue { reason: String },
+    DenylistEntryObserved { reason: String },
+}
+
+/// Pure invariant scanner. Rejects credential-shaped values (GitHub PAT prefix
+/// or URL credential form) and any case-insensitive denylist substring.
+/// Never echoes the raw matching value in the rejection reason.
+pub fn scan_for_raw_export_secrets(
+    text: &str,
+    denylist: &[String],
+) -> Result<(), ExportSecretLeakage> {
+    if text.contains("ghp_") {
+        return Err(ExportSecretLeakage::CredentialShapedValue {
+            reason: "github personal access token prefix observed".to_string(),
+        });
+    }
+    if text.contains("github_pat_") {
+        return Err(ExportSecretLeakage::CredentialShapedValue {
+            reason: "github fine-grained PAT prefix observed".to_string(),
+        });
+    }
+    if let Some(scheme_idx) = text.find("://") {
+        let tail = &text[scheme_idx + 3..];
+        if let Some(at_idx) = tail.find('@') {
+            let userinfo = &tail[..at_idx];
+            if userinfo.contains(':') {
+                return Err(ExportSecretLeakage::CredentialShapedValue {
+                    reason: "URL credential form `user:token@host` observed".to_string(),
+                });
+            }
+        }
+    }
+    let lower = text.to_ascii_lowercase();
+    for entry in denylist {
+        let entry_lower = entry.to_ascii_lowercase();
+        if !entry_lower.is_empty() && lower.contains(&entry_lower) {
+            return Err(ExportSecretLeakage::DenylistEntryObserved {
+                reason: "denylist entry substring observed".to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportFixtureBlock {
     pub block_id: String,
     pub block_kind: String,
@@ -528,6 +574,26 @@ pub fn assemble_manifest_only(
                 request.writer_profile.token()
             ),
         ));
+    }
+
+    for field in [
+        &request.request_id,
+        &request.source_document_id,
+        &request.template_id,
+        &request.template_version,
+        &request.locale_profile,
+        &request.font_profile,
+        &request.requested_by_role,
+    ] {
+        if let Err(leakage) = scan_for_raw_export_secrets(field, &[]) {
+            return Err(ExportError::new(
+                "EXPORT_RAW_SECRET_REJECTED",
+                match leakage {
+                    ExportSecretLeakage::CredentialShapedValue { reason } => reason,
+                    ExportSecretLeakage::DenylistEntryObserved { reason } => reason,
+                },
+            ));
+        }
     }
 
     let mut warnings: Vec<ExportWarning> = Vec::new();
