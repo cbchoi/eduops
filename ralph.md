@@ -208,7 +208,7 @@ M6-RUNNER-IO-SPEC blocker recorded at f24339f; closed by Evaluation runner I/O c
 M6-PREP-RERUN advisory fixture-local M6 RED/GREEN queue expansion complete at e20904e; M6-T1 input-package contract is the next product-code row
 M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at e59edb6
 M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
-M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at pending commit
+M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at 97a6b35
 NEXT: M6-GATE — SLICE-E constrained advisory C/C++ runner gate; after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
 ```
 
