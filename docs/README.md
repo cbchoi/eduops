@@ -93,6 +93,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M6 SLICE-E advisory C/C++ runner gate evidence](06-implementation/m6-slice-e-advisory-cpp-runner-evidence.md)
 - [M7 SLICE-F GitHub clone-only adapter gate evidence](06-implementation/m7-slice-f-github-clone-only-evidence.md)
 - [M7 mock-http fixture replay gate evidence](06-implementation/m7-mockhttp-evidence.md)
+- [GitHub clone-readonly integration-point boundary specification](02-design-planning/github-clone-readonly-integration-point-specification.md)
 - [Queue-end planning analysis](06-implementation/queue-end-planning-analysis.md)
 - [M8 exporter implementation specification gap closure](06-implementation/m8-export-spec-blocker.md)
 - [M8 SLICE-G export fixture gate evidence](06-implementation/m8-slice-g-export-fixture-evidence.md)
@@ -209,3 +210,7 @@ GitHub is now explicitly limited to **clone-only** repository-source behavior in
 ## M7 mock-http fixture specification
 
 - [GitHub mock-HTTP fixture format specification](02-design-planning/github-mock-http-fixture-specification.md) — constrained fixture-local M7 mock replay, deterministic retry/backoff, and no-live/no-mutation evidence boundary.
+
+## M7 clone-readonly integration-point boundary specification
+
+- [GitHub clone-readonly integration-point boundary specification](02-design-planning/github-clone-readonly-integration-point-specification.md) — constrained fixture-local allowlist/approval/credential-status/dry-run-plan boundary, fail-closed safety guards, and user-executed live-run runbook delegation. Live `clone-readonly` execution remains separately approved by a human-executed runbook and is not authorized by this specification.

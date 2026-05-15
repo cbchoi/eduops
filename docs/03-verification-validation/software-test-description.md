@@ -392,3 +392,12 @@ Acceptance boundary: these tests may assert `external_call_made=false`, `host_pr
 - `M7-MOCKHTTP-T3`: fail-closed guards for write methods, non-clone operations, clone-readonly requests without approval, live/external flags, GitHub mutation flags, and raw-secret leakage.
 
 Acceptance boundary: these tests may assert `adapter_mode=mock-http`, `operation_class=clone-only`, `external_call_made=false`, `external_side_effect_made=false`, `github_mutation_made=false`, and `live_external_action=false`; they shall not assert live GitHub readiness, real network behavior, credential lookup, production retry tuning, clone-readonly approval, or submission/provisioning state promotion.
+
+## M7 clone-readonly integration-point test addendum
+
+`STD-086`, `STD-088`, `STD-089`, `STD-090`, and `STD-091` are extended for the constrained M7 clone-readonly integration-point scope by [GitHub clone-readonly integration-point boundary specification](../02-design-planning/github-clone-readonly-integration-point-specification.md). The first executable Ralph tests shall cover:
+
+- `M7-CLONE-READONLY-GATE-T1`: allowlist record, gate approval envelope, credential-reference status contract, dry-run clone plan request/envelope type contracts, and the decision pipeline functions (`evaluate_clone_readonly_allowlist`, `evaluate_clone_readonly_approval`, `evaluate_clone_readonly_credential_status`, `assemble_clone_readonly_dry_run_plan`) returning the §5 classifications and a canonical-JSON plan with hardcoded non-mutation flags.
+- `M7-CLONE-READONLY-GATE-T2`: fail-closed safety guards including defensive non-`CloneReadonly` rejection, no-push/no-mutation invariants, privacy-naming pre-check delegation to `evaluate_privacy_naming`, and `scan_clone_readonly_evidence_for_raw_secrets` over every text-bearing record/plan field.
+
+Acceptance boundary: these tests may assert `adapter_mode=clone-readonly`, `operation_class=clone-only`, `external_call_made=false`, `external_side_effect_made=false`, `github_mutation_made=false`, `live_external_action=false`, `clone_readonly_executed=false`, and `no_raw_secret_observed=true`; they shall not assert live GitHub readiness, real network behavior, real `git clone`/`git fetch` execution, credential lookup/rotation, production retry/backoff tuning, human approval workflow authority, submission/provisioning state promotion, or DEMO-1 acceptance. Live `clone-readonly` execution remains separately approved by a human-executed runbook.
