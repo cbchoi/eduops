@@ -186,7 +186,7 @@ M3-BRIDGE-SPEC blocker recorded at 6718659; M3-GATE scope constrained to canonic
 M3-COMPLETE accepted-constrained at ae20cc8 for GATE-SLICE-B-CANONICAL-DOCUMENT; editor adapter bridge implementation deferred per EDUOPS-DEC-M3-BRIDGE-SPEC-DEFERRED
 M4-PREP roster/identity/workspace provisioning queue complete at 2e5e272
 M4-T1/M4-T2 deterministic roster import RED/GREEN complete at 0edb19f
-M4-T3 identity binding lifecycle RED/GREEN pending commit
+M4-T3 identity binding lifecycle RED/GREEN complete at a6dd318
 NEXT: M4-T4 local workspace provisioning RED contract
 ```
 
