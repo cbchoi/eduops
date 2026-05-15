@@ -2,6 +2,67 @@
 
 use super::clone_evidence::{GitHubCredentialLeakage, scan_for_raw_credentials};
 use super::mode_gate::GitHubAdapterMode;
+use super::privacy::{PrivacyNamingDecision, PrivacyNamingRequest, evaluate_privacy_naming};
+
+pub fn enforce_clone_readonly_gate(
+    requested_mode: GitHubAdapterMode,
+    clone_readonly_gate_approved: bool,
+) -> Result<(), MockFixtureError> {
+    if matches!(requested_mode, GitHubAdapterMode::CloneReadonly) && !clone_readonly_gate_approved {
+        return Err(MockFixtureError::new(
+            "GITHUB_LIVE_ACTION_BLOCKED",
+            "clone-readonly mode requested without separate gate approval",
+        ));
+    }
+    Ok(())
+}
+
+pub fn enforce_privacy_naming_safety(
+    request: &PrivacyNamingRequest,
+) -> Result<(), MockFixtureError> {
+    match evaluate_privacy_naming(request) {
+        PrivacyNamingDecision::Accept { .. } => Ok(()),
+        PrivacyNamingDecision::Block { code, reason, .. } => {
+            Err(MockFixtureError::new(code, reason))
+        }
+    }
+}
+
+pub fn scan_evidence_for_raw_secrets(
+    evidence: &GitHubMockReplayEvidence,
+    denylist: &[String],
+) -> Result<(), MockFixtureError> {
+    let mut texts: Vec<&str> = vec![
+        evidence.scenario_id.as_str(),
+        evidence.operation_class.as_str(),
+        evidence.request_id.as_str(),
+        evidence.source_repo_url_hash.as_str(),
+        evidence.canonical_json.as_str(),
+        evidence.evidence_sha256.as_str(),
+    ];
+    if let Some(s) = evidence.source_ref.as_deref() {
+        texts.push(s);
+    }
+    if let Some(s) = evidence.source_commit_sha.as_deref() {
+        texts.push(s);
+    }
+    if let Some(s) = evidence.credential_ref_id.as_deref() {
+        texts.push(s);
+    }
+    if let Some(s) = evidence.credential_fingerprint_hint.as_deref() {
+        texts.push(s);
+    }
+    for hash in &evidence.response_hashes {
+        texts.push(hash.as_str());
+    }
+    for audit in &evidence.audit_event_ids {
+        texts.push(audit.as_str());
+    }
+    for text in texts {
+        scan_for_raw_credentials(text, denylist)?;
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MockFixtureError {
