@@ -174,6 +174,50 @@ pub struct MaterializedDocumentEvidence {
     pub audit_event_id: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssignmentUpdateEntry {
+    pub relative_path: String,
+    pub content: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplyAssignmentUpdateRequest {
+    pub workspace_root: PathBuf,
+    pub course_id: String,
+    pub student_internal_id: String,
+    pub assignment_version_label: String,
+    pub entries: Vec<AssignmentUpdateEntry>,
+    pub actor: String,
+    pub adapter_mode: String,
+    pub live_external_action: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepositoryConflictEvidence {
+    pub affected_path: String,
+    pub scope: String,
+    pub base_sha256: Option<String>,
+    pub local_sha256: Option<String>,
+    pub incoming_sha256: String,
+    pub actor: String,
+    pub reason: String,
+    pub decision: String,
+    pub audit_event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplyAssignmentUpdateEvidence {
+    pub workspace_root: PathBuf,
+    pub course_id: String,
+    pub student_internal_id: String,
+    pub assignment_version_label: String,
+    pub actor: String,
+    pub applied_paths: Vec<PathBuf>,
+    pub conflicts: Vec<RepositoryConflictEvidence>,
+    pub blocked: bool,
+    pub audit_event_id: String,
+}
+
 #[derive(Debug, Default)]
 pub struct LocalStorageAdapter {
     workspace_root: RefCell<Option<PathBuf>>,
@@ -297,6 +341,139 @@ impl LocalStorageAdapter {
             audit_event_id: format!(
                 "audit_workspace_provision_{}_{}",
                 request.binding.course_id, request.binding.student_internal_id
+            ),
+        })
+    }
+
+    pub fn apply_assignment_update(
+        &self,
+        request: ApplyAssignmentUpdateRequest,
+    ) -> Result<ApplyAssignmentUpdateEvidence, StorageError> {
+        if request.live_external_action || request.adapter_mode != "local" {
+            return Err(StorageError::new("EDUOPS_GATE_LOCAL_STORAGE_ONLY"));
+        }
+        if request.entries.is_empty() {
+            return Err(StorageError::new(
+                "EDUOPS_VALIDATION_ASSIGNMENT_UPDATE_EMPTY",
+            ));
+        }
+        validate_path_segment(&request.course_id)?;
+        validate_path_segment(&request.student_internal_id)?;
+
+        let student_root = request
+            .workspace_root
+            .join("students")
+            .join(&request.course_id)
+            .join(&request.student_internal_id);
+
+        let mut conflicts: Vec<RepositoryConflictEvidence> = Vec::new();
+        let mut planned: Vec<(PathBuf, Vec<u8>)> = Vec::with_capacity(request.entries.len());
+
+        for entry in &request.entries {
+            let incoming_sha256 = sha256_hex(&entry.content);
+            match classify_assignment_update_entry(&entry.relative_path) {
+                EntryClassification::Assignment { segments } => {
+                    let mut target = student_root.clone();
+                    for segment in &segments {
+                        target.push(segment);
+                    }
+                    planned.push((target, entry.content.clone()));
+                }
+                EntryClassification::Workspace => {
+                    let target = student_root.join(&entry.relative_path);
+                    let local_sha256 = read_existing_sha256(&target);
+                    conflicts.push(RepositoryConflictEvidence {
+                        affected_path: entry.relative_path.clone(),
+                        scope: "workspace".to_string(),
+                        base_sha256: None,
+                        local_sha256,
+                        incoming_sha256,
+                        actor: request.actor.clone(),
+                        reason: "EDUOPS_REPO_CONFLICT_SCOPE_VIOLATION".to_string(),
+                        decision: "block".to_string(),
+                        audit_event_id: format!(
+                            "audit_repo_conflict_{}_{}_{}",
+                            request.course_id, request.student_internal_id, "workspace"
+                        ),
+                    });
+                }
+                EntryClassification::Knowledge => {
+                    let target = student_root.join(&entry.relative_path);
+                    let local_sha256 = read_existing_sha256(&target);
+                    conflicts.push(RepositoryConflictEvidence {
+                        affected_path: entry.relative_path.clone(),
+                        scope: "knowledge".to_string(),
+                        base_sha256: None,
+                        local_sha256,
+                        incoming_sha256,
+                        actor: request.actor.clone(),
+                        reason: "EDUOPS_REPO_CONFLICT_SCOPE_VIOLATION".to_string(),
+                        decision: "block".to_string(),
+                        audit_event_id: format!(
+                            "audit_repo_conflict_{}_{}_{}",
+                            request.course_id, request.student_internal_id, "knowledge"
+                        ),
+                    });
+                }
+                EntryClassification::Invalid => {
+                    conflicts.push(RepositoryConflictEvidence {
+                        affected_path: entry.relative_path.clone(),
+                        scope: "unknown".to_string(),
+                        base_sha256: None,
+                        local_sha256: None,
+                        incoming_sha256,
+                        actor: request.actor.clone(),
+                        reason: "EDUOPS_VALIDATION_PATH_SCOPE".to_string(),
+                        decision: "block".to_string(),
+                        audit_event_id: format!(
+                            "audit_repo_conflict_{}_{}_{}",
+                            request.course_id, request.student_internal_id, "path_scope"
+                        ),
+                    });
+                }
+            }
+        }
+
+        if !conflicts.is_empty() {
+            return Ok(ApplyAssignmentUpdateEvidence {
+                workspace_root: request.workspace_root,
+                course_id: request.course_id.clone(),
+                student_internal_id: request.student_internal_id.clone(),
+                assignment_version_label: request.assignment_version_label.clone(),
+                actor: request.actor,
+                applied_paths: Vec::new(),
+                conflicts,
+                blocked: true,
+                audit_event_id: format!(
+                    "audit_repo_assignment_update_block_{}_{}_{}",
+                    request.course_id,
+                    request.student_internal_id,
+                    request.assignment_version_label
+                ),
+            });
+        }
+
+        let mut applied_paths: Vec<PathBuf> = Vec::with_capacity(planned.len());
+        for (target, content) in planned {
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(&target, &content)?;
+            applied_paths.push(target);
+        }
+
+        Ok(ApplyAssignmentUpdateEvidence {
+            workspace_root: request.workspace_root,
+            course_id: request.course_id.clone(),
+            student_internal_id: request.student_internal_id.clone(),
+            assignment_version_label: request.assignment_version_label.clone(),
+            actor: request.actor,
+            applied_paths,
+            conflicts: Vec::new(),
+            blocked: false,
+            audit_event_id: format!(
+                "audit_repo_assignment_update_apply_{}_{}_{}",
+                request.course_id, request.student_internal_id, request.assignment_version_label
             ),
         })
     }
@@ -549,6 +726,45 @@ pub fn decide_access(
 struct RelativeDocumentPath {
     parent_segments: Vec<String>,
     stem: String,
+}
+
+enum EntryClassification {
+    Assignment { segments: Vec<String> },
+    Workspace,
+    Knowledge,
+    Invalid,
+}
+
+fn classify_assignment_update_entry(value: &str) -> EntryClassification {
+    let path = Path::new(value);
+    if path.is_absolute() {
+        return EntryClassification::Invalid;
+    }
+    let mut segments: Vec<String> = Vec::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::Normal(part) => match part.to_str() {
+                Some(segment) if !segment.is_empty() && segment != "." => {
+                    segments.push(segment.to_string());
+                }
+                _ => return EntryClassification::Invalid,
+            },
+            _ => return EntryClassification::Invalid,
+        }
+    }
+    if segments.len() < 2 {
+        return EntryClassification::Invalid;
+    }
+    match segments[0].as_str() {
+        "assignment" => EntryClassification::Assignment { segments },
+        "workspace" => EntryClassification::Workspace,
+        "knowledge" => EntryClassification::Knowledge,
+        _ => EntryClassification::Invalid,
+    }
+}
+
+fn read_existing_sha256(path: &Path) -> Option<String> {
+    fs::read(path).ok().map(|bytes| sha256_hex(&bytes))
 }
 
 fn validate_relative_document_path(value: &str) -> Result<RelativeDocumentPath, StorageError> {
