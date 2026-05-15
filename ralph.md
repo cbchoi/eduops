@@ -64,6 +64,7 @@ If such an action becomes necessary, stop and report a user-run command block wi
 | `SWENG-EDUTECH-STATE-TABLES` | `docs/02-design-planning/state-machine-implementation-tables.md` | M5 student lifecycle, assignment release, submission, sync conflict, authoritative time |
 | `SWENG-EDUTECH-REPO-WORKFLOW` | `docs/02-design-planning/repository-permission-workflow.md` | M5 assignment/workspace/knowledge boundary, submission workflow, conflict prevention |
 | `EDUOPS-M5-AUTH-SPEC-BLOCKER` | `docs/06-implementation/m5-auth-spec-blocker.md` | M5 scoped submission/review authorization implementation specification gap deferral and M5 gate scope constraint |
+| `SWENG-EDUTECH-EVAL-EXEC` | `docs/02-design-planning/evaluation-execution-profile.md` | M6 execution profiles, runner authority, sandbox controls, evaluation evidence schema seeds |
 
 ## 4. Ralph Cycle Protocol
 
@@ -200,7 +201,8 @@ RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence mu
 M5-T4 repository conflict contract RED/GREEN complete at 85ff379
 M5-AUTH-SPEC blocker recorded at dee97ec; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
 M5-COMPLETE accepted-constrained at b491147 for GATE-SLICE-D-ASSIGNMENT-SUBMISSION; scoped-authorization implementation deferred per EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED
-NEXT: M6-PREP advisory C/C++ runner auto-expansion (requires runner I/O contract; expect runner-spec blocker)
+M6-PREP advisory C/C++ runner queue complete at pending commit; entry criterion (evaluation runner I/O contract) is missing
+NEXT: M6-RUNNER-IO-SPEC runner I/O contract gap-closure blocker
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -274,7 +276,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M5-T4 | M5 | Add RED/GREEN repository conflict contract that rejects assignment-update writes outside `assignment/**` and never overwrites `workspace/**` or `knowledge/**` paths | `cargo test -p eduops_storage --test m5_repository_conflict_contract -- --nocapture` | unauthorized scope write fails safe; conflict evidence records affected paths/hashes/audit | done in current Ralph run |
 | M5-AUTH-SPEC | M5 | Close the scoped submission/review authorization implementation specification gap or record a blocker before claiming production submission/review authority | docs/control validation against `implementation-milestones.md` gap table and authorization anchors | M5 gate cannot overclaim production authorization if scoped-authorization spec remains weak | done in current Ralph run with blocker recorded |
 | M5-GATE | M5 | Run SLICE-D assignment publication/sync/submission state-machine gate and record controlled evidence summary, scoped per `EDUOPS-M5-AUTH-SPEC-BLOCKER` to fixture-local assignment release, submission state machine, and repository conflict acceptance only | repository-level validation plus focused M5 tests and docs link/JSON checks | M5 accepted for fixture-local assignment/submission state-machine boundary; scoped-authorization implementation explicitly out of scope; M6 advisory C/C++ runner unblocked when runner I/O contract is authored | done in current Ralph run |
-| M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | next |
+| M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates runner-I/O spec blocker/doc-prep tasks because entry criterion (runner I/O contract) is missing | done in current Ralph run |
+| M6-RUNNER-IO-SPEC | M6 | Close the evaluation runner I/O contract specification gap or record a blocker before any executable runner RED/GREEN work | docs/control validation against `implementation-milestones.md` gap table and `evaluation-execution-profile.md` | M6 cannot author executable runner behavior without an accepted runner I/O contract; blocker recorded under Ralph safety boundary | next |
+| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate only after `M6-RUNNER-IO-SPEC` is closed by an authorized human owner; no executable RED/GREEN rows queued under Ralph until the runner I/O contract is accepted | docs/control validation against `evaluation-execution-profile.md` and an authored runner I/O contract | M6 gate cannot be claimed under Ralph; remains pending until runner I/O contract authored and accepted | pending-after-M6-RUNNER-IO-SPEC-and-human-authored-spec |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
 | M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
 
@@ -340,6 +344,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M6-PREP advisory C/C++ runner auto-expansion with runner-spec blocker queued
+
+Prepare result:
+- Selected task: `M6-PREP` documentation/control auto-expansion under the milestone auto-expansion rule because `M5-COMPLETE` was accepted-constrained at `b491147` / reconciled at `6dcfdc5` and the active queue would otherwise leave the loop empty at a milestone boundary.
+- Controlled anchors checked: `implementation-milestones.md` §M6 entry criteria (M5 submission evidence accepted ✅; evaluation runner I/O contract authored and accepted ❌) and §6 milestone-gated gap table (`Evaluation runner I/O contract | M6 | The runner must define command layout, resource limits, sandbox boundary, and evidence schema before code`), `evaluation-execution-profile.md` §2–§5 (execution profiles, Windows sandbox controls, evaluation evidence schema seeds), current `ralph.md`, current Git state, `crates/eduops_runner/src/lib.rs`.
+- Codebase evidence checked: clean working tree at HEAD `6dcfdc5`; `crates/eduops_runner/src/lib.rs` contains only a `RunnerAdapter` trait stub with `adapter_id()` and no I/O contract. No `RunRequest`/`RunResult`/`ResourceLimits`/`SandboxProfile`/`RunnerEvidence` types exist. `evaluation-execution-profile.md` is `draft` and intentionally describes profiles/authority/sandbox controls/evidence schema seeds at a design level, not an executable runner I/O contract.
+- Consistency verdict: consistent. M6 entry criterion (evaluation runner I/O contract authored and accepted) is missing. The runner I/O contract specification must define command layout, toolchain selection, resource limits, sandbox boundary semantics, evidence schema JSON, error/timeout/OOM behavior, and audit-event requirements — that work crosses policy/safety authority Ralph does not hold. Authoring the runner I/O contract is therefore outside the Ralph non-delegable safety boundary, mirroring the `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` and `EDUOPS-M5-AUTH-SPEC-BLOCKER` precedents.
+- User-executed command required: no.
+- Planned validation: docs link/JSON sweep, `git diff --check`, queue presence check.
+
+Do result:
+- Changed files: `ralph.md`.
+- Control update summary: added `SWENG-EDUTECH-EVAL-EXEC` to §3 anchors; advanced current status to `M6-PREP done; M6-RUNNER-IO-SPEC next; M6-GATE pending-after-M6-RUNNER-IO-SPEC-and-human-authored-spec`; added `M6-PREP` (done), `M6-RUNNER-IO-SPEC` (next), and `M6-GATE` (pending-after) rows. The M6-GATE row explicitly records that it remains pending until the runner I/O contract is authored and accepted by an authorized human owner; Ralph shall not queue executable M6 RED/GREEN rows under the current safety boundary.
+- Scope boundary: M6 cannot produce any product-code increment under Ralph until the runner I/O contract is authored and accepted by a human owner. The M6-PREP control checkpoint records that the runner trait stub remains as-is and that the next executable Ralph row is to author the `EDUOPS-M6-RUNNER-IO-SPEC-BLOCKER` deferral document (mirroring `EDUOPS-M5-AUTH-SPEC-BLOCKER`). No live external action, no system-call sandbox setup, no compiler invocation, no host-process execution.
+- Validation: pass — local Markdown link sweep across `docs/` reported `bad_local_links=0`; `git diff --check` clean; required M6 queue anchors present.
+
+Reflection result:
+- Task-specific gate: M6 queue prepared; no behavior implemented; entry criterion remains open and recorded as a blocker checkpoint.
+- Potential issues: the evaluation execution profile document is draft and intentionally light on executable specification detail; treating it as the controlled baseline is consistent with M3/M5 expansion. The `M6-RUNNER-IO-SPEC` row will produce a recorded blocker (similar to `EDUOPS-M3-BRIDGE-SPEC-BLOCKER` and `EDUOPS-M5-AUTH-SPEC-BLOCKER`) when reached; alternatively, a human owner may author an evaluation runner I/O contract first and the blocker becomes unnecessary. Unsafe C/C++ execution and sandbox-misconfiguration risk are precisely why the runner I/O contract authority must be held by a human owner before any executable runner adapter is built under Ralph.
+- Success likelihood: 82% for `M6-RUNNER-IO-SPEC` because the blocker pattern is well-established (M3 bridge spec; M5 auth spec) and the scope is a clear documentation/control deferral, with the evaluation execution profile providing enough scaffolding to enumerate what is missing.
+- Continue decision: continue after local commit; the next executable Ralph row remains `M6-RUNNER-IO-SPEC`.
+- Next selected task: `M6-RUNNER-IO-SPEC` — author the runner I/O contract gap-closure blocker document under the Ralph safety boundary.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified by M6-PREP queue auto-expansion before commit
+- Last completed milestone/task: M6-PREP after docs/control commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pass — Markdown link sweep; `git diff --check`; queue presence check
+- Next command to run: author `docs/06-implementation/m6-runner-io-spec-blocker.md` mirroring the `m5-auth-spec-blocker.md` pattern with M6 gate scope constraint and required-follow-up checklist
+- Stop condition: none for the active queue; control update only
 
 ### 2026-05-15 KST — Ralph run: M5-GATE SLICE-D constrained-scope assignment publication/submission gate accepted-constrained
 
