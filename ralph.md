@@ -198,7 +198,7 @@ M5-T1/M5-T2 assignment release state machine RED/GREEN complete at f48c7af
 M5-T3 submission state machine RED/GREEN complete at 2eb609b
 RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
 M5-T4 repository conflict contract RED/GREEN complete at 85ff379
-M5-AUTH-SPEC blocker recorded at pending commit; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
+M5-AUTH-SPEC blocker recorded at dee97ec; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
 NEXT: M5-GATE SLICE-D constrained-scope assignment publication/sync/submission gate
 ```
 
@@ -364,9 +364,9 @@ Reflection result:
 - Next selected task: `M5-GATE` — SLICE-D constrained-scope assignment publication/sync/submission gate evidence summary.
 
 Resume checkpoint:
-- Current HEAD: pending commit after this reflection update
-- Working tree: `docs/06-implementation/m5-auth-spec-blocker.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
-- Last completed milestone/task: M5-AUTH-SPEC after commit
+- Current HEAD: `dee97ec` after M5-AUTH-SPEC commit; reconciled in a follow-up `docs:` commit
+- Working tree: clean after reconciliation commit
+- Last completed milestone/task: M5-AUTH-SPEC at `dee97ec`
 - Current in-progress task: none after commit
 - RED observed: not applicable; documentation/control gap-closure record
 - GREEN observed: not applicable; documentation/control gap-closure record
