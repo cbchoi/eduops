@@ -189,7 +189,8 @@ M4-T1/M4-T2 deterministic roster import RED/GREEN complete at 0edb19f
 M4-T3 identity binding lifecycle RED/GREEN complete at a6dd318
 M4-T4 local workspace provisioning RED/GREEN complete at 5a7d29c
 M4-T5 cross-student access control isolation RED/GREEN complete at 18d1057
-NEXT: M4-GATE SLICE-C roster/identity/workspace gate evidence summary
+M4-COMPLETE accepted-constrained at GATE-SLICE-C-ROSTER-IDENTITY-WORKSPACE pending commit
+NEXT: M5-PREP assignment publication/sync/submission state-machine auto-expansion
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -255,8 +256,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M4-T3 | M4 | Add RED/GREEN identity binding lifecycle contract for Imported/Invited/Bound transitions with duplicate-institutional-id and duplicate-github-username rejection | `cargo test -p eduops_domain --test m4_identity_binding_contract -- --nocapture` | duplicate rejected without override evidence; bound record links roster row to approved GitHub identity | done in current Ralph run |
 | M4-T4 | M4 | Add RED/GREEN local workspace provisioning handler that requires an accepted binding before writing the per-student workspace skeleton and records provisioning evidence | `cargo test -p eduops_storage --test m4_workspace_provisioning_contract -- --nocapture` | unaccepted binding fails safe; provisioning evidence includes audit event and workspace path; live external action remains false | done in current Ralph run |
 | M4-T5 | M4 | Add RED/GREEN access-control decision evidence that a student actor cannot read another student's protected workspace/binding state | `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` | cross-student read denied by default; decision evidence includes actor/scope/decision/audit event | done in current Ralph run |
-| M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | next |
-| M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
+| M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | done in current Ralph run |
+| M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | next |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
 | M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
@@ -309,6 +310,39 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M4-GATE SLICE-C roster/identity/workspace gate accepted-constrained
+
+Prepare result:
+- Selected task: `M4-GATE` SLICE-C roster/identity/workspace gate evidence summary — next safe row after M4-T5 completed at `18d1057` and queue current status reconciled at `1044721`.
+- Controlled anchors checked: `implementation-milestones.md` M4 acceptance gates, `roster-schema-and-identity-policy.md`, `access-control-authorization-model.md`, current `ralph.md`, current Git state, existing M2/M3 evidence-summary formats.
+- Codebase evidence checked: clean working tree at HEAD `1044721`; M4-T1..T5 local commits at `0edb19f`/`a6dd318`/`5a7d29c`/`18d1057`; constrained-scope wording prepared.
+- Consistency verdict: consistent. Gate records fixture-local acceptance with explicit non-claims for production identity provider, live GitHub identity verification, LMS connector, section-aware policy, TA-write delegation, retention/withdrawal/archive, submission/grade, audit-log persistence, and instructor approval UI.
+- User-executed command required: no.
+- Planned validation: focused M4 contracts and repository-level workspace gates.
+
+Do result:
+- Changed files: `docs/06-implementation/m4-slice-c-roster-identity-workspace-evidence.md` (new), `docs/INDEX.md`, `docs/README.md`, `ralph.md`.
+- Evidence summary: recorded `GATE-SLICE-C-ROSTER-IDENTITY-WORKSPACE` as accepted-constrained for deterministic roster import with PII-safe redaction, identity binding state machine with duplicate detection and override evidence, fixture-local per-student workspace provisioning, and default-deny cross-student access-control decision evidence. Explicit non-claims preserve all deferred lifecycle/section/retention/submission/grade work.
+- Validation: pass — `cargo fmt --all --check`; `npm run m0:check` (`desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, `fixture_corpus_status=ok`); `cargo test --workspace` reported `passed=65 failed=0 ignored=0`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` reported `6 passed`; `git diff --check` clean; docs link/JSON sweep reported `markdown_files=101`, `json_files=9`, `bad_local_links=0`, `bad_json_parse=0`.
+
+Reflection result:
+- Task-specific gate: passed-constrained. M4 is accepted for the fixture-local roster/identity/workspace/access-control scope.
+- Potential issues: section-aware contextual policy, scoped TA write delegation, audit-log persistence, retention/archive/withdrawal, and submission/grade authorization remain explicit follow-up items. The production PII denylist artifact remains unauthored; current PII guard uses an in-test denylist that should be replaced before classroom-like demos that use real student data. Identity binding does not yet track timestamps or separate approver-vs-actor; future audit-log persistence work should add those fields when their tests exist.
+- Success likelihood: 80% for `M5-PREP` if it stays a documentation/control checkpoint that inspects the M5 milestone section, state-machine implementation tables, and repository workflow anchors and creates executable RED/GREEN rows or records blocker/doc-prep tasks where anchors are weak.
+- Continue decision: continue after local commit; milestone auto-expansion rule activates next because M4 is accepted and queue advancement is safe.
+- Next selected task: `M5-PREP` — assignment publication, sync, and submission state-machine auto-expansion.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `docs/06-implementation/m4-slice-c-roster-identity-workspace-evidence.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M4-GATE after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; gate evidence summary
+- GREEN observed: focused M4 contracts and full repository validation passed
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`; docs link/JSON sweep
+- Next command to run: M5 milestone section, state-machine implementation tables, repository workflow, and authorization anchor inspection to expand M5 RED/GREEN rows or record a state-machine blocker
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M4-T5 cross-student access-control isolation
 
