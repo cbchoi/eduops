@@ -208,7 +208,8 @@ M6-RUNNER-IO-SPEC blocker recorded at f24339f; closed by Evaluation runner I/O c
 M6-PREP-RERUN advisory fixture-local M6 RED/GREEN queue expansion complete at e20904e; M6-T1 input-package contract is the next product-code row
 M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at e59edb6
 M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
-NEXT: M6-T3 — negative policy fixtures (timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, non-C/C++ profile rejection); after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
+M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at pending commit
+NEXT: M6-GATE — SLICE-E constrained advisory C/C++ runner gate; after M6-GATE, expand M8-PREP and M7-PREP in parallel-safe order
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -287,8 +288,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M6-PREP-RERUN | M6 | Re-read accepted [Evaluation runner I/O contract](docs/02-design-planning/evaluation-runner-io-contract.md), current `eduops_runner` crate, STD-M6 tests, and create executable fixture-local M6 task rows | validation-first doc/code inspection | creates `M6-T*` RED/GREEN rows scoped to advisory fixture-local runner behavior | done in current Ralph run |
 | M6-T1 | M6 | Add RED contract test for `RunnerInputPackage` field validation, allowed C/C++ language profiles, source-file fixture refs, and deterministic canonical-JSON SHA-256 | `cargo test -p eduops_runner --test m6_runner_io_contract -- --nocapture` | fails for missing input-package validation/canonical-hash types; STD-M6-001 covered | done in current Ralph run |
 | M6-T2 | M6 | Add RED/GREEN advisory compile/run result schema, command-plan evidence, and `RunnerEvidenceManifest` canonical JSON + hash; produced by an in-process fake executor only | `cargo test -p eduops_runner --test m6_runner_evidence_contract -- --nocapture` | success and compile-failure fixtures record distinct stdout/stderr SHA-256, command-plan SHA-256, manifest `advisory_only=true`/`official_grading_evidence=false`/`live_external_action=false`/`network_adapter_calls=0`/`host_wide_sandbox_mutation=false`; STD-M6-002/003/006 covered | done in current Ralph run |
-| M6-T3 | M6 | Add RED/GREEN negative policy fixtures for timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, and non-C/C++ profile rejection | `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture` | each negative fixture fails before host process start, records policy-violation evidence, and never marks `live_external_action=true`; STD-M6-004/005 covered | next |
-| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6-T1/T2/T3 complete and record constrained evidence summary | repository-level validation plus focused M6 runner I/O/evidence/policy tests and docs link/JSON checks | M6 accepted only for fixture-local advisory runner I/O/evidence/policy behavior; no official grading, host process execution, live external action, hosted runner, raw credential lookup, or host-wide sandbox mutation | pending-after-M6-fixture-tasks |
+| M6-T3 | M6 | Add RED/GREEN negative policy fixtures for timeout, output-cap manual-review, path-escape rejection, network-deny enforcement, and non-C/C++ profile rejection | `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture` | each negative fixture fails before host process start, records policy-violation evidence, and never marks `live_external_action=true`; STD-M6-004/005 covered | done in current Ralph run |
+| M6-GATE | M6 | Run SLICE-E advisory C/C++ runner gate after M6-T1/T2/T3 complete and record constrained evidence summary | repository-level validation plus focused M6 runner I/O/evidence/policy tests and docs link/JSON checks | M6 accepted only for fixture-local advisory runner I/O/evidence/policy behavior; no official grading, host process execution, live external action, hosted runner, raw credential lookup, or host-wide sandbox mutation | next |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue in parallel-safe order after M6-PREP-RERUN or M6-GATE, preserving clone-only/fake/mock/dry-run boundaries | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-parallel-after-M6-prep-safe-point |
 | M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates; may be planned in parallel with M7-PREP after M6 gate closes | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
 
@@ -354,6 +355,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M6-T3 advisory runner negative policy fixtures
+
+Prepare result:
+- Selected task: `M6-T3` negative policy fixtures — next safe row after M6-T2 completed at `a352910` and queue current status reconciled at `97cb413`.
+- Controlled anchors checked: `docs/02-design-planning/evaluation-runner-io-contract.md` §6 sandbox profile (network: deny, path_escape_policy: fail-before-exec, required_for_fixture_pass: working-directory-isolation/path-escape-deny/network-deny-evidence), §7 result statuses (`timeout`, `memory_exceeded`, `path_escape_rejected`, `network_rejected`, `manual_review`, `policy_rejected`, `run_failed`), §9 failure modes table, `docs/03-verification-validation/software-test-description.md` STD-M6-004/005, current `ralph.md`, current Git state at `97cb413`, the M6-T1 path-escape and language-profile rejects, M6-T2 fake executor and `RunnerEvidenceManifest`.
+- Codebase evidence checked: clean working tree at HEAD `97cb413`; no `SandboxProfileClaim`/`HostSandboxCapabilities`/`enforce_sandbox_policy` types in the runner crate.
+- Consistency verdict: consistent. Scope stays inside `eduops_runner`; sandbox policy enforcement is a deterministic comparison of host-capability strings against the profile's `required_for_fixture_pass` list and a check that `network_outbound_calls == 0` when `network == "deny"`. Timeout/memory_exceeded/run_failed/output-truncation are encoded as fake-executor seed values to keep tests independent of OS-level signaling. No host process is started, no real OS sandbox configuration is touched.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture`.
+
+Do result:
+- RED command/result: failed with `error[E0432]` unresolved imports for `HostSandboxCapabilities`, `SandboxProfileClaim`, `enforce_sandbox_policy`.
+- Changed files: `crates/eduops_runner/src/lib.rs`, `crates/eduops_runner/tests/m6_runner_policy_contract.rs`, `ralph.md`.
+- Implementation summary: added `SandboxProfileClaim` (profile_id/network/path_escape_policy/required_for_fixture_pass), `HostSandboxCapabilities` (available_controls/network_outbound_calls), `SandboxPolicyEvidence` (profile_id/controls_satisfied/network_adapter_calls/fail_before_exec/audit_event_id), and `enforce_sandbox_policy(&claim, &host)` that rejects network attempts with `EDUOPS_RUNNER_POLICY_NETWORK_REJECTED` when claim denies network and host reports outbound calls, rejects any missing required control with `EDUOPS_RUNNER_POLICY_CONTROL_UNAVAILABLE`, and otherwise emits sandbox-policy evidence with `audit_runner_policy_<profile_id>` audit id and `fail_before_exec=true` when `path_escape_policy == "fail-before-exec"`. M6-T1 already rejects path escapes and non-C/C++ profiles at the input-package boundary; the policy test reaffirms that those rejects happen before command planning.
+- Focused GREEN: `cargo test -p eduops_runner --test m6_runner_policy_contract -- --nocapture` passed all 9 cases (path-escape rejected before command planning, non-C/C++ profile rejected before command planning, sandbox policy accepts fixture-local controls with audit id, sandbox policy rejects missing required control, sandbox policy rejects network call attempt, timeout seed records timeout status in manifest, memory-exceeded seed records status with observed peak memory, output truncation routes to manual-review, runtime non-zero exit records `run_failed` status).
+- Repository validation: pass — `cargo fmt --all --check` clean after `cargo fmt --all`; `npm run m0:check` reported `desktop-ui_typecheck=ok`/`desktop-ui_build=ok`/`fixture_corpus_status=ok`; `cargo test --workspace` (M6-T1 10/10, M6-T2 5/5, M6-T3 9/9, plus existing M1..M5 contract counts) all green; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` reported `6 passed`; `git diff --check` clean.
+
+Reflection result:
+- Task-specific gate: passed for fixture-local advisory runner negative policy contract. Every negative path either fails before command planning (`EDUOPS_RUNNER_INPUT_PATH_ESCAPE`, `EDUOPS_RUNNER_LANGUAGE_UNSUPPORTED`) or before any execute call (`EDUOPS_RUNNER_POLICY_CONTROL_UNAVAILABLE`, `EDUOPS_RUNNER_POLICY_NETWORK_REJECTED`), or is encoded by the fake executor as a deterministic result status (`timeout`, `memory_exceeded`, `run_failed`, `manual_review`). The manifest's non-claim literals (`advisory_only=true`, `official_grading_evidence=false`, `live_external_action=false`, `network_adapter_calls=0`, `host_wide_sandbox_mutation=false`) remain stable across negative fixtures.
+- Potential issues: `enforce_sandbox_policy` does not yet feed into `execute_with_fake_runner`; a future task may wire a `policy_evidence` field into `RunnerEvidenceManifest`. Path-escape and non-C/C++ rejection on a host-runner adapter must still call `RunnerInputPackage::from_draft` before any command construction; the current design enforces this by construction because `RunnerCommandPlan::derive` only accepts a validated `RunnerInputPackage`. The fake executor does not currently record observed wall-time against the limit profile when status is `timeout`; the seed pattern accepts any plausible elapsed value, and a future test can assert `wall_time_ms >= wall_timeout_ms`.
+- Success likelihood: 80% for `M6-GATE` if scope records constrained acceptance for fixture-local advisory runner I/O/evidence/policy behavior with explicit non-claims for official grading, host-process execution, hosted runners, live external action, raw credential lookup, OS-level seccomp/namespaces/cgroups/Job-Object/AppContainer configuration, real toolchain selection, real timeout/memory enforcement, late-policy enforcement, instructor reopen workflow, and evaluator integration.
+- Continue decision: continue after local commit; runtime remains within the 5-hour budget and a safe `next` row (`M6-GATE`) remains.
+- Next selected task: `M6-GATE` — SLICE-E constrained advisory C/C++ runner gate evidence summary.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_runner/src/lib.rs`, `crates/eduops_runner/tests/m6_runner_policy_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M6-T3 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved sandbox-policy imports in `m6_runner_policy_contract`
+- GREEN observed: 9/9 focused tests pass in `m6_runner_policy_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: author `docs/06-implementation/m6-slice-e-advisory-cpp-runner-evidence.md` with the constrained-scope acceptance and rerun repository-level validation
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M6-T2 advisory compile/run result, command plan, and evidence manifest
 

@@ -521,6 +521,66 @@ pub fn execute_with_fake_runner(
     })
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SandboxProfileClaim {
+    pub profile_id: String,
+    pub network: String,
+    pub path_escape_policy: String,
+    pub required_for_fixture_pass: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostSandboxCapabilities {
+    pub available_controls: Vec<String>,
+    pub network_outbound_calls: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SandboxPolicyEvidence {
+    pub profile_id: String,
+    pub controls_satisfied: Vec<String>,
+    pub network_adapter_calls: u32,
+    pub fail_before_exec: bool,
+    pub audit_event_id: String,
+}
+
+pub fn enforce_sandbox_policy(
+    claim: &SandboxProfileClaim,
+    host: &HostSandboxCapabilities,
+) -> Result<SandboxPolicyEvidence, RunnerError> {
+    if claim.network == "deny" && host.network_outbound_calls > 0 {
+        return Err(RunnerError::new(
+            "EDUOPS_RUNNER_POLICY_NETWORK_REJECTED",
+            format!(
+                "sandbox profile `{}` denies network, but host reported {} outbound calls",
+                claim.profile_id, host.network_outbound_calls
+            ),
+        ));
+    }
+    let mut controls_satisfied = Vec::new();
+    for required in &claim.required_for_fixture_pass {
+        if host.available_controls.iter().any(|c| c == required) {
+            controls_satisfied.push(required.clone());
+        } else {
+            return Err(RunnerError::new(
+                "EDUOPS_RUNNER_POLICY_CONTROL_UNAVAILABLE",
+                format!(
+                    "sandbox profile `{}` requires control `{}` which the host does not provide",
+                    claim.profile_id, required
+                ),
+            ));
+        }
+    }
+    let audit_event_id = format!("audit_runner_policy_{}", claim.profile_id);
+    Ok(SandboxPolicyEvidence {
+        profile_id: claim.profile_id.clone(),
+        controls_satisfied,
+        network_adapter_calls: host.network_outbound_calls,
+        fail_before_exec: claim.path_escape_policy == "fail-before-exec",
+        audit_event_id,
+    })
+}
+
 fn require_field(name: &str, value: &str) -> Result<(), RunnerError> {
     if value.trim().is_empty() {
         return Err(RunnerError::new(
