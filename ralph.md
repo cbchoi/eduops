@@ -177,7 +177,7 @@ M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference 
 M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at 17b07c0
 M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
 M3-T3 operation journal replay RED/GREEN complete at e441d71
-M3-T4 local document materialization RED/GREEN pending commit
+M3-T4 local document materialization RED/GREEN complete at 92e0d26
 NEXT: M3-T5 Korean code/table fixture projection RED contract
 ```
 
