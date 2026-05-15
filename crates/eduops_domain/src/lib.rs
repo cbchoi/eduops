@@ -941,6 +941,202 @@ fn canonical_roster_evidence_json(
     out
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdentityBindingStatus {
+    Invited,
+    Bound,
+}
+
+impl IdentityBindingStatus {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Invited => "invited",
+            Self::Bound => "bound",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentityBindingOverride {
+    pub actor: String,
+    pub reason: String,
+    pub approval_ref: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentityBinding {
+    pub schema_version: String,
+    pub course_id: String,
+    pub student_internal_id: String,
+    pub status: IdentityBindingStatus,
+    pub approved_github_username: Option<String>,
+    pub github_username_sha256: Option<String>,
+    pub actor: String,
+    pub override_evidence: Option<IdentityBindingOverride>,
+    pub audit_event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentityBindingError {
+    pub code: String,
+    pub message: String,
+}
+
+impl IdentityBindingError {
+    #[must_use]
+    pub fn new(code: impl Into<String>) -> Self {
+        let code = code.into();
+        Self {
+            message: code.clone(),
+            code,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct IdentityBindingRegistry {
+    bindings: Vec<IdentityBinding>,
+}
+
+impl IdentityBindingRegistry {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn invite(
+        &mut self,
+        record: &RosterRecord,
+        actor: &str,
+    ) -> Result<IdentityBinding, IdentityBindingError> {
+        if record.course_id.trim().is_empty() || record.student_internal_id.trim().is_empty() {
+            return Err(IdentityBindingError::new(
+                "EDUOPS_IDENTITY_MISSING_REQUIRED_FIELD",
+            ));
+        }
+        if let Some(existing) = self
+            .bindings
+            .iter()
+            .find(|b| b.student_internal_id == record.student_internal_id)
+        {
+            let existing_username = existing.approved_github_username.as_deref();
+            let new_claim = record.github_username_claimed.as_deref();
+            if existing_username.is_some() && new_claim != existing_username {
+                return Err(IdentityBindingError::new(
+                    "EDUOPS_IDENTITY_DUPLICATE_INTERNAL_ID",
+                ));
+            }
+            return Err(IdentityBindingError::new(
+                "EDUOPS_IDENTITY_INVALID_TRANSITION",
+            ));
+        }
+        let binding = IdentityBinding {
+            schema_version: ROSTER_SCHEMA_VERSION.to_string(),
+            course_id: record.course_id.clone(),
+            student_internal_id: record.student_internal_id.clone(),
+            status: IdentityBindingStatus::Invited,
+            approved_github_username: None,
+            github_username_sha256: None,
+            actor: actor.to_string(),
+            override_evidence: None,
+            audit_event_id: format!("audit_identity_invite_{}", record.student_internal_id),
+        };
+        self.bindings.push(binding.clone());
+        Ok(binding)
+    }
+
+    pub fn bind(
+        &mut self,
+        record: &RosterRecord,
+        approved_github_username: &str,
+        actor: &str,
+    ) -> Result<IdentityBinding, IdentityBindingError> {
+        self.bind_internal(record, approved_github_username, actor, None)
+    }
+
+    pub fn bind_with_override(
+        &mut self,
+        record: &RosterRecord,
+        approved_github_username: &str,
+        actor: &str,
+        override_evidence: IdentityBindingOverride,
+    ) -> Result<IdentityBinding, IdentityBindingError> {
+        if override_evidence.actor.trim().is_empty()
+            || override_evidence.reason.trim().is_empty()
+            || override_evidence.approval_ref.trim().is_empty()
+        {
+            return Err(IdentityBindingError::new(
+                "EDUOPS_IDENTITY_OVERRIDE_EVIDENCE_INCOMPLETE",
+            ));
+        }
+        self.bind_internal(
+            record,
+            approved_github_username,
+            actor,
+            Some(override_evidence),
+        )
+    }
+
+    fn bind_internal(
+        &mut self,
+        record: &RosterRecord,
+        approved_github_username: &str,
+        actor: &str,
+        override_evidence: Option<IdentityBindingOverride>,
+    ) -> Result<IdentityBinding, IdentityBindingError> {
+        if approved_github_username.trim().is_empty() {
+            return Err(IdentityBindingError::new(
+                "EDUOPS_IDENTITY_MISSING_REQUIRED_FIELD",
+            ));
+        }
+        let position = self
+            .bindings
+            .iter()
+            .position(|b| b.student_internal_id == record.student_internal_id)
+            .ok_or_else(|| IdentityBindingError::new("EDUOPS_IDENTITY_INVALID_TRANSITION"))?;
+        if self.bindings[position].status != IdentityBindingStatus::Invited {
+            return Err(IdentityBindingError::new(
+                "EDUOPS_IDENTITY_INVALID_TRANSITION",
+            ));
+        }
+        let conflict = self.bindings.iter().any(|b| {
+            b.approved_github_username.as_deref() == Some(approved_github_username)
+                && b.student_internal_id != record.student_internal_id
+        });
+        if conflict && override_evidence.is_none() {
+            return Err(IdentityBindingError::new(
+                "EDUOPS_IDENTITY_DUPLICATE_GITHUB_USERNAME",
+            ));
+        }
+        let audit_prefix = if override_evidence.is_some() {
+            "audit_identity_bind_override_"
+        } else {
+            "audit_identity_bind_"
+        };
+        let binding = IdentityBinding {
+            schema_version: ROSTER_SCHEMA_VERSION.to_string(),
+            course_id: record.course_id.clone(),
+            student_internal_id: record.student_internal_id.clone(),
+            status: IdentityBindingStatus::Bound,
+            approved_github_username: Some(approved_github_username.to_string()),
+            github_username_sha256: Some(sha256_hex(approved_github_username.as_bytes())),
+            actor: actor.to_string(),
+            override_evidence,
+            audit_event_id: format!("{audit_prefix}{}", record.student_internal_id),
+        };
+        self.bindings[position] = binding.clone();
+        Ok(binding)
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> Vec<IdentityBinding> {
+        let mut sorted = self.bindings.clone();
+        sorted.sort_by(|a, b| a.student_internal_id.cmp(&b.student_internal_id));
+        sorted
+    }
+}
+
 fn pii_denylist_hit(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();
     lower.contains("ssn=") || lower.contains("password=") || lower.contains("ghp_")
