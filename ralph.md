@@ -118,7 +118,7 @@ Stop if success likelihood is below 75%.
 Ralph shall support two safe execution cadences:
 
 1. **Checkpoint cadence** for ordinary `ralph go` / `continue` requests in this Discord thread: execute one coherent RED/GREEN/reflection/local-commit unit, or one documentation/control `PREP` unit, then stop with a durable resume checkpoint.
-2. **Continuous cadence** for explicit `go ralph to the end`, `ralph loop`, tmux-backed Ralph, cron-backed Ralph, or another explicit long-run request: continue through the prepared queue and milestone auto-expansion checkpoints until a stop condition occurs, the runtime limit is reached, or no safe task can be produced.
+2. **Continuous cadence** for explicit `go ralph to the end`, `ralph loop`, tmux-backed Ralph, cron-backed Ralph, or another explicit long-run request: continue through the prepared queue and milestone auto-expansion checkpoints until a stop condition occurs, the runtime limit is reached, or no safe task can be produced. In continuous cadence, a clean commit, green validation gate, or safe checkpoint is not a stop condition while this file still contains a safe `next` row or a prerequisite-satisfied safe `pending` row. Before stopping in continuous cadence, Ralph shall re-read Section 8, run the stop preflight in Section 13, and record the concrete stop reason in Section 12.
 
 At the start of every run, Ralph shall reconstruct state in this order:
 
@@ -195,6 +195,7 @@ M4-COMPLETE accepted-constrained at 516da01 for GATE-SLICE-C-ROSTER-IDENTITY-WOR
 M5-PREP assignment publication/sync/submission state-machine queue complete at 94ac148
 M5-T1/M5-T2 assignment release state machine RED/GREEN complete at f48c7af
 M5-T3 submission state machine RED/GREEN complete at 2eb609b
+RALPH-CONTINUOUS-STOP-FIX pending commit: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
 NEXT: M5-T4 repository conflict contract RED contract
 ```
 
@@ -309,6 +310,20 @@ If a future `PREP` detects a weak/missing anchor, Ralph shall add a blocker or d
 
 ## 10. Stop Conditions
 
+### 10.1 Stop preflight for continuous/tmux cadence
+
+Before stopping a tmux-backed or other continuous Ralph run, Ralph shall perform this preflight and record the result in the Reflection Log:
+
+1. run `git status --short --branch` and confirm whether the working tree is clean or classify dirty state;
+2. re-read Section 8 Active Task Queue and Section 11 latest Reflection Log from disk;
+3. find any row marked `next` or any prerequisite-satisfied safe `pending` row;
+4. if a safe row exists, runtime remains, and no non-delegable/user-executed action is required, Ralph shall continue to that row instead of stopping;
+5. stop only if one of Section 10.2 conditions is true, and name that specific condition.
+
+A safe checkpoint, clean commit, green repository validation, substantial progress, or completed milestone gate is not a stop condition by itself during continuous/tmux cadence.
+
+### 10.2 Stop conditions
+
 Stop and report when any condition occurs:
 
 1. success likelihood < 75%;
@@ -321,6 +336,29 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph control fix: continuous tmux stop preflight
+
+Diagnosis:
+- EduOps tmux Ralph ended with exit code 0 at `eb5861f`, clean working tree, and a valid next row: `M5-T4` repository conflict contract.
+- The stop was therefore not caused by validation failure, dirty state, low success likelihood, missing context, or a non-delegable action.
+- Root cause: the control instructions still allowed the agent to treat a clean safe checkpoint after substantial progress as a sufficient stopping point, even in tmux-backed continuous cadence. This conflicted with the intended `/ralph-tmux eduops ...` behavior: continue while safe `next`/`pending` rows remain and runtime remains.
+
+Control change:
+- Added a tmux-continuation rule to `AGENTS.md`.
+- Strengthened Section 4.4 continuous cadence: clean commit / green gate / safe checkpoint is not a stop condition while safe work remains.
+- Added Section 10.1 stop preflight requiring Ralph to re-read the queue before stopping and continue if a safe row remains.
+- Current safe next task remains `M5-T4`.
+
+Validation:
+- Documentation/control-only change.
+- Required validation: Markdown fence balance and `git diff --check`.
+
+Reflection result:
+- Success likelihood: 90% that the next tmux run continues into `M5-T4` instead of stopping at the previous checkpoint, because both repo-level instructions and `ralph.md` now prohibit that stop reason.
+- Continue decision: after this control commit, resume with `/ralph-tmux eduops claude`.
+- Next command to run: `cargo test -p eduops_storage --test m5_repository_conflict_contract -- --nocapture`.
+- Stop condition: none for the active queue; control update only.
 
 ### 2026-05-15 KST — Ralph run: M5-T3 submission state machine
 
@@ -719,7 +757,7 @@ Do result:
 
 Reflection result:
 - Task-specific gate: passed for Korean text, code-block, and table fixture projection contracts with deterministic output.
-- Potential issues: GFM table projection assumes that header/row cells contain no embedded `|` characters and no embedded newlines; future hardening should escape or fail-safe on those characters. Code block projection does not detect or escape source content that itself contains a closing ``` fence; until a contract test asserts that behavior, it remains a known projection edge case. `image`, `diagram`, `experiment`, `decision`, `reflection`, `reference`, `export_placeholder`, and `move_block`/`attach_asset`/`validate_block`/`bind_export` journal operations remain out of scope for this milestone. Manifest warnings still always empty because the supported subset is lossless under current projection.
+- Potential issues: GFM table projection assumes that header/row cells contain no embedded `|` characters and no embedded newlines; future hardening should escape or fail-safe on those characters. Code block projection does not detect or escape source content that itself contains a closing triple-backtick fence; until a contract test asserts that behavior, it remains a known projection edge case. `image`, `diagram`, `experiment`, `decision`, `reflection`, `reference`, `export_placeholder`, and `move_block`/`attach_asset`/`validate_block`/`bind_export` journal operations remain out of scope for this milestone. Manifest warnings still always empty because the supported subset is lossless under current projection.
 - Success likelihood: 78% for `M3-BRIDGE-SPEC` if scope stays a controlled documentation/control checkpoint that records the editor adapter bridge specification status (accepted/weak/missing) and explicitly scopes editor integration in or out of M3 gate without inventing implementation work.
 - Continue decision: continue after local commit; runtime remains within the 5-hour budget and the next safe task is prepared as a documentation/control checkpoint.
 - Next selected task: `M3-BRIDGE-SPEC` — editor adapter bridge gap closure.

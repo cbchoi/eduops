@@ -31,9 +31,11 @@ Required sequence:
 9. Commit each completed coherent increment locally after gates pass.
 10. Stop with a durable resume checkpoint when iteration/context limits, validation failures, low success likelihood, or unsafe actions are encountered.
 
-## Iteration-limit rule
+## Iteration-limit and tmux-continuation rule
 
-Hermes iteration limits and Discord context compaction are expected runtime constraints. Do not attempt one large unbounded Ralph run. Each loop should complete at most one coherent RED/GREEN/reflection/commit unit unless `ralph.md` explicitly identifies several small already-safe units and the runtime budget remains sufficient.
+Hermes iteration limits and Discord context compaction are expected runtime constraints. Ordinary in-thread `ralph go` / `continue` requests should complete at most one coherent RED/GREEN/reflection/commit unit unless `ralph.md` explicitly identifies several small already-safe units and the runtime budget remains sufficient.
+
+For tmux-backed EduOps Ralph runs, the cadence is different: continue through the selected safe `next` row, subsequent safe `pending` rows, and milestone auto-expansion checkpoints until an explicit stop condition occurs. A clean local commit or safe checkpoint is not itself a stop condition when `ralph.md` still contains a safe `next` or prerequisite-satisfied `pending` row. Before stopping, tmux-backed Ralph must re-read `ralph.md`, check the Active Task Queue for remaining safe rows, and record the concrete stop reason. If a safe next task exists and runtime remains, continue instead of reporting completion.
 
 If interrupted or resumed, start from `ralph.md` and Git state rather than from conversation memory.
 
