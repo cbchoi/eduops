@@ -414,9 +414,9 @@ Reflection result:
 - Next selected task: none under Ralph. Required user-executed follow-up listed in §7 NEXT.
 
 Resume checkpoint:
-- Current HEAD: pending commit after this reflection update
-- Working tree: `ralph.md` modified with §7 current status update and §11 reflection log entry; ready to commit after validation
-- Last completed milestone/task: M7-GATE at `12606fc` (accepted-constrained); auto-PREP control update at `2a11866`
+- Current HEAD: `3bedbf4 docs: record stop preflight after auto-PREP rule activation`
+- Working tree: clean after commit
+- Last completed milestone/task: M7-GATE at `12606fc` (accepted-constrained); auto-PREP control update at `2a11866`; stop preflight at `3bedbf4`
 - Current in-progress task: none after commit
 - RED observed: not applicable; stop preflight only
 - GREEN observed: not applicable; stop preflight only
