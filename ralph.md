@@ -195,7 +195,7 @@ M4-COMPLETE accepted-constrained at 516da01 for GATE-SLICE-C-ROSTER-IDENTITY-WOR
 M5-PREP assignment publication/sync/submission state-machine queue complete at 94ac148
 M5-T1/M5-T2 assignment release state machine RED/GREEN complete at f48c7af
 M5-T3 submission state machine RED/GREEN complete at 2eb609b
-RALPH-CONTINUOUS-STOP-FIX pending commit: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
+RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
 NEXT: M5-T4 repository conflict contract RED contract
 ```
 
