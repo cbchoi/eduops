@@ -196,7 +196,7 @@ M5-PREP assignment publication/sync/submission state-machine queue complete at 9
 M5-T1/M5-T2 assignment release state machine RED/GREEN complete at f48c7af
 M5-T3 submission state machine RED/GREEN complete at 2eb609b
 RALPH-CONTINUOUS-STOP-FIX complete at 071eef6: tmux-backed continuous cadence must not stop at a clean checkpoint while M5-T4 or another safe `next`/`pending` row exists
-M5-T4 repository conflict contract RED/GREEN complete at pending commit
+M5-T4 repository conflict contract RED/GREEN complete at 85ff379
 NEXT: M5-AUTH-SPEC scoped submission/review authorization specification gap-closure
 ```
 
@@ -363,9 +363,9 @@ Reflection result:
 - Next selected task: `M5-AUTH-SPEC` — close the scoped submission/review authorization implementation specification gap by inspecting the `access-control-authorization-model.md` AC-006/AC-011/AC-013 rows and the `implementation-milestones.md` gap table; produce a controlled blocker document (`docs/06-implementation/m5-auth-spec-blocker.md`) if the spec is still weak, mirroring the M3 bridge-spec deferral pattern.
 
 Resume checkpoint:
-- Current HEAD: pending commit after this reflection update
-- Working tree: `crates/eduops_storage/src/lib.rs`, `crates/eduops_storage/tests/m5_repository_conflict_contract.rs`, and `ralph.md` modified and ready to commit after validation
-- Last completed milestone/task: M5-T4 after commit
+- Current HEAD: `85ff379` after M5-T4 commit; reconciled in a follow-up `docs:` commit
+- Working tree: clean after reconciliation commit
+- Last completed milestone/task: M5-T4 at `85ff379`
 - Current in-progress task: none after commit
 - RED observed: unresolved `ApplyAssignmentUpdateRequest`/`AssignmentUpdateEntry` imports and missing `apply_assignment_update` method in `m5_repository_conflict_contract`
 - GREEN observed: 9/9 focused tests pass in `m5_repository_conflict_contract`
