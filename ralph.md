@@ -185,7 +185,7 @@ M3-T5 Korean code/table fixture projection RED/GREEN complete at 4ff534e
 M3-BRIDGE-SPEC blocker recorded at 6718659; M3-GATE scope constrained to canonical domain/storage/projection acceptance only
 M3-COMPLETE accepted-constrained at ae20cc8 for GATE-SLICE-B-CANONICAL-DOCUMENT; editor adapter bridge implementation deferred per EDUOPS-DEC-M3-BRIDGE-SPEC-DEFERRED
 M4-PREP roster/identity/workspace provisioning queue complete at 2e5e272
-M4-T1/M4-T2 deterministic roster import RED/GREEN pending commit
+M4-T1/M4-T2 deterministic roster import RED/GREEN complete at 0edb19f
 NEXT: M4-T3 identity binding lifecycle RED contract
 ```
 
