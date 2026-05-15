@@ -174,7 +174,7 @@ M0-COMPLETE at be8c73c
 M1-COMPLETE at c2621f6
 M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence package build/evidence/ui-shell-slice-a/desktop-local-linux-20260515-012840
 M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference gate
-M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244
+M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at pending commit
 NEXT: M3-T1 canonical block document RED contract
 ```
 
@@ -233,7 +233,13 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | pending |
 | M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | pending |
 | M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | pending |
+| M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | pending |
 | M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted; M4 roster/workspace milestone unblocked | pending |
+| M4-PREP | M4 | Auto-expand roster, identity, and workspace provisioning queue after M3 gate | validation-first inspection of M4 milestone section and roster/access-control anchors | creates executable M4 task rows or blocker/doc-prep tasks | pending-after-M3-GATE |
+| M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
+| M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
+| M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
+| M8-PREP | M8 | Auto-expand export fixture and DEMO-1 evidence queue after M3/M5/M6 gates | validation-first inspection of M8 milestone section and export/demo anchors | creates executable M8 task rows or exporter-spec blocker/doc-prep tasks | pending-after-M3-M5-M6-GATE |
 
 ## 9. Milestone Backlog Summary
 
@@ -247,6 +253,27 @@ M6  — Advisory C/C++ runner after M5 and runner I/O contract
 M7  — GitHub clone-only adapter after M2, live disabled
 M8  — Export fixture and DEMO-1 evidence after M3/M5/M6/export spec
 ```
+
+### 9.1 Downstream Expansion Plan
+
+The Active Task Queue intentionally contains downstream `PREP` placeholders so the loop does not become empty after a gate. These placeholders are not permission to skip prerequisites or implement future product behavior early. They are control checkpoints that become executable only when their dependency gate is accepted and the working tree is clean.
+
+Expansion sequence:
+
+1. `M3-GATE` accepted -> execute `M4-PREP` to inspect roster schema, identity policy, access-control anchors, current domain/storage/UI boundaries, and create M4 RED/GREEN tasks.
+2. `M4-GATE` accepted -> execute `M5-PREP` to inspect state-machine tables, repository workflow anchors, authorization/observability gaps, and create M5 RED/GREEN tasks.
+3. `M5-GATE` accepted -> execute `M6-PREP` to inspect evaluation execution profile and runner I/O readiness, then create M6 RED/GREEN tasks or a runner-spec blocker.
+4. `M2` is already accepted; execute `M7-PREP` only at the selected safe integration point, preserving clone-only/fake/mock/dry-run boundaries and no live GitHub action.
+5. `M3`, `M5`, and `M6` accepted -> execute `M8-PREP` to inspect export/demo anchors and create export fixture/DEMO-1 tasks or exporter-spec blockers.
+
+Known gap-closure checkpoints:
+
+- `M3-BRIDGE-SPEC`: editor adapter bridge specification must be accepted or explicitly scoped out before full M3 gate claims editor integration.
+- `M5-AUTH-SPEC`: authorization implementation details must be executable before submission/review state is claimed beyond local fixtures.
+- `M6-RUNNER-IO-SPEC`: runner command, limits, sandbox boundary, and evidence schema must be accepted before advisory runner implementation.
+- `M8-EXPORT-SPEC`: exporter implementation and rendering pipeline specifications must be accepted before DOCX/HWPX or DEMO-1 claims.
+
+If a future `PREP` detects a weak/missing anchor, Ralph shall add a blocker or documentation-prep row and stop at that checkpoint rather than leaving the queue empty or inventing implementation work.
 
 ## 10. Stop Conditions
 
@@ -262,6 +289,38 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph control update: downstream expansion queue plan
+
+Prepare result:
+- Selected task: control-plan update requested by the user because future Ralph execution should not report an empty queue at milestone boundaries.
+- Controlled anchors checked: current `ralph.md`, M3 active queue, milestone backlog summary, `docs/06-implementation/implementation-milestones.md` M3-M8 sections, milestone gap-closure table, and current Git state at `c26465d`.
+- Consistency verdict: consistent. M3 already has executable tasks, but M4-M8 were backlog-only. Adding downstream `PREP` placeholders gives Ralph a safe control action after gates without authorizing premature product-code implementation.
+- User-executed command required: no.
+
+Do result:
+- Changed files: `ralph.md`.
+- Added `M3-BRIDGE-SPEC` before `M3-GATE` so the editor adapter bridge specification gap is closed or explicitly blocked before full M3 claims.
+- Added downstream `M4-PREP`, `M5-PREP`, `M6-PREP`, `M7-PREP`, and `M8-PREP` placeholder rows with dependency-qualified statuses.
+- Added Section 9.1 Downstream Expansion Plan describing when each placeholder becomes executable and which gap-closure checkpoints must be created if anchors remain weak.
+
+Reflection result:
+- Task-specific gate: pending validation and local commit after this reflection update.
+- Potential issues: downstream `PREP` rows are control checkpoints only; Ralph must not start M4-M8 implementation before prerequisite gates are accepted.
+- Success likelihood: 89% because the queue now remains resumable after gates while preserving milestone dependencies and safety boundaries.
+- Continue decision: stop after local commit; next product-code run remains `M3-T1`.
+- Next selected task: `M3-T1` — canonical block document RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: downstream expansion queue planning after commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; documentation/control checkpoint only
+- GREEN observed: not applicable; documentation/control checkpoint only
+- Quality gate status: pending Markdown fence sanity check, downstream queue presence check, and `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture`
+- Stop condition: control update checkpoint
 
 ### 2026-05-15 KST — Ralph control update: executable loop cadence and checkpointing
 
