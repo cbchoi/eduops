@@ -268,6 +268,117 @@ impl BlockDocumentError {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EditOperationKind {
+    InsertBlock {
+        block: EditorBlock,
+    },
+    UpdateBlock {
+        block_id: String,
+        payload: BlockPayload,
+    },
+    DeleteBlock {
+        block_id: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditOperation {
+    pub op_id: String,
+    pub document_id: String,
+    pub base_revision_id: String,
+    pub actor_id: String,
+    pub timestamp: String,
+    pub path_scope: OwnerScope,
+    pub kind: EditOperationKind,
+    pub resulting_revision_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentJournalState {
+    pub document: BlockDocument,
+    pub tombstoned_block_ids: Vec<String>,
+    pub current_revision_id: String,
+}
+
+pub fn replay_journal(
+    initial: BlockDocument,
+    operations: &[EditOperation],
+) -> Result<DocumentJournalState, BlockDocumentError> {
+    if initial.schema_version != BLOCK_SCHEMA_VERSION {
+        return Err(BlockDocumentError::new(
+            "EDUOPS_DOMAIN_BLOCK_SCHEMA_VERSION",
+        ));
+    }
+
+    let mut document = initial;
+    let mut tombstoned: Vec<String> = Vec::new();
+    let mut current_revision = "rev_000".to_string();
+
+    for op in operations {
+        if op.document_id != document.document_id {
+            return Err(BlockDocumentError::new(
+                "EDUOPS_DOMAIN_JOURNAL_DOCUMENT_MISMATCH",
+            ));
+        }
+        if op.base_revision_id != current_revision {
+            return Err(BlockDocumentError::new(
+                "EDUOPS_DOMAIN_JOURNAL_REVISION_CHAIN",
+            ));
+        }
+        match &op.kind {
+            EditOperationKind::InsertBlock { block } => {
+                if document.blocks.iter().any(|b| b.block_id == block.block_id) {
+                    return Err(BlockDocumentError::new(
+                        "EDUOPS_DOMAIN_JOURNAL_DUPLICATE_INSERT",
+                    ));
+                }
+                if tombstoned.iter().any(|id| id == &block.block_id) {
+                    return Err(BlockDocumentError::new(
+                        "EDUOPS_DOMAIN_JOURNAL_DUPLICATE_INSERT",
+                    ));
+                }
+                document.blocks.push(block.clone());
+            }
+            EditOperationKind::UpdateBlock { block_id, payload } => {
+                if tombstoned.iter().any(|id| id == block_id) {
+                    return Err(BlockDocumentError::new(
+                        "EDUOPS_DOMAIN_JOURNAL_TOMBSTONED_BLOCK",
+                    ));
+                }
+                let target = document
+                    .blocks
+                    .iter_mut()
+                    .find(|b| &b.block_id == block_id)
+                    .ok_or_else(|| {
+                        BlockDocumentError::new("EDUOPS_DOMAIN_JOURNAL_UNKNOWN_BLOCK")
+                    })?;
+                target.payload = payload.clone();
+            }
+            EditOperationKind::DeleteBlock { block_id } => {
+                let position = document
+                    .blocks
+                    .iter()
+                    .position(|b| &b.block_id == block_id)
+                    .ok_or_else(|| {
+                        BlockDocumentError::new("EDUOPS_DOMAIN_JOURNAL_UNKNOWN_BLOCK")
+                    })?;
+                document.blocks.remove(position);
+                if !tombstoned.iter().any(|id| id == block_id) {
+                    tombstoned.push(block_id.clone());
+                }
+            }
+        }
+        current_revision = op.resulting_revision_id.clone();
+    }
+
+    Ok(DocumentJournalState {
+        document,
+        tombstoned_block_ids: tombstoned,
+        current_revision_id: current_revision,
+    })
+}
+
 pub fn project_document(
     document: &BlockDocument,
 ) -> Result<BlockDocumentProjection, BlockDocumentError> {

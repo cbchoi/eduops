@@ -176,7 +176,8 @@ M1A accepted by GATE-UI-SHELL-DEMO-SLICE-A at controlled Linux desktop evidence 
 M2-COMPLETE at ca6f8cb for local fixture configuration and credential-reference gate
 M3-PREP complete at 96ecaae; Ralph milestone auto-expansion rule active at 9100244; downstream PREP placeholders planned at 17b07c0
 M3-T1/M3-T2 canonical block document RED/GREEN complete at 8c2226f
-NEXT: M3-T3 operation journal replay RED contract
+M3-T3 operation journal replay RED/GREEN pending commit
+NEXT: M3-T4 local document materialization RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -231,8 +232,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M3-PREP | M3 | Re-read canonical document storage, block schema, fixture corpus, source boundaries, and define first executable M3 task queue | validation-first doc/code inspection | M3 queue prepared without product behavior | done in current Ralph run |
 | M3-T1 | M3 | Add RED contract test for canonical `BlockDocument` and deterministic Markdown projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | fails for missing document/block/projection types | done in current Ralph run |
 | M3-T2 | M3 | Implement minimal `BlockDocument`, `EditorBlock`, deterministic canonical JSON, Markdown projection, and SHA-256 projection hash | `cargo test -p eduops_domain --test m3_block_document_contract -- --nocapture` | identical input produces identical canonical JSON and Markdown projection hash | done in current Ralph run |
-| M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | next |
-| M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | pending |
+| M3-T3 | M3 | Add RED/GREEN operation journal replay contract for insert/update/delete with stable block IDs | `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` | journal replays to same canonical state; tombstones do not erase evidence before checkpoint | done in current Ralph run |
+| M3-T4 | M3 | Add RED/GREEN local document materialization contract for `.eduops.json`, `.md`, and `.manifest.json` | `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture` | source JSON remains truth; Markdown is derived; manifest records source/projection hashes and warnings | next |
 | M3-T5 | M3 | Add Korean text, code block, and table projection fixtures | `cargo test -p eduops_domain --test m3_projection_fixture_contract -- --nocapture` | Korean text/code/table fixtures have stable block IDs and deterministic projection output | pending |
 | M3-BRIDGE-SPEC | M3 | Close the editor adapter bridge specification gap or record a blocker before claiming full M3 gate | docs/control validation against `implementation-milestones.md` gap table and editor bridge anchors | M3 gate cannot overclaim editor integration if bridge spec remains weak | pending |
 | M3-GATE | M3 | Run SLICE-B canonical document gate and record controlled evidence summary | repository-level validation plus focused M3 tests and docs link/JSON checks | M3 accepted; M4 roster/workspace milestone unblocked | pending |
@@ -290,6 +291,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M3-T3 operation journal replay with tombstone preservation
+
+Prepare result:
+- Selected task: `M3-T3` operation journal replay contract — next safe `pending` row after M3-T1/M3-T2 completed at `8c2226f` and the queue current status was reconciled at `cf2dcaf`.
+- Controlled anchors checked: `notion-style-document-storage-architecture.md` section 4.4 (`EditOperation` fields and operation types), section 5 (revision and checkpoint model), section 9 V&V requirements 2 and 3 (operation journal recovery and stable block IDs), current `ralph.md`, `crates/eduops_domain/src/lib.rs` after `cf2dcaf`, and the existing M3-T1/M3-T2 projection contract.
+- Codebase evidence checked: clean working tree at HEAD `cf2dcaf`; `eduops_domain` now exposes `BlockDocument`/`EditorBlock`/`project_document` from the M3-T1/T2 increment but no operation/journal types and no replay function.
+- Consistency verdict: consistent. Scope stays inside `eduops_domain` and covers insert/update/delete operations with stable `block_id`, revision-chain validation, and tombstone preservation. `move_block`, `attach_asset`, `validate_block`, `bind_export`, autosave durability, crash recovery file format, storage materialization (`M3-T4`), and Korean code/table fixtures (`M3-T5`) remain deferred.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` failed with unresolved imports for `EditOperation`, `EditOperationKind`, and `replay_journal`.
+- Changed files: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m3_operation_journal_contract.rs`, `ralph.md`.
+- Implementation summary: added `EditOperationKind` (`InsertBlock`/`UpdateBlock`/`DeleteBlock`), `EditOperation` envelope with `op_id`/`document_id`/`base_revision_id`/`actor_id`/`timestamp`/`path_scope`/`resulting_revision_id`, `DocumentJournalState` with `current_revision_id` and `tombstoned_block_ids`, and `replay_journal` that validates revision chain, rejects document-id mismatches, rejects duplicate inserts including against tombstoned IDs, rejects updates on missing or tombstoned blocks, preserves `block_id`/`order_key` across updates, and tombstones deleted blocks without erasing evidence before checkpoint.
+- Focused GREEN: `cargo test -p eduops_domain --test m3_operation_journal_contract -- --nocapture` passed all 8 cases including direct-vs-replay canonical equivalence, update preservation, tombstone behavior, determinism, and four failure paths.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`.
+
+Reflection result:
+- Task-specific gate: passed for insert/update/delete journal replay with stable block IDs and tombstone preservation.
+- Potential issues: replay is in-memory only and does not yet persist the operation journal, autosave snapshots, or recover after crash; persistence is queued for storage materialization (`M3-T4`) and falls in `eduops_storage`. `move_block`, `attach_asset`, `validate_block`, and `bind_export` are not implemented because their tests do not exist yet. Revision IDs are currently checked only as opaque chain markers and do not yet encode revision hashes; if the future spec requires content-addressed revision IDs the chain check will need to be strengthened with deterministic hashing.
+- Success likelihood: 80% for `M3-T4` if scope stays limited to writing `.eduops.json`, `.md`, and `.manifest.json` under a local fixture path with source/projection hashes recorded in the manifest, without live editor UI, network, or GitHub behavior.
+- Continue decision: continue after local commit; runtime remains well within the 5-hour budget and the next safe task is prepared.
+- Next selected task: `M3-T4` — local document materialization RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m3_operation_journal_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M3-T3 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved imports in `m3_operation_journal_contract`
+- GREEN observed: 8/8 focused tests pass in `m3_operation_journal_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_storage --test m3_document_materialization_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M3-T1/M3-T2 canonical block document RED/GREEN
 
