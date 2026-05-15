@@ -203,7 +203,7 @@ M5-T4 repository conflict contract RED/GREEN complete at 85ff379
 M5-AUTH-SPEC blocker recorded at dee97ec; M5-GATE scope constrained to fixture-local assignment release/submission/repository-conflict acceptance only
 M5-COMPLETE accepted-constrained at b491147 for GATE-SLICE-D-ASSIGNMENT-SUBMISSION; scoped-authorization implementation deferred per EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED
 M6-PREP advisory C/C++ runner queue complete at 112161b; entry criterion (evaluation runner I/O contract) is missing
-M6-RUNNER-IO-SPEC blocker recorded at pending commit; M6 remains unclaimed under Ralph per EDUOPS-DEC-M6-RUNNER-IO-SPEC-DEFERRED
+M6-RUNNER-IO-SPEC blocker recorded at f24339f; M6 remains unclaimed under Ralph per EDUOPS-DEC-M6-RUNNER-IO-SPEC-DEFERRED
 NEXT: stop at safe milestone boundary; remaining downstream queue rows (M7-PREP, M8-PREP) require human-authored specifications or selected safe integration points outside Ralph authority
 ```
 
@@ -371,9 +371,9 @@ Reflection result:
 - Next selected task: none under Ralph until either `M6-RUNNER-IO-SPEC` is unblocked by a human-authored runner I/O contract, or the user explicitly authorizes the `M7-PREP` clone-only adapter integration point.
 
 Resume checkpoint:
-- Current HEAD: pending commit after this reflection update
-- Working tree: `docs/06-implementation/m6-runner-io-spec-blocker.md`, `docs/INDEX.md`, `docs/README.md`, and `ralph.md` modified and ready to commit after validation
-- Last completed milestone/task: M6-RUNNER-IO-SPEC after commit
+- Current HEAD: `f24339f` after M6-RUNNER-IO-SPEC commit; reconciled in a follow-up `docs:` commit
+- Working tree: clean after reconciliation commit
+- Last completed milestone/task: M6-RUNNER-IO-SPEC at `f24339f`
 - Current in-progress task: none after commit
 - RED observed: not applicable; documentation/control gap-closure record
 - GREEN observed: not applicable; documentation/control gap-closure record
