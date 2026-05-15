@@ -6,6 +6,7 @@ pub const DOMAIN_SCHEMA_VERSION: &str = "eduops.domain/0.1";
 pub const COURSE_SCHEMA_VERSION: &str = "eduops.course/0.1";
 pub const BLOCK_SCHEMA_VERSION: &str = "eduops-block-schema/0.1";
 pub const ROSTER_SCHEMA_VERSION: &str = "eduops.roster/0.1";
+pub const ASSIGNMENT_SCHEMA_VERSION: &str = "eduops.assignment/0.1";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CourseId(pub String);
@@ -1135,6 +1136,244 @@ impl IdentityBindingRegistry {
         sorted.sort_by(|a, b| a.student_internal_id.cmp(&b.student_internal_id));
         sorted
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssignmentReleaseState {
+    Scheduled,
+    Released,
+    UpdateAvailable,
+    Closed,
+    Archived,
+}
+
+impl AssignmentReleaseState {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Scheduled => "scheduled",
+            Self::Released => "released",
+            Self::UpdateAvailable => "update_available",
+            Self::Closed => "closed",
+            Self::Archived => "archived",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssignmentVersionInput {
+    pub course_id: String,
+    pub assignment_id: String,
+    pub version_label: String,
+    pub instructions_canonical_json: String,
+    pub rubric_canonical_json: String,
+    pub release_at: String,
+    pub due_at: String,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssignmentVersionRef {
+    pub course_id: String,
+    pub assignment_id: String,
+    pub version_label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssignmentVersion {
+    pub schema_version: String,
+    pub course_id: String,
+    pub assignment_id: String,
+    pub version_label: String,
+    pub instructions_canonical_json: String,
+    pub rubric_canonical_json: String,
+    pub release_at: String,
+    pub due_at: String,
+    pub state: AssignmentReleaseState,
+    pub canonical_json: String,
+    pub canonical_json_sha256: String,
+    pub actor: String,
+    pub audit_event_id: String,
+}
+
+impl AssignmentVersion {
+    pub fn derive(input: &AssignmentVersionInput) -> Result<Self, AssignmentReleaseError> {
+        if input.course_id.trim().is_empty()
+            || input.assignment_id.trim().is_empty()
+            || input.version_label.trim().is_empty()
+            || input.actor.trim().is_empty()
+        {
+            return Err(AssignmentReleaseError::new(
+                "EDUOPS_ASSIGNMENT_MISSING_REQUIRED_FIELD",
+            ));
+        }
+        if input.release_at >= input.due_at {
+            return Err(AssignmentReleaseError::new(
+                "EDUOPS_ASSIGNMENT_TIME_WINDOW_INVALID",
+            ));
+        }
+        let canonical_json = canonical_assignment_version_json(input);
+        let canonical_json_sha256 = sha256_hex(canonical_json.as_bytes());
+        Ok(Self {
+            schema_version: ASSIGNMENT_SCHEMA_VERSION.to_string(),
+            course_id: input.course_id.clone(),
+            assignment_id: input.assignment_id.clone(),
+            version_label: input.version_label.clone(),
+            instructions_canonical_json: input.instructions_canonical_json.clone(),
+            rubric_canonical_json: input.rubric_canonical_json.clone(),
+            release_at: input.release_at.clone(),
+            due_at: input.due_at.clone(),
+            state: AssignmentReleaseState::Scheduled,
+            canonical_json,
+            canonical_json_sha256,
+            actor: input.actor.clone(),
+            audit_event_id: format!(
+                "audit_assignment_publish_{}_{}_{}",
+                input.course_id, input.assignment_id, input.version_label
+            ),
+        })
+    }
+
+    #[must_use]
+    pub fn version_ref(&self) -> AssignmentVersionRef {
+        AssignmentVersionRef {
+            course_id: self.course_id.clone(),
+            assignment_id: self.assignment_id.clone(),
+            version_label: self.version_label.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AssignmentReleaseError {
+    pub code: String,
+    pub message: String,
+}
+
+impl AssignmentReleaseError {
+    #[must_use]
+    pub fn new(code: impl Into<String>) -> Self {
+        let code = code.into();
+        Self {
+            message: code.clone(),
+            code,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct AssignmentReleaseRegistry {
+    versions: Vec<AssignmentVersion>,
+}
+
+impl AssignmentReleaseRegistry {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn publish_version(
+        &mut self,
+        input: AssignmentVersionInput,
+    ) -> Result<AssignmentVersion, AssignmentReleaseError> {
+        if self.versions.iter().any(|v| {
+            v.course_id == input.course_id
+                && v.assignment_id == input.assignment_id
+                && v.version_label == input.version_label
+        }) {
+            return Err(AssignmentReleaseError::new(
+                "EDUOPS_ASSIGNMENT_DUPLICATE_VERSION_LABEL",
+            ));
+        }
+        let version = AssignmentVersion::derive(&input)?;
+        self.versions.push(version.clone());
+        Ok(version)
+    }
+
+    pub fn publish_update(
+        &mut self,
+        input: AssignmentVersionInput,
+    ) -> Result<AssignmentVersion, AssignmentReleaseError> {
+        let new_version = self.publish_version(input.clone())?;
+        for existing in self.versions.iter_mut() {
+            if existing.course_id == input.course_id
+                && existing.assignment_id == input.assignment_id
+                && existing.version_label != input.version_label
+                && existing.state == AssignmentReleaseState::Released
+            {
+                existing.state = AssignmentReleaseState::UpdateAvailable;
+            }
+        }
+        Ok(new_version)
+    }
+
+    pub fn release(
+        &mut self,
+        version_ref: &AssignmentVersionRef,
+        authoritative_now: &str,
+        actor: &str,
+    ) -> Result<AssignmentVersion, AssignmentReleaseError> {
+        let version = self
+            .versions
+            .iter_mut()
+            .find(|v| {
+                v.course_id == version_ref.course_id
+                    && v.assignment_id == version_ref.assignment_id
+                    && v.version_label == version_ref.version_label
+            })
+            .ok_or_else(|| AssignmentReleaseError::new("EDUOPS_ASSIGNMENT_VERSION_NOT_FOUND"))?;
+        if version.state != AssignmentReleaseState::Scheduled {
+            return Err(AssignmentReleaseError::new(
+                "EDUOPS_ASSIGNMENT_INVALID_TRANSITION",
+            ));
+        }
+        if authoritative_now < version.release_at.as_str() {
+            return Err(AssignmentReleaseError::new(
+                "EDUOPS_ASSIGNMENT_RELEASE_GUARD_FAILED",
+            ));
+        }
+        version.state = AssignmentReleaseState::Released;
+        version.audit_event_id = format!(
+            "audit_assignment_release_{}_{}_{}_{}",
+            version.course_id, version.assignment_id, version.version_label, actor
+        );
+        Ok(version.clone())
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> Vec<AssignmentVersion> {
+        let mut sorted = self.versions.clone();
+        sorted.sort_by(|a, b| {
+            a.course_id
+                .cmp(&b.course_id)
+                .then_with(|| a.assignment_id.cmp(&b.assignment_id))
+                .then_with(|| a.version_label.cmp(&b.version_label))
+        });
+        sorted
+    }
+}
+
+fn canonical_assignment_version_json(input: &AssignmentVersionInput) -> String {
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"assignment_id\":");
+    out.push_str(&quote(&input.assignment_id));
+    out.push_str(",\"course_id\":");
+    out.push_str(&quote(&input.course_id));
+    out.push_str(",\"due_at\":");
+    out.push_str(&quote(&input.due_at));
+    out.push_str(",\"instructions_canonical_json\":");
+    out.push_str(&quote(&input.instructions_canonical_json));
+    out.push_str(",\"release_at\":");
+    out.push_str(&quote(&input.release_at));
+    out.push_str(",\"rubric_canonical_json\":");
+    out.push_str(&quote(&input.rubric_canonical_json));
+    out.push_str(",\"schema_version\":");
+    out.push_str(&quote(ASSIGNMENT_SCHEMA_VERSION));
+    out.push_str(",\"version_label\":");
+    out.push_str(&quote(&input.version_label));
+    out.push('}');
+    out
 }
 
 fn pii_denylist_hit(value: &str) -> bool {

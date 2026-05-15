@@ -193,7 +193,8 @@ M4-T4 local workspace provisioning RED/GREEN complete at 5a7d29c
 M4-T5 cross-student access control isolation RED/GREEN complete at 18d1057
 M4-COMPLETE accepted-constrained at 516da01 for GATE-SLICE-C-ROSTER-IDENTITY-WORKSPACE
 M5-PREP assignment publication/sync/submission state-machine queue complete at 94ac148
-NEXT: M5-T1 assignment release state-machine RED contract
+M5-T1/M5-T2 assignment release state machine RED/GREEN pending commit
+NEXT: M5-T3 submission state machine RED contract
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -261,9 +262,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M4-T5 | M4 | Add RED/GREEN access-control decision evidence that a student actor cannot read another student's protected workspace/binding state | `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` | cross-student read denied by default; decision evidence includes actor/scope/decision/audit event | done in current Ralph run |
 | M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | done in current Ralph run |
 | M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | done in current Ralph run |
-| M5-T1 | M5 | Add RED contract test for assignment publish/version state transitions (draft → scheduled → released; immutable assignment version) | `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture` | fails for missing assignment-release state machine types | next |
-| M5-T2 | M5 | Implement minimal `AssignmentVersion`, `AssignmentReleaseRegistry`, deterministic version creation with content hash, and release/update transitions with audit evidence | `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture` | identical inputs produce identical canonical versions; guards reject ineligible transitions | pending |
-| M5-T3 | M5 | Add RED/GREEN submission state-machine contract (draft → checkpointed → queued → pushed → confirmed) with distinct queued/pushed/confirmed evidence and rejected/manual-review failure paths | `cargo test -p eduops_domain --test m5_submission_state_contract -- --nocapture` | queued, pushed, and confirmed are distinct; backend confirmation required before confirmed; manual-review on conflict | pending |
+| M5-T1 | M5 | Add RED contract test for assignment publish/version state transitions (draft → scheduled → released; immutable assignment version) | `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture` | fails for missing assignment-release state machine types | done in current Ralph run |
+| M5-T2 | M5 | Implement minimal `AssignmentVersion`, `AssignmentReleaseRegistry`, deterministic version creation with content hash, and release/update transitions with audit evidence | `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture` | identical inputs produce identical canonical versions; guards reject ineligible transitions | done in current Ralph run |
+| M5-T3 | M5 | Add RED/GREEN submission state-machine contract (draft → checkpointed → queued → pushed → confirmed) with distinct queued/pushed/confirmed evidence and rejected/manual-review failure paths | `cargo test -p eduops_domain --test m5_submission_state_contract -- --nocapture` | queued, pushed, and confirmed are distinct; backend confirmation required before confirmed; manual-review on conflict | next |
 | M5-T4 | M5 | Add RED/GREEN repository conflict contract that rejects assignment-update writes outside `assignment/**` and never overwrites `workspace/**` or `knowledge/**` paths | `cargo test -p eduops_storage --test m5_repository_conflict_contract -- --nocapture` | unauthorized scope write fails safe; conflict evidence records affected paths/hashes/audit | pending |
 | M5-AUTH-SPEC | M5 | Close the scoped submission/review authorization implementation specification gap or record a blocker before claiming production submission/review authority | docs/control validation against `implementation-milestones.md` gap table and authorization anchors | M5 gate cannot overclaim production authorization if scoped-authorization spec remains weak | pending |
 | M5-GATE | M5 | Run SLICE-D assignment publication/sync/submission state-machine gate and record controlled evidence summary | repository-level validation plus focused M5 tests and docs link/JSON checks | M5 accepted for fixture-local assignment/submission state-machine boundary; M6 advisory C/C++ runner unblocked when runner I/O contract is authored | pending |
@@ -319,6 +320,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M5-T1/M5-T2 assignment release state machine
+
+Prepare result:
+- Selected tasks: `M5-T1` and `M5-T2` as one coherent RED/GREEN unit (same pairing as M2-T1/T2, M3-T1/T2, M4-T1/T2).
+- Controlled anchors checked: `state-machine-implementation-tables.md` §3 assignment release/update, `repository-permission-workflow.md` §1 instructor scope, current `ralph.md`, current Git state at `c992c30`.
+- Codebase evidence checked: clean working tree at HEAD `c992c30`; `eduops_domain` has no assignment-release types.
+- Consistency verdict: consistent. Scope inside `eduops_domain`; deterministic canonical JSON and SHA-256 hash for immutable assignment version; release transition guards on `authoritative_now >= release_at`; publish-update marks prior released versions as `UpdateAvailable`. No live Git, no instructor UI, no notification, no live external action.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture`.
+
+Do result:
+- RED command/result: failed with unresolved imports for `ASSIGNMENT_SCHEMA_VERSION`, `AssignmentReleaseError`, `AssignmentReleaseRegistry`, `AssignmentReleaseState`, `AssignmentVersion`, `AssignmentVersionInput`, `AssignmentVersionRef`.
+- Changed files: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m5_assignment_release_contract.rs`, `ralph.md`.
+- Implementation summary: added `ASSIGNMENT_SCHEMA_VERSION = "eduops.assignment/0.1"`, `AssignmentReleaseState { Scheduled, Released, UpdateAvailable, Closed, Archived }`, `AssignmentVersionInput`, `AssignmentVersionRef`, `AssignmentVersion` with deterministic canonical sorted JSON and SHA-256 hash, `AssignmentVersion::derive` validation (required fields, release_at < due_at), `AssignmentReleaseError`, and `AssignmentReleaseRegistry` with `publish_version`/`publish_update`/`release`/`snapshot`. Publish rejects duplicate version labels; release requires `authoritative_now >= release_at` and rejects transitions from non-Scheduled state; publish_update marks previously Released versions for the same assignment as UpdateAvailable; snapshot sorted by course/assignment/version label.
+- Focused GREEN: `cargo test -p eduops_domain --test m5_assignment_release_contract -- --nocapture` passed all 7 cases (deterministic publish, early-release guard, update marks prior, missing-version rejection, time-window validation, missing-required-field validation, sorted snapshot).
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace` (`passed=72 failed=0 ignored=0`); `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` (`6 passed`); `git diff --check` clean.
+
+Reflection result:
+- Task-specific gate: passed for deterministic assignment version creation and basic release-state transitions.
+- Potential issues: time comparison currently uses lexical string comparison on ISO-8601 UTC strings (Z-suffixed), which is correct only for fixed-length canonical strings; once heterogeneous timezone or fractional-second inputs need to be supported, an actual time parser must replace the string comparison. `Closed` and `Archived` transitions are defined as states but not yet driven by guards — those belong to later `M5-T3` (submission) or follow-up tasks. The publish_update behavior currently marks all previously-Released versions for the same assignment as `UpdateAvailable`, which is a simplification — a future contract may want to mark only the immediately-prior version. Assignment update conflict prevention against `workspace/**`/`knowledge/**` belongs to `M5-T4`.
+- Success likelihood: 80% for `M5-T3` if scope stays limited to the deterministic local submission state machine (draft → checkpointed → queued → pushed → confirmed/rejected/manual_review) without live Git push or remote backend.
+- Continue decision: continue after local commit; runtime remains within the 5-hour budget.
+- Next selected task: `M5-T3` — submission state machine RED contract.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_domain/src/lib.rs`, `crates/eduops_domain/tests/m5_assignment_release_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M5-T1/M5-T2 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved assignment-release type imports in `m5_assignment_release_contract`
+- GREEN observed: 7/7 focused tests pass in `m5_assignment_release_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: `cargo test -p eduops_domain --test m5_submission_state_contract -- --nocapture`
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M5-PREP assignment publication/sync/submission state-machine auto-expansion
 
