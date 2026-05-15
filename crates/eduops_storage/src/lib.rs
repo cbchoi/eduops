@@ -351,6 +351,201 @@ impl LocalStorageAdapter {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccessSubjectRole {
+    Student,
+    Instructor,
+    Ta,
+    Admin,
+}
+
+impl AccessSubjectRole {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Student => "student",
+            Self::Instructor => "instructor",
+            Self::Ta => "ta",
+            Self::Admin => "admin",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccessSubject {
+    pub actor_id: String,
+    pub role: AccessSubjectRole,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AccessResource {
+    StudentWorkspace {
+        course_id: String,
+        student_internal_id: String,
+    },
+    StudentBinding {
+        course_id: String,
+        student_internal_id: String,
+    },
+}
+
+impl AccessResource {
+    #[must_use]
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::StudentWorkspace { .. } => "student_workspace",
+            Self::StudentBinding { .. } => "student_binding",
+        }
+    }
+
+    #[must_use]
+    pub fn course_id(&self) -> &str {
+        match self {
+            Self::StudentWorkspace { course_id, .. } | Self::StudentBinding { course_id, .. } => {
+                course_id
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn student_internal_id(&self) -> &str {
+        match self {
+            Self::StudentWorkspace {
+                student_internal_id,
+                ..
+            }
+            | Self::StudentBinding {
+                student_internal_id,
+                ..
+            } => student_internal_id,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccessAction {
+    Read,
+    Write,
+}
+
+impl AccessAction {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Write => "write",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccessDecision {
+    Allow,
+    Deny,
+}
+
+impl AccessDecision {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Allow => "allow",
+            Self::Deny => "deny",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccessDecisionEvidence {
+    pub subject_actor_id: String,
+    pub subject_role: AccessSubjectRole,
+    pub resource_kind: String,
+    pub resource_course_id: String,
+    pub resource_student_internal_id: String,
+    pub action: AccessAction,
+    pub decision: AccessDecision,
+    pub denial_reason: Option<String>,
+    pub audit_event_id: String,
+}
+
+#[must_use]
+pub fn decide_access(
+    subject: &AccessSubject,
+    resource: &AccessResource,
+    action: AccessAction,
+) -> AccessDecisionEvidence {
+    let mut evidence = AccessDecisionEvidence {
+        subject_actor_id: subject.actor_id.clone(),
+        subject_role: subject.role,
+        resource_kind: resource.kind().to_string(),
+        resource_course_id: resource.course_id().to_string(),
+        resource_student_internal_id: resource.student_internal_id().to_string(),
+        action,
+        decision: AccessDecision::Deny,
+        denial_reason: Some("EDUOPS_ACCESS_DEFAULT_DENY".to_string()),
+        audit_event_id: "audit_access_deny_default".to_string(),
+    };
+    if subject.actor_id.trim().is_empty()
+        || resource.course_id().trim().is_empty()
+        || resource.student_internal_id().trim().is_empty()
+    {
+        return evidence;
+    }
+    match subject.role {
+        AccessSubjectRole::Student => {
+            if subject.actor_id == resource.student_internal_id() {
+                evidence.decision = AccessDecision::Allow;
+                evidence.denial_reason = None;
+                evidence.audit_event_id = format!(
+                    "audit_access_allow_{}_{}_{}",
+                    subject.actor_id,
+                    resource.kind(),
+                    action.as_str()
+                );
+            } else {
+                evidence.denial_reason = Some("EDUOPS_ACCESS_CROSS_STUDENT_ISOLATION".to_string());
+                evidence.audit_event_id = format!(
+                    "audit_access_deny_{}_{}_{}",
+                    subject.actor_id,
+                    resource.kind(),
+                    action.as_str()
+                );
+            }
+        }
+        AccessSubjectRole::Instructor | AccessSubjectRole::Admin => {
+            evidence.decision = AccessDecision::Allow;
+            evidence.denial_reason = None;
+            evidence.audit_event_id = format!(
+                "audit_access_allow_{}_{}_{}",
+                subject.actor_id,
+                resource.kind(),
+                action.as_str()
+            );
+        }
+        AccessSubjectRole::Ta => match action {
+            AccessAction::Read => {
+                evidence.decision = AccessDecision::Allow;
+                evidence.denial_reason = None;
+                evidence.audit_event_id = format!(
+                    "audit_access_allow_{}_{}_{}",
+                    subject.actor_id,
+                    resource.kind(),
+                    action.as_str()
+                );
+            }
+            AccessAction::Write => {
+                evidence.denial_reason = Some("EDUOPS_ACCESS_TA_WRITE_UNAUTHORIZED".to_string());
+                evidence.audit_event_id = format!(
+                    "audit_access_deny_{}_{}_{}",
+                    subject.actor_id,
+                    resource.kind(),
+                    action.as_str()
+                );
+            }
+        },
+    }
+    evidence
+}
+
 struct RelativeDocumentPath {
     parent_segments: Vec<String>,
     stem: String,

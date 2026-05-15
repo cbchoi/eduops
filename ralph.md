@@ -188,7 +188,8 @@ M4-PREP roster/identity/workspace provisioning queue complete at 2e5e272
 M4-T1/M4-T2 deterministic roster import RED/GREEN complete at 0edb19f
 M4-T3 identity binding lifecycle RED/GREEN complete at a6dd318
 M4-T4 local workspace provisioning RED/GREEN complete at 5a7d29c
-NEXT: M4-T5 cross-student access control isolation RED contract
+M4-T5 cross-student access control isolation RED/GREEN pending commit
+NEXT: M4-GATE SLICE-C roster/identity/workspace gate evidence summary
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -253,8 +254,8 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M4-T2 | M4 | Implement minimal `RosterRecord`, `RosterImportEvidence`, deterministic import-evidence hashing, redacted record rendering, and PII denylist guard | `cargo test -p eduops_domain --test m4_roster_import_contract -- --nocapture` | identical input produces identical evidence; raw PII fields absent from redacted records | done in current Ralph run |
 | M4-T3 | M4 | Add RED/GREEN identity binding lifecycle contract for Imported/Invited/Bound transitions with duplicate-institutional-id and duplicate-github-username rejection | `cargo test -p eduops_domain --test m4_identity_binding_contract -- --nocapture` | duplicate rejected without override evidence; bound record links roster row to approved GitHub identity | done in current Ralph run |
 | M4-T4 | M4 | Add RED/GREEN local workspace provisioning handler that requires an accepted binding before writing the per-student workspace skeleton and records provisioning evidence | `cargo test -p eduops_storage --test m4_workspace_provisioning_contract -- --nocapture` | unaccepted binding fails safe; provisioning evidence includes audit event and workspace path; live external action remains false | done in current Ralph run |
-| M4-T5 | M4 | Add RED/GREEN access-control decision evidence that a student actor cannot read another student's protected workspace/binding state | `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` | cross-student read denied by default; decision evidence includes actor/scope/decision/audit event | next |
-| M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | pending |
+| M4-T5 | M4 | Add RED/GREEN access-control decision evidence that a student actor cannot read another student's protected workspace/binding state | `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` | cross-student read denied by default; decision evidence includes actor/scope/decision/audit event | done in current Ralph run |
+| M4-GATE | M4 | Run SLICE-C roster/identity/workspace gate and record controlled evidence summary | repository-level validation plus focused M4 tests and docs link/JSON checks | M4 accepted for fixture-local roster/identity/workspace boundary; M5 unblocked when state-machine entry criterion is met | next |
 | M5-PREP | M5 | Auto-expand assignment publication, sync, and submission state-machine queue after M4 gate | validation-first inspection of M5 milestone section and state-machine/repository-workflow anchors | creates executable M5 task rows or blocker/doc-prep tasks | pending-after-M4-GATE |
 | M6-PREP | M6 | Auto-expand advisory C/C++ runner queue after M5 gate | validation-first inspection of M6 milestone section and evaluation execution profile anchors | creates executable M6 task rows or runner-I/O spec blocker/doc-prep tasks | pending-after-M5-GATE |
 | M7-PREP | M7 | Auto-expand GitHub clone-only adapter queue after M2 and the selected integration point | validation-first inspection of M7 milestone section and GitHub adapter anchors; no live GitHub action | creates executable fake/mock/dry-run clone-only task rows or blocker/doc-prep tasks | pending-after-M2-and-safe-integration-point |
@@ -308,6 +309,41 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion cannot safely create the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+### 2026-05-15 KST — Ralph run: M4-T5 cross-student access-control isolation
+
+Prepare result:
+- Selected task: `M4-T5` cross-student access-control decision evidence — next safe `pending` row after M4-T4 completed at `5a7d29c` and queue current status reconciled at `e9c0265`.
+- Controlled anchors checked: `access-control-authorization-model.md` AC-001 default-deny, AC-002 UI hiding is not authorization, AC-003 student write isolation to own workspace, AC-006 instructor scope, AC-013 audit-log requirement for identity/grade/override decisions, current `ralph.md`, current Git state, M4-T1..T4 implementation.
+- Codebase evidence checked: clean working tree at HEAD `e9c0265`; `eduops_storage` exposes provisioning and document materialization but no access-control decision function.
+- Consistency verdict: consistent. Scope stays inside `eduops_storage` and is purely deterministic: no production policy engine, no live identity provider lookup, no remote authorization service. The decision evidence is structured so it can be audit-logged later and so production engines (e.g., OPA) can be plugged in via a different path without breaking these contracts.
+- User-executed command required: no.
+- Planned RED: `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture`.
+
+Do result:
+- RED command/result: `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` failed with unresolved imports for `AccessAction`, `AccessDecision`, `AccessResource`, `AccessSubject`, `AccessSubjectRole`, and `decide_access`.
+- Changed files: `crates/eduops_storage/src/lib.rs`, `crates/eduops_storage/tests/m4_access_control_contract.rs`, `ralph.md`.
+- Implementation summary: added `AccessSubjectRole` (`Student`/`Instructor`/`Ta`/`Admin`), `AccessSubject`, `AccessResource` (`StudentWorkspace`/`StudentBinding`), `AccessAction` (`Read`/`Write`), `AccessDecision` (`Allow`/`Deny`), `AccessDecisionEvidence`, and a `decide_access` function that defaults to deny with `EDUOPS_ACCESS_DEFAULT_DENY`, allows a student to read/write only their own resource (matched by `actor_id == student_internal_id`), denies cross-student attempts with `EDUOPS_ACCESS_CROSS_STUDENT_ISOLATION`, allows instructor/admin reads and writes within the course scope, allows TA reads but denies TA writes with `EDUOPS_ACCESS_TA_WRITE_UNAUTHORIZED`, and emits `audit_access_*` audit event ids.
+- Focused GREEN: `cargo test -p eduops_storage --test m4_access_control_contract -- --nocapture` passed all 7 cases.
+- Repository validation: pass — `cargo fmt --all --check`; `npm run m0:check` (`desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, `fixture_corpus_status=ok`); `cargo test --workspace` (`passed=65 failed=0 ignored=0`); `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q` (`6 passed`); `git diff --check` clean.
+
+Reflection result:
+- Task-specific gate: passed for default-deny, cross-student isolation, and audit-event evidence inside `eduops_storage`.
+- Potential issues: instructor and admin authority is currently unscoped beyond `course_id` presence; full instructor course/section eligibility belongs to a later milestone. TA write rejection is also conservative — production may allow narrowly delegated TA writes through `IdentityBindingOverride` or a TA-scope record, which is not modelled here. Section-level isolation, assignment-level isolation, and contextual rules (offline/online state, due policy, high-impact confirmation) remain out of scope for M4 and will be addressed in M5/M6 once their entry criteria are met.
+- Success likelihood: 84% for `M4-GATE` if scope records constrained acceptance for roster/identity/workspace and explicit non-claims for production identity provider, GitHub live identity verification, classroom integration, section-aware policy, and submission state.
+- Continue decision: continue after local commit; runtime remains within the 5-hour budget.
+- Next selected task: `M4-GATE` — SLICE-C roster/identity/workspace gate evidence summary.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: `crates/eduops_storage/src/lib.rs`, `crates/eduops_storage/tests/m4_access_control_contract.rs`, and `ralph.md` modified and ready to commit after validation
+- Last completed milestone/task: M4-T5 after commit
+- Current in-progress task: none after commit
+- RED observed: unresolved access-control type imports in `m4_access_control_contract`
+- GREEN observed: 7/7 focused tests pass in `m4_access_control_contract`
+- Quality gate status: pass — `cargo fmt --all --check`; `npm run m0:check`; `cargo test --workspace`; `python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q`; `git diff --check`
+- Next command to run: M4 evidence summary authoring and full repository validation
+- Stop condition: none
 
 ### 2026-05-15 KST — Ralph run: M4-T4 local workspace provisioning with bound-binding gate
 
