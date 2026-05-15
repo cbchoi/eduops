@@ -213,8 +213,8 @@ M6-T1 RunnerInputPackage validation and canonical hashing RED/GREEN complete at 
 M6-T2 advisory compile/run result, command plan, and RunnerEvidenceManifest RED/GREEN complete at a352910
 M6-T3 negative policy fixtures (timeout/memory/path-escape/non-C-or-Cpp/sandbox-control/network/manual-review/run-failed) RED/GREEN complete at 97a6b35
 M6-COMPLETE accepted-constrained at 38c2db0 for GATE-SLICE-E-ADVISORY-CPP-RUNNER; host process execution, real compiler invocation, hosted runners, and official grading authority explicitly out of scope; M8 export fixture and DEMO-1 evidence and M7 GitHub clone-only adapter remain pending on their human-authored prerequisites
-M8-PREP exporter-spec gap-closure documentation/control checkpoint complete at pending commit; entry criterion (exporter implementation specification) is missing
-M8-EXPORT-SPEC blocker recorded at pending commit; M8 milestone unclaimed under Ralph pending human-authored exporter implementation specification
+M8-PREP exporter-spec gap-closure documentation/control checkpoint complete at a85a93f; entry criterion (exporter implementation specification) is missing
+M8-EXPORT-SPEC blocker recorded at a85a93f; M8 milestone unclaimed under Ralph pending human-authored exporter implementation specification
 NEXT: M7-PREP auto-expansion (clone-only/fake/mock/dry-run boundary inspection); after M7-PREP, await human-authored exporter implementation specification before any M8-T* executable rows can be queued
 ```
 
