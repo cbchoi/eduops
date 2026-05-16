@@ -94,6 +94,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M7 SLICE-F GitHub clone-only adapter gate evidence](06-implementation/m7-slice-f-github-clone-only-evidence.md)
 - [M7 mock-http fixture replay gate evidence](06-implementation/m7-mockhttp-evidence.md)
 - [GitHub clone-readonly integration-point boundary specification](02-design-planning/github-clone-readonly-integration-point-specification.md)
+- [Clone-readonly human approval workflow UX specification](02-design-planning/clone-readonly-approval-workflow-ux-specification.md)
 - [M7 clone-readonly integration-point gate evidence](06-implementation/m7-clone-readonly-evidence.md)
 - [Queue-end planning analysis](06-implementation/queue-end-planning-analysis.md)
 - [M8 exporter implementation specification gap closure](06-implementation/m8-export-spec-blocker.md)

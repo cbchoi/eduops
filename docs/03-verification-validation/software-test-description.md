@@ -401,3 +401,16 @@ Acceptance boundary: these tests may assert `adapter_mode=mock-http`, `operation
 - `M7-CLONE-READONLY-GATE-T2`: fail-closed safety guards including defensive non-`CloneReadonly` rejection, no-push/no-mutation invariants, privacy-naming pre-check delegation to `evaluate_privacy_naming`, and `scan_clone_readonly_evidence_for_raw_secrets` over every text-bearing record/plan field.
 
 Acceptance boundary: these tests may assert `adapter_mode=clone-readonly`, `operation_class=clone-only`, `external_call_made=false`, `external_side_effect_made=false`, `github_mutation_made=false`, `live_external_action=false`, `clone_readonly_executed=false`, and `no_raw_secret_observed=true`; they shall not assert live GitHub readiness, real network behavior, real `git clone`/`git fetch` execution, credential lookup/rotation, production retry/backoff tuning, human approval workflow authority, submission/provisioning state promotion, or DEMO-1 acceptance. Live `clone-readonly` execution remains separately approved by a human-executed runbook.
+
+## M7 clone-readonly approval workflow UX test addendum
+
+`STD-050`, `STD-052`, `STD-079`, `STD-083`, `STD-086`, `STD-088`, `STD-089`, and `STD-091` are extended for the constrained fixture-local approval workflow UX scope by [Clone-readonly human approval workflow UX specification](../02-design-planning/clone-readonly-approval-workflow-ux-specification.md). The first executable Ralph tests shall cover:
+
+| Test ID | Trace | Test objective | Acceptance seed |
+|---|---|---|---|
+| STD-M7-APPROVAL-UX-001 | EDUOPS-FR-025, EDUOPS-FR-026, EDUOPS-NFR-010 | Validate approval UX role/status/action matrix. | Only `course_admin` and `platform_admin` can approve a pending fixture request; instructor/TA/student/evaluator actions are limited by role. |
+| STD-M7-APPROVAL-UX-002 | EDUOPS-FR-023, EDUOPS-FR-024, EDUOPS-NFR-035 | Validate redacted clone-readonly request summary display. | UI model shows source hash, requested ref, credential-reference status, and privacy-decision count without raw URL/PII/secret strings. |
+| STD-M7-APPROVAL-UX-003 | EDUOPS-NFR-004, EDUOPS-NFR-013, EDUOPS-NFR-035 | Validate fail-closed blocked/expired/missing-credential states. | Approve action is disabled and reason codes are shown when approval is denied, expired, blocked, or credential status is missing/expired/revoked for a private clone. |
+| STD-M7-APPROVAL-UX-004 | EDUOPS-FR-021, EDUOPS-FR-025, EDUOPS-NFR-010 | Validate approval UX evidence and non-claims. | Fixture evidence records predecessor dry-run plan id/hash, approval action, audit preview ids, accessibility labels, and hardcoded `external_call_made=false`/`github_mutation_made=false`/`clone_readonly_executed=false`. |
+
+Acceptance boundary: these tests may assert local UI state, deterministic fixture evidence, redacted display fields, accessibility labels, and no-live-action indicators. They shall not assert live GitHub readiness, real network behavior, real `git clone`/`git fetch` execution, credential lookup/rotation, production notification delivery, external identity provider integration, submission/provisioning state promotion, or DEMO-1 acceptance.
