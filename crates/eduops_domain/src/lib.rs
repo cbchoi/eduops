@@ -1375,6 +1375,111 @@ pub fn intake_professor_csv(
     })
 }
 
+pub fn intake_professor_csv_from_bytes(
+    intake_id: &str,
+    course_id: &str,
+    source_csv_bytes: &[u8],
+) -> Result<ProfessorCsvIntakeEvidence, BlockDocumentError> {
+    const REQUIRED_COLUMNS: &[&str] = &[
+        "course_id",
+        "section_id",
+        "student_internal_id",
+        "student_display_name",
+        "github_repository_url",
+    ];
+    const OPTIONAL_COLUMNS: &[&str] = &["email"];
+
+    let text = std::str::from_utf8(source_csv_bytes)
+        .map_err(|_| BlockDocumentError::new("PROF_CSV_INVALID_UTF8"))?;
+
+    let mut lines = text.split('\n');
+    let header_line = loop {
+        match lines.next() {
+            None => return Err(BlockDocumentError::new("PROF_CSV_HEADER_MISSING")),
+            Some(l) => {
+                let trimmed = l.trim_end_matches('\r');
+                if !trimmed.is_empty() {
+                    break trimmed;
+                }
+            }
+        }
+    };
+
+    let header_columns: Vec<&str> = header_line.split(',').collect();
+    {
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        for col in &header_columns {
+            if !seen.insert(col) {
+                return Err(BlockDocumentError::new("PROF_CSV_DUPLICATE_HEADER_COLUMN"));
+            }
+        }
+    }
+    for col in &header_columns {
+        if !REQUIRED_COLUMNS.contains(col) && !OPTIONAL_COLUMNS.contains(col) {
+            return Err(BlockDocumentError::new("PROF_CSV_UNKNOWN_COLUMN_REJECTED"));
+        }
+    }
+    for required in REQUIRED_COLUMNS {
+        if !header_columns.iter().any(|c| c == required) {
+            return Err(BlockDocumentError::new("PROF_CSV_REQUIRED_COLUMN_MISSING"));
+        }
+    }
+
+    let mut rows: Vec<ProfessorCsvIntakeRow> = Vec::new();
+    for raw_line in lines {
+        let line = raw_line.trim_end_matches('\r');
+        if line.is_empty() {
+            continue;
+        }
+        let fields: Vec<&str> = line.split(',').collect();
+
+        let mut course_id_val: &str = "";
+        let mut section_id_val: &str = "";
+        let mut student_internal_id_val: &str = "";
+        let mut student_display_name_val: &str = "";
+        let mut email_val: Option<&str> = None;
+        let mut github_url_val: &str = "";
+
+        if fields.len() == header_columns.len() {
+            for (i, col) in header_columns.iter().enumerate() {
+                let v = fields[i];
+                match *col {
+                    "course_id" => course_id_val = v,
+                    "section_id" => section_id_val = v,
+                    "student_internal_id" => student_internal_id_val = v,
+                    "student_display_name" => student_display_name_val = v,
+                    "github_repository_url" => github_url_val = v,
+                    "email" => {
+                        if !v.is_empty() {
+                            email_val = Some(v);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        rows.push(ProfessorCsvIntakeRow {
+            course_id: normalize_nfc(course_id_val),
+            section_id: normalize_nfc(section_id_val),
+            student_internal_id: normalize_nfc(student_internal_id_val),
+            student_display_name: normalize_nfc(student_display_name_val),
+            email: email_val.map(normalize_nfc),
+            github_repository_url: normalize_nfc(github_url_val),
+            status: RosterRecordStatus::Imported,
+            privacy_flags: vec![],
+        });
+    }
+
+    let request = ProfessorCsvIntakeRequest {
+        intake_id: intake_id.to_string(),
+        course_id: course_id.to_string(),
+        source_csv_bytes: source_csv_bytes.to_vec(),
+        rows,
+    };
+    intake_professor_csv(&request)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IdentityBindingStatus {
     Invited,
@@ -2038,7 +2143,51 @@ fn pii_denylist_hit(value: &str) -> bool {
 }
 
 fn normalize_nfc(value: &str) -> String {
-    value.chars().collect()
+    // Compose decomposed Hangul jamo sequences (L+V or L+V+T) into their precomposed
+    // syllables per the Unicode Hangul Syllable Composition algorithm. This covers the most
+    // common decomposition case in Korean rosters without adding an external dependency.
+    // Other Unicode normalization (e.g. canonical equivalence for Latin combining marks) is
+    // out of scope for this iteration; the function is otherwise the identity.
+    const L_BASE: u32 = 0x1100;
+    const V_BASE: u32 = 0x1161;
+    const T_BASE: u32 = 0x11A7;
+    const L_COUNT: u32 = 19;
+    const V_COUNT: u32 = 21;
+    const T_COUNT: u32 = 28;
+    const N_COUNT: u32 = V_COUNT * T_COUNT;
+    const S_BASE: u32 = 0xAC00;
+
+    let chars: Vec<char> = value.chars().collect();
+    let mut out = String::with_capacity(value.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let l_char = chars[i] as u32;
+        if l_char >= L_BASE && l_char < L_BASE + L_COUNT && i + 1 < chars.len() {
+            let v_char = chars[i + 1] as u32;
+            if v_char >= V_BASE && v_char < V_BASE + V_COUNT {
+                let l_index = l_char - L_BASE;
+                let v_index = v_char - V_BASE;
+                let mut t_index: u32 = 0;
+                let mut step = 2;
+                if i + 2 < chars.len() {
+                    let t_char = chars[i + 2] as u32;
+                    if t_char > T_BASE && t_char < T_BASE + T_COUNT {
+                        t_index = t_char - T_BASE;
+                        step = 3;
+                    }
+                }
+                let syllable = S_BASE + (l_index * N_COUNT) + (v_index * T_COUNT) + t_index;
+                if let Some(c) = char::from_u32(syllable) {
+                    out.push(c);
+                    i += step;
+                    continue;
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
