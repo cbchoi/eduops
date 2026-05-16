@@ -1457,30 +1457,28 @@ pub fn intake_professor_csv_from_bytes(
     let text = std::str::from_utf8(source_csv_bytes)
         .map_err(|_| BlockDocumentError::new("PROF_CSV_INVALID_UTF8"))?;
 
-    let mut lines = text.split('\n');
-    let header_line = loop {
-        match lines.next() {
+    let records = parse_rfc4180_records(text)?;
+    let mut iter = records.into_iter();
+
+    let header_columns: Vec<String> = loop {
+        match iter.next() {
             None => return Err(BlockDocumentError::new("PROF_CSV_HEADER_MISSING")),
-            Some(l) => {
-                let trimmed = l.trim_end_matches('\r');
-                if !trimmed.is_empty() {
-                    break trimmed;
-                }
-            }
+            Some(r) if r.len() == 1 && r[0].is_empty() => continue,
+            Some(r) => break r,
         }
     };
 
-    let header_columns: Vec<&str> = header_line.split(',').collect();
     {
         let mut seen: BTreeSet<&str> = BTreeSet::new();
         for col in &header_columns {
-            if !seen.insert(col) {
+            if !seen.insert(col.as_str()) {
                 return Err(BlockDocumentError::new("PROF_CSV_DUPLICATE_HEADER_COLUMN"));
             }
         }
     }
     for col in &header_columns {
-        if !REQUIRED_COLUMNS.contains(col) && !OPTIONAL_COLUMNS.contains(col) {
+        let c = col.as_str();
+        if !REQUIRED_COLUMNS.contains(&c) && !OPTIONAL_COLUMNS.contains(&c) {
             return Err(BlockDocumentError::new("PROF_CSV_UNKNOWN_COLUMN_REJECTED"));
         }
     }
@@ -1491,12 +1489,10 @@ pub fn intake_professor_csv_from_bytes(
     }
 
     let mut rows: Vec<ProfessorCsvIntakeRow> = Vec::new();
-    for raw_line in lines {
-        let line = raw_line.trim_end_matches('\r');
-        if line.is_empty() {
+    for record in iter {
+        if record.len() == 1 && record[0].is_empty() {
             continue;
         }
-        let fields: Vec<&str> = line.split(',').collect();
 
         let mut course_id_val: &str = "";
         let mut section_id_val: &str = "";
@@ -1505,10 +1501,10 @@ pub fn intake_professor_csv_from_bytes(
         let mut email_val: Option<&str> = None;
         let mut github_url_val: &str = "";
 
-        if fields.len() == header_columns.len() {
+        if record.len() == header_columns.len() {
             for (i, col) in header_columns.iter().enumerate() {
-                let v = fields[i];
-                match *col {
+                let v = record[i].as_str();
+                match col.as_str() {
                     "course_id" => course_id_val = v,
                     "section_id" => section_id_val = v,
                     "student_internal_id" => student_internal_id_val = v,
@@ -1543,6 +1539,134 @@ pub fn intake_professor_csv_from_bytes(
         rows,
     };
     intake_professor_csv(&request)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Rfc4180State {
+    BetweenFields,
+    Unquoted,
+    Quoted,
+    QuotedAfterQuote,
+}
+
+fn parse_rfc4180_records(text: &str) -> Result<Vec<Vec<String>>, BlockDocumentError> {
+    let mut records: Vec<Vec<String>> = Vec::new();
+    let mut current_record: Vec<String> = Vec::new();
+    let mut current_field = String::new();
+    let mut state = Rfc4180State::BetweenFields;
+    let mut record_has_content = false;
+    let mut chars = text.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        match state {
+            Rfc4180State::BetweenFields => match c {
+                '"' => {
+                    state = Rfc4180State::Quoted;
+                    record_has_content = true;
+                }
+                ',' => {
+                    current_record.push(std::mem::take(&mut current_field));
+                    record_has_content = true;
+                }
+                '\r' => {
+                    if chars.peek() == Some(&'\n') {
+                        chars.next();
+                    }
+                    if record_has_content {
+                        current_record.push(std::mem::take(&mut current_field));
+                        records.push(std::mem::take(&mut current_record));
+                    }
+                    record_has_content = false;
+                }
+                '\n' => {
+                    if record_has_content {
+                        current_record.push(std::mem::take(&mut current_field));
+                        records.push(std::mem::take(&mut current_record));
+                    }
+                    record_has_content = false;
+                }
+                _ => {
+                    current_field.push(c);
+                    state = Rfc4180State::Unquoted;
+                    record_has_content = true;
+                }
+            },
+            Rfc4180State::Unquoted => match c {
+                ',' => {
+                    current_record.push(std::mem::take(&mut current_field));
+                    state = Rfc4180State::BetweenFields;
+                }
+                '\r' => {
+                    if chars.peek() == Some(&'\n') {
+                        chars.next();
+                    }
+                    current_record.push(std::mem::take(&mut current_field));
+                    records.push(std::mem::take(&mut current_record));
+                    state = Rfc4180State::BetweenFields;
+                    record_has_content = false;
+                }
+                '\n' => {
+                    current_record.push(std::mem::take(&mut current_field));
+                    records.push(std::mem::take(&mut current_record));
+                    state = Rfc4180State::BetweenFields;
+                    record_has_content = false;
+                }
+                _ => current_field.push(c),
+            },
+            Rfc4180State::Quoted => match c {
+                '"' => state = Rfc4180State::QuotedAfterQuote,
+                _ => current_field.push(c),
+            },
+            Rfc4180State::QuotedAfterQuote => match c {
+                '"' => {
+                    current_field.push('"');
+                    state = Rfc4180State::Quoted;
+                }
+                ',' => {
+                    current_record.push(std::mem::take(&mut current_field));
+                    state = Rfc4180State::BetweenFields;
+                }
+                '\r' => {
+                    if chars.peek() == Some(&'\n') {
+                        chars.next();
+                    }
+                    current_record.push(std::mem::take(&mut current_field));
+                    records.push(std::mem::take(&mut current_record));
+                    state = Rfc4180State::BetweenFields;
+                    record_has_content = false;
+                }
+                '\n' => {
+                    current_record.push(std::mem::take(&mut current_field));
+                    records.push(std::mem::take(&mut current_record));
+                    state = Rfc4180State::BetweenFields;
+                    record_has_content = false;
+                }
+                _ => {
+                    return Err(BlockDocumentError::new(
+                        "PROF_CSV_QUOTED_FIELD_TRAILING_GARBAGE",
+                    ));
+                }
+            },
+        }
+    }
+
+    match state {
+        Rfc4180State::Quoted => {
+            return Err(BlockDocumentError::new("PROF_CSV_UNCLOSED_QUOTED_FIELD"));
+        }
+        Rfc4180State::Unquoted | Rfc4180State::QuotedAfterQuote => {
+            current_record.push(current_field);
+            records.push(current_record);
+        }
+        Rfc4180State::BetweenFields => {
+            if record_has_content {
+                current_record.push(current_field);
+                records.push(current_record);
+            }
+        }
+    }
+
+    Ok(records)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
