@@ -118,8 +118,8 @@ This evidence summary does not claim:
 
 The following follow-up items are required before broader clone-readonly behavior may claim acceptance:
 
-1. an authorized human owner must author and accept a **clone-readonly live-run runbook** that records the user-executed steps (allowlist promotion, approval signing, credential reference resolution, `git clone` invocation, and live-run evidence capture) before any real network round-trip is performed; the runbook is not part of this gate;
-2. an authorized human owner must author and accept a **clone-readonly human approval workflow UX specification** for instructor/course-admin/platform-admin surfaces before the integration point is consumed by the desktop UI;
+1. an authorized human owner must author and accept a **clone-readonly live-run runbook** that records the user-executed steps (allowlist promotion, approval signing, credential reference resolution, `git clone` invocation, and live-run evidence capture) before any real network round-trip is performed; as of `EDUOPS-DEC-064`, the live-run authority assumption is a professor-provisioned repository for which the professor/authorized course owner holds all required access authority; the runbook is still required and is not part of this gate;
+2. an authorized human owner accepted a **clone-readonly human approval workflow UX specification** for instructor/course-admin/platform-admin surfaces in [Clone-readonly human approval workflow UX specification](../02-design-planning/clone-readonly-approval-workflow-ux-specification.md); fixture-local UX implementation remains required before the integration point is consumed by the desktop UI;
 3. upgrade `source_repo_url_hash` from FNV-1a 64 to SHA-256 once a cryptographic audit hash is required by an accepted controlled-evidence policy;
 4. extend the ref pattern matcher beyond literal equality and trailing-`*` prefix once a richer matching policy is authored;
 5. integrate the clone-readonly dry-run plan envelope into a future clone planner so that a planned clone-readonly invocation always carries the dry-run plan evidence as a predecessor.

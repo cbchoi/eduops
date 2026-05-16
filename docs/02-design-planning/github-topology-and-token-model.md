@@ -38,9 +38,22 @@ Branch/repository names should avoid raw student numbers where other students or
 
 Raw tokens shall not be stored in project docs, logs, exports, or student workspaces. Store references/fingerprints only.
 
+## 4.1 Professor-provisioned repository authority assumption
+
+For the first live `clone-readonly` integration target, EduOps assumes that the professor or authorized course owner has already created the target GitHub repository and holds all access authority required to grant read-only clone/fetch access. This assumption is controlled by `EDUOPS-DEC-064`.
+
+The assumption authorizes product design and fixture/runbook preparation for a professor-owned repository, but it does not authorize EduOps automation to create repositories, add collaborators, change branch protection, rotate credentials, push commits, create webhooks/check-runs, or mutate GitHub state. The first live operation remains clone-only and must be captured through a user-executed runbook with:
+
+- repository owner/course owner identity recorded as a role label, not a raw credential;
+- repository URL handled through a redacted/hash envelope in docs and evidence;
+- credential-reference id and fingerprint hint only, never a raw token;
+- approval evidence from `course_admin` or `platform_admin`;
+- explicit `git clone`/`git fetch` command evidence supplied by the human operator when live execution is authorized;
+- `github_mutation_made=false` and no repository administration side effects.
+
 ## 5. Traceability
 
 - Requirements: `EDUOPS-FR-023`, `EDUOPS-FR-059`
 - Constraints: `EDUOPS-CON-007`, `EDUOPS-CON-010`
-- Decision: `EDUOPS-DEC-032`
+- Decision: `EDUOPS-DEC-032`, `EDUOPS-DEC-064`
 - Risk: `EDUOPS-R-035`

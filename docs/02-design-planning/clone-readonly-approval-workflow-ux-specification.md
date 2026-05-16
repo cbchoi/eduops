@@ -55,6 +55,12 @@ It closes the UX-authority follow-up item recorded in [M7 clone-readonly integra
 | Credential handling | Display credential-reference status (`present`, `missing`, `expired`, `revoked`) and fingerprint hint only | Raw token lookup, token rendering, credential refresh, credential rotation, credential storage modification |
 | Evidence | Produce deterministic approval UX evidence with no raw PII/secret values and hardcoded non-live flags | Live-run evidence, DEMO-1 acceptance, submission/provisioning promotion |
 
+## 2.1 Live GitHub authority assumption
+
+The first live GitHub integration target assumes a professor-provisioned course repository. The professor or authorized course owner is treated as holding the repository access authority required to approve read-only clone/fetch access for EduOps. This assumption is recorded by `EDUOPS-DEC-064` and is consumed by this UX specification as the authority basis for `course_admin` and `platform_admin` approval surfaces.
+
+The UX may therefore present an approval path for a professor-owned repository after fixture-local gates pass. The UI must still show that live execution is a separate human-operated step: approval does not itself run `git clone`, resolve a raw credential, create a repository, push, mutate branch protection, or promote submission/provisioning state.
+
 ## 3. UX state model
 
 The approval UX is represented as a deterministic `ApprovalWorkflowViewModel` fixture record. The first product-code slice should implement this model before rendering behavior.
@@ -126,7 +132,7 @@ This specification does not claim:
 - live GitHub API readiness;
 - real `git clone`, `git fetch`, `git push`, or `git ls-remote` execution;
 - credential lookup, token refresh, credential rotation, or credential storage mutation;
-- production human approval workflow deployment;
+- automatic production human approval workflow deployment without a separate user-executed live-run gate;
 - notification delivery, external identity provider integration, or organization administration;
 - submission/provisioning state promotion from clone-readonly evidence;
 - DEMO-1 acceptance or live working-demonstration closure.
