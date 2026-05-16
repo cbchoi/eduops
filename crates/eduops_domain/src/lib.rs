@@ -2598,6 +2598,48 @@ fn scan_local_checkout_content_for_raw_secrets(bytes: &[u8]) -> Result<(), Block
     Ok(())
 }
 
+pub fn scan_local_checkout_evidence_for_raw_secrets(
+    evidence: &StudentLocalCheckoutReadEvidence,
+) -> Result<(), BlockDocumentError> {
+    let mut fields: Vec<&str> = vec![
+        evidence.schema_version.as_str(),
+        evidence.read_id.as_str(),
+        evidence.approved_dry_run_plan_id.as_str(),
+        evidence.workspace_path_label_hash.as_str(),
+        evidence.relative_repo_path_hash.as_str(),
+        evidence.requested_by_role.as_str(),
+        evidence.requested_at_utc.as_str(),
+        evidence.canonical_json.as_str(),
+        evidence.evidence_sha256.as_str(),
+    ];
+    for audit in &evidence.audit_event_ids {
+        fields.push(audit.as_str());
+    }
+    for rec in &evidence.redacted_file_records {
+        fields.push(rec.path_hash.as_str());
+        fields.push(rec.content_sha256.as_str());
+        fields.push(rec.content_kind.as_str());
+        fields.push(rec.audit_event_id.as_str());
+    }
+    for rec in &evidence.rejected_file_records {
+        fields.push(rec.reason_code.as_str());
+        fields.push(rec.redacted_path_hash.as_str());
+        fields.push(rec.redacted_reason.as_str());
+    }
+    for value in fields {
+        let bytes = value.as_bytes();
+        if local_checkout_bytes_contain_pat_prefix(bytes)
+            || local_checkout_bytes_contain_url_credential_form(bytes)
+            || local_checkout_bytes_contain_ssh_pem_blob(bytes)
+        {
+            return Err(BlockDocumentError::new(
+                "STUDENT_LOCAL_CHECKOUT_RAW_SECRET_REJECTED",
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn read_student_local_checkout(
     request: &StudentLocalCheckoutReadRequest,
 ) -> Result<StudentLocalCheckoutReadEvidence, BlockDocumentError> {
@@ -2793,7 +2835,7 @@ pub fn read_student_local_checkout(
 
     let evidence_sha256 = sha256_hex(canonical_json.as_bytes());
 
-    Ok(StudentLocalCheckoutReadEvidence {
+    let evidence = StudentLocalCheckoutReadEvidence {
         schema_version: STUDENT_LOCAL_CHECKOUT_READ_SCHEMA_VERSION.to_string(),
         read_id: request.read_id.clone(),
         approved_dry_run_plan_id: request.approved_dry_run_plan_id.clone(),
@@ -2818,7 +2860,10 @@ pub fn read_student_local_checkout(
         local_checkout_read_executed: true,
         no_raw_secret_observed: true,
         no_raw_repository_url_persisted: true,
-    })
+    };
+    // §6 post-construction belt-and-suspenders evidence-text scan.
+    scan_local_checkout_evidence_for_raw_secrets(&evidence)?;
+    Ok(evidence)
 }
 
 fn pii_denylist_hit(value: &str) -> bool {
