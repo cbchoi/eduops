@@ -245,7 +245,7 @@ M7-CLONE-READONLY-SPEC accepted at `242f807`: `docs/02-design-planning/github-cl
 M7-CLONE-READONLY-GATE-T1 RED/GREEN complete at `2a722fd`: `crates/eduops_git/src/github/clone_readonly.rs` exposes `CloneReadonlyError`, `CloneReadonlyAllowlistEntry`, `CloneReadonlyGateApproval`, `CloneReadonlyCredentialStatus`, `CloneReadonlyDryRunPlanRequest`, `CloneReadonlyDryRunPlan`, `AssembleCloneReadonlyDryRunPlanInput`, `PrivacyNamingCandidate`, `PrivacyNamingDecisionRecord`, plus enum families `CloneReadonlyApproverRole`/`CloneReadonlyRequestedByRole`/`CloneReadonlyActorRole`/`CloneReadonlyScopeClass`/`CloneReadonlyCredentialStatusKind`. The decision pipeline composes `evaluate_mode_gate` (defensive non-`CloneReadonly` rejection plus gate approval), `evaluate_clone_readonly_allowlist` (hash lookup, expiry, ref pattern with trailing-`*` prefix support), `evaluate_clone_readonly_approval` (approval_ref/idempotency/source-hash/operation/expiry checks with `course_admin`/`platform_admin` approver enforcement via the enum), `evaluate_clone_readonly_credential_status` (clone_private requires Present; scope_class=none rejects credential_ref_id), `evaluate_privacy_naming` for each candidate, `assemble_clone_readonly_dry_run_plan` producing `CloneReadonlyDryRunPlan` with hardcoded `external_call_made=false`/`external_side_effect_made=false`/`github_mutation_made=false`/`live_external_action=false`/`clone_readonly_executed=false`/`no_raw_secret_observed=true` literals plus deterministic sorted-key `canonical_json` excluding `canonical_json`/`plan_sha256` fields and in-crate SHA-256 `plan_sha256`. A `scan_clone_readonly_evidence_for_raw_secrets` helper is in place for T2 to layer onto the dry-run plan. 26 focused tests pass.
 M7-CLONE-READONLY-GATE-T2 RED/GREEN complete at `9a4ad43`: `assemble_clone_readonly_dry_run_plan` now runs a pre-construction raw-credential sweep (`scan_inputs_for_raw_secrets`) over every text-bearing input record/request field except the denylist (which intentionally carries raw values to detect) and the privacy-naming candidates (which are routed through the privacy evaluator and classify PAT/email/SSN/denylist hits as `GITHUB_PRIVACY_POLICY_VIOLATION` rather than `GITHUB_RAW_SECRET_REJECTED`). The pre-construction sweep covers `plan_request_id`/`requested_source_repo_url_hash`/`requested_ref`/`target_local_path_template`/`idempotency_key`, every allowlist entry's `allowlist_entry_id`/`source_repo_url_hash`/`allowed_refs`/`scope_owner`/`scope_label`/`expires_at_utc`/`audit_event_id`, approval `approval_ref`/`approved_source_repo_url_hash`/`approved_at_utc`/`expires_at_utc`/`idempotency_key`/`audit_event_id`, credential status `credential_ref_id`/`credential_fingerprint_hint`/`status_observed_at_utc`, plus the top-level `observed_at_utc` and `expected_commit_sha`. The existing `scan_clone_readonly_evidence_for_raw_secrets` helper additionally walks every text-bearing field on the constructed plan including the canonical JSON itself, the plan SHA-256, and every privacy decision record. 21 focused tests pass in `tests/m7_clone_readonly_safety_contract.rs` covering five privacy-naming pre-check rejections, ten pre-construction raw-credential input rejections, and six evidence-scan rejections.
 M7-CLONE-READONLY-COMPLETE accepted-constrained at `a2f1c34` for `GATE-M7-CLONE-READONLY-INTEGRATION-POINT`; evidence at `docs/06-implementation/m7-clone-readonly-evidence.md` records constrained acceptance for fixture-local allowlist/approval/credential-status/dry-run-plan integration-point boundary, pre-construction raw-credential sweep, decision pipeline composing existing fixture functions, hardcoded non-mutation literals in the dry-run plan, deterministic canonical JSON + SHA-256, and `scan_clone_readonly_evidence_for_raw_secrets` post-construction guard; explicit non-claims preserve all deferred live GitHub readiness, real network round-trip, real `git clone`/`git fetch`/`git push`/`git ls-remote` execution, credential lookup/rotation/storage modification, human approval workflow UX authority, production retry/rate-limit/backoff tuning, repository creation/push/branch/tag/issue/webhook/check-run mutation, submission/provisioning state promotion, instructor approval surface UX, DEMO-1 acceptance, and any cryptographic source-URL audit hash beyond the existing FNV-1a 64 envelope.
-NEXT: `M7-APPROVAL-UX-T1` — user selected the human approval workflow UX direction and then accepted the live GitHub authority assumption that the professor has created the course repository and holds all access authority (`EDUOPS-DEC-064`). The safe next work remains fixture-local UX state model and approval review screen behavior based on `docs/02-design-planning/clone-readonly-approval-workflow-ux-specification.md`; no live GitHub action, real network, credential lookup/rotation, `git clone`/`git fetch`/`git push`, repository administration, notification delivery, submission/provisioning promotion, or DEMO-1 acceptance is authorized inside Ralph automation.
+NEXT: `M7-APPROVAL-UX-T1` — user selected the human approval workflow UX direction and then accepted the live GitHub authority assumption that the professor has created the course repository and holds all access authority (`EDUOPS-DEC-064`). `EDUOPS-DEC-064` is a product/gate authority assumption only; it does not delegate live execution authority to Ralph/Hermes and does not authorize repository creation, remote configuration, credential lookup, network Git commands, push, GitHub mutation, or live evidence closure. The safe next work remains fixture-local UX state model and approval review screen behavior based on `docs/02-design-planning/clone-readonly-approval-workflow-ux-specification.md`; no live GitHub action, real network, credential lookup/rotation, `git clone`/`git fetch`/`git push`, repository administration, notification delivery, submission/provisioning promotion, or DEMO-1 acceptance is authorized inside Ralph automation.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -351,9 +351,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M7-CLONE-READONLY-SPEC-GATE | M7 | Record constrained gate evidence for clone-readonly integration-point specification and fixture-only guards after T1/T2 complete | repository-level validation plus focused tests and docs link/JSON checks | accepted only for local specification and fixture-only dry-run gate mechanics; live GitHub clone remains user-executed and separately approved | done at `a2f1c34` |
 | M7-APPROVAL-UX-SPEC-PREP | M7 | Author clone-readonly human approval workflow UX specification and traceability links | validation-first docs/control inspection; no network, no credential lookup, no clone/fetch/push | creates `clone-readonly-approval-workflow-ux-specification.md`, STD addendum, README/INDEX links, and executable fixture-local UX rows | done in current checkpoint |
 | M7-LIVE-AUTHORITY-ASSUMPTION-PREP | M7 | Record `EDUOPS-DEC-064` professor-provisioned repository authority assumption and dependent live-boundary docs | docs validation plus `npm run m0:check`; no network, no credential lookup, no clone/fetch/push | professor/authorized course owner holds required access authority for the first live clone-readonly target, but Ralph still cannot execute live GitHub or mutate repositories | done in current checkpoint |
-| M7-APPROVAL-UX-T1 | M7 | Add RED/GREEN fixture-local approval UX state model and role/status/action matrix | `npm run m7:approval-ux:test` or equivalent focused TypeScript test command | deterministic model validates allowed actions, redacted fields, no-live flags, and blocked states without GitHub calls | next |
-| M7-APPROVAL-UX-T2 | M7 | Render clone-readonly approval review screen states with no-live-action banner, redacted credential/reference display, disabled unsafe actions, and accessibility labels | `npm run m7:approval-ux:build` or equivalent focused UI render/typecheck command | local desktop UI renders pending/approved/denied/blocked fixture states without external action | pending |
-| M7-APPROVAL-UX-GATE | M7 | Record constrained approval workflow UX evidence summary after T1/T2 complete | repository docs/control validation plus focused UX tests | accepted only for fixture-local approval UX state/render behavior; no production approval deployment or live clone claim | pending |
+| M7-APPROVAL-UX-T1 | M7 | Add RED/GREEN fixture-local approval UX state model and role/status/action matrix | First create `apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`, then run `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs` and observe RED for missing approval UX model export/behavior | deterministic model validates allowed actions, redacted fields, no-live flags, and blocked states without GitHub calls | next |
+| M7-APPROVAL-UX-T2 | M7 | Render clone-readonly approval review screen states with no-live-action banner, redacted credential/reference display, disabled unsafe actions, and accessibility labels | First create a focused render/typecheck test or fixture under `apps/desktop-ui/tests/`, then run `npm run m0:ui-typecheck && npm run m0:ui-build` plus the focused Node test | local desktop UI renders pending/approved/denied/blocked fixture states without external action | pending |
+| M7-APPROVAL-UX-GATE | M7 | Record constrained approval workflow UX evidence summary after T1/T2 complete | `git diff --check`; docs required/JSON/link/RTM validation; `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`; `npm run m0:ui-typecheck && npm run m0:ui-build`; `npm run m0:check` | accepted only for fixture-local approval UX state/render behavior; no production approval deployment or live clone claim; after gate, run the post-UX queue-end refill rule below before stopping | pending |
 
 ## 9. Milestone Backlog Summary
 
@@ -401,6 +401,8 @@ When all listed milestone and follow-up queue rows are complete, Ralph shall not
 
 Ralph may stop at queue end only after this refill checkpoint concludes that no candidate can be converted into local documentation/control or fixture-only work without product-scope change, live external action, credential/security authority, destructive Git action, publication, or user-data mutation.
 
+After `M7-APPROVAL-UX-GATE` is accepted, Ralph shall not stop merely because the UX queue is complete. Ralph shall perform one post-UX `QUEUE-REFILL-PREP` checkpoint that re-reads the approval UX evidence, `m7-clone-readonly-evidence.md` follow-up list, `EDUOPS-DEC-064`, the GitHub topology/token model, STD/RTM, current code/tests, and the latest Reflection Log. The checkpoint shall classify remaining candidates in this order: (1) safe fixture-local UX/rendering hardening, (2) safe fixture-local audit-hash/ref-pattern/clone-planner specification or implementation that does not execute GitHub, (3) non-delegable live GitHub runbook or credential/remote/repository actions. Ralph may add the next safe `PREP` row and continue only for classes (1) or (2); class (3) requires a user-executed gate and must be reported as a stop condition rather than executed.
+
 ## 10. Stop Conditions
 
 ### 10.1 Stop preflight for continuous/tmux cadence
@@ -429,6 +431,40 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion, queue-end refill planning, and safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+
+### 2026-05-16 KST — Ralph control update: sustain M7 approval UX loop continuity
+
+Prepare result:
+- Selected task: control-only Ralph loop continuity update after Claude read-only review returned `CONDITIONAL PASS` for full-loop execution.
+- Git state reconstructed before editing: clean working tree at HEAD `2a799b0`; `git status --short --branch` reported `## main`; remote list was empty.
+- Controlled anchors checked: §7 NEXT pointer, §8 Active Task Queue rows `M7-APPROVAL-UX-T1`/`T2`/`GATE`, §9.2 queue-end refill rule, §10 stop conditions, latest Reflection Log, root `package.json`, and `apps/desktop-ui/package.json`.
+- Consistency verdict: Ralph can continue safely if the next UX RED command is concrete, `EDUOPS-DEC-064` is explicitly non-delegating, and post-UX gate refill behavior is specified before stop decisions.
+- User-executed command required: no for this control update; yes for any later live GitHub, credential, remote, clone/fetch/push, repository mutation, or live evidence closure.
+
+Do result:
+- Changed files: `ralph.md` only.
+- Control summary: replaced non-copy-pasteable `npm run m7:approval-ux:test or equivalent` wording with a concrete RED path: first create `apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`, then run `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs` and observe RED for the missing approval UX model export/behavior. Clarified that `EDUOPS-DEC-064` is a product/gate authority assumption and not live execution delegation. Added a post-`M7-APPROVAL-UX-GATE` queue-refill rule so Ralph must run one refill checkpoint and classify remaining candidates before stopping.
+- Validation: pass — `git diff --check` clean; docs/control validation reported `required_missing=0`, `markdown_files=118`, `json_files=9`, `bad_local_links=0`, `srs_fr_nfr_ids=120`, and `srs_ids_missing_from_rtm=0`; targeted Ralph continuity anchors confirmed the concrete RED command, `EDUOPS-DEC-064` non-delegation wording, post-UX refill behavior, and removal of the old non-copy-pasteable `npm run m7:approval-ux:test or equivalent` wording; `npm run m0:check` passed with `cargo check --workspace`, `desktop-ui_typecheck=ok`, `desktop-ui_build=ok`, and `fixture_corpus_status=ok`.
+
+Reflection result:
+- Task-specific gate: passed for the Ralph loop continuity control update.
+- Potential issues: the next product-code increment still must follow RED/GREEN; the focused test file and model implementation are not created by this control update.
+- Success likelihood: 91% for continuing to `M7-APPROVAL-UX-T1` after this control checkpoint because the next command and post-gate continuation rule are now explicit and remain fixture-local.
+- Continue decision: continue after validation/commit to `M7-APPROVAL-UX-T1`; do not execute live GitHub.
+- Next selected task: `M7-APPROVAL-UX-T1` — fixture-local approval UX state model and role/status/action matrix.
+
+Resume checkpoint:
+- Current HEAD: pending commit after this reflection update
+- Working tree: expected clean after commit
+- Last completed task: Ralph loop continuity control update after validation/commit
+- Current in-progress task: none after commit
+- RED observed: not applicable; control-only update
+- GREEN observed: not applicable until `M7-APPROVAL-UX-T1`
+- Quality gate status: pass — `git diff --check`; docs required/JSON/link/RTM validation; targeted Ralph continuity anchor checks; `npm run m0:check`
+- Next command to run: create `apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`, then run `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs` and observe RED for missing approval UX model export/behavior
+- Stop condition: none if validation and commit succeed
+
 
 ### 2026-05-16 KST — Ralph run: M7-LIVE-AUTHORITY-ASSUMPTION-PREP professor-provisioned GitHub authority assumption
 
@@ -459,7 +495,7 @@ Resume checkpoint:
 - RED observed: not applicable; controlled decision checkpoint
 - GREEN observed: not applicable until `M7-APPROVAL-UX-T1`
 - Quality gate status: pass — `git diff --check`; docs required/JSON/link/RTM validation; targeted `EDUOPS-DEC-064` boundary search; `npm run m0:check`
-- Next command to run: `npm run m7:approval-ux:test` or equivalent focused TypeScript test command for RED
+- Next command to run: create `apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`, then run `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs` and observe RED for missing approval UX model export/behavior
 - Stop condition: none if commit succeeds
 
 ### 2026-05-16 KST — Ralph run: M7-APPROVAL-UX-SPEC-PREP clone-readonly human approval workflow UX specification
@@ -491,7 +527,7 @@ Resume checkpoint:
 - RED observed: not applicable; documentation/control specification checkpoint
 - GREEN observed: not applicable until `M7-APPROVAL-UX-T1`
 - Quality gate status: pass — `git diff --check`; docs required/JSON/link/RTM validation; `npm run m0:check`
-- Next command to run: `npm run m7:approval-ux:test` or equivalent focused TypeScript test command for RED
+- Next command to run: create `apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`, then run `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs` and observe RED for missing approval UX model export/behavior
 - Stop condition: none if commit succeeds and working tree is clean
 
 ### 2026-05-15 KST — Ralph run: M7-CLONE-READONLY-SPEC-GATE constrained integration-point gate evidence
