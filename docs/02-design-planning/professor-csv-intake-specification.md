@@ -1,7 +1,7 @@
 ---
 title: Professor CSV Roster + Repository URL Intake Specification
 document_id: SWENG-EDUTECH-PROFESSOR-CSV-INTAKE-SPEC
-version: 0.1.0
+version: 0.2.0
 status: accepted-for-fixture-implementation
 date: 2026-05-16
 owner: develop
@@ -65,6 +65,23 @@ The professor CSV mode adds one field to the controlled roster schema:
 
 The header row MUST list every required field exactly once; column order is irrelevant. Unknown columns MUST be rejected with `PROF_CSV_UNKNOWN_COLUMN_REJECTED` and the offending column name MUST be redacted in evidence.
 
+## 3.1 CSV grammar (RFC 4180 quoted-string)
+
+The byte parser MUST accept RFC 4180 quoted-string CSV grammar in addition to the prior minimal comma-separated grammar (which remains a valid subset). The accepted grammar is:
+
+- A record is a sequence of one or more fields separated by a comma (`,`).
+- A field is either an unquoted field or a quoted field.
+- An unquoted field is a sequence of zero or more characters that are not `,`, `"`, `\r`, or `\n`. NFC normalization is applied post-decode.
+- A quoted field begins with `"`, ends with `"`, and may contain:
+  - any character other than `"` (including `,`, `\r`, and `\n`);
+  - the two-character escape sequence `""`, which represents a single literal `"` inside the quoted field.
+- A record terminator is one of `\r\n`, `\n`, or end-of-input. Records inside a quoted field do not terminate the record.
+- The header row uses the same grammar; a header column name MAY be quoted and MAY contain embedded commas / CRLF / escaped quotes.
+- The parser MUST reject an unclosed quoted field (a quoted field that reaches end-of-input without a matching closing quote that is not part of a `""` escape) with `PROF_CSV_UNCLOSED_QUOTED_FIELD`.
+- The parser MUST treat a character that follows a closing quote but is neither a separator (`,`) nor a record terminator (`\r\n`/`\n`/end-of-input) as malformed and reject the record with `PROF_CSV_QUOTED_FIELD_TRAILING_GARBAGE`.
+
+The pre-decode byte-stream raw-secret scan (`scan_csv_bytes_for_raw_secrets`) in §6 continues to fire BEFORE any grammar parsing, so a raw GitHub PAT prefix or URL credential form anywhere in the byte stream (including inside a quoted field) is rejected with `PROF_CSV_RAW_SECRET_REJECTED` before the quoted-string grammar is evaluated.
+
 ## 4. Row validation rules
 
 For each non-header row:
@@ -81,6 +98,7 @@ For each non-header row:
 7. PII fields (`student_internal_id`, `email`) MUST be redacted before emission. The raw values MUST NOT appear anywhere in the output evidence.
 8. Duplicate `student_internal_id` within the CSV MUST be rejected with `PROF_CSV_DUPLICATE_STUDENT_INTERNAL_ID`.
 9. Duplicate `source_repo_url_hash` within the CSV MAY be accepted (a single repository may host multiple students by design), but the evidence MUST record the duplicate-hash count for audit.
+10. An unclosed quoted field MUST be rejected with `PROF_CSV_UNCLOSED_QUOTED_FIELD` per §3.1; trailing characters after a closing quote that are neither separator nor record terminator MUST be rejected with `PROF_CSV_QUOTED_FIELD_TRAILING_GARBAGE`. Both rejections fire after the pre-decode byte-stream raw-secret scan and before any field-level redaction.
 
 ## 5. Evidence envelope
 
@@ -125,7 +143,10 @@ This specification does not claim:
 - a real CSV upload UI, drag-and-drop file picker, or production deployment;
 - submission/provisioning state promotion from CSV intake;
 - DEMO-1 acceptance or live working-demonstration approval;
-- legal / privacy / compliance authority beyond reapplication of existing controlled redaction rules.
+- legal / privacy / compliance authority beyond reapplication of existing controlled redaction rules;
+- full-Unicode NFC normalization (canonical reordering / compatibility decomposition / Latin combining marks); only Hangul L+V+T → precomposed-syllable composition is in scope today, with other Unicode normalization remaining the identity until a controlled external `unicode-normalization` dependency is adopted;
+- SSH private-key blob detection (PEM-framed `-----BEGIN ... PRIVATE KEY-----` patterns) or password-form key-value detection (`password=`, `passwd=`, `secret=`, `token=`) in `scan_csv_bytes_for_raw_secrets`; these are deferred until an authorized control update enumerates the additional patterns;
+- a real CSV upload UI, drag-and-drop file picker, or Tauri shell wiring of a production CSV import surface.
 
 ## 8. First executable Ralph tasks
 
@@ -134,6 +155,7 @@ This specification does not claim:
 | `M7-PROF-CSV-INTAKE-T1` | Add the fixture-local CSV parser test, run `cargo test -p eduops_domain --test m7_professor_csv_intake_contract -- --nocapture` (or the analogous Rust/JS test that integrates with the existing roster types) | No `ProfessorCsvIntakeEvidence` parser exists. | Parser accepts a controlled fixture CSV, rejects each negative fixture with the specified `PROF_CSV_*` code, redacts PII and raw repository URLs, and produces deterministic canonical JSON + SHA-256. |
 | `M7-PROF-CSV-INTAKE-T2` | Add fail-closed safety contract tests (raw PAT, URL credential, raw URL persistence, mutated flags) and run the focused test | Safety guards absent. | Every safety guard rejects the listed unsafe fixture before evidence emission. |
 | `M7-PROF-CSV-INTAKE-GATE` | Repository docs/control validation plus focused parser/safety tests | Evidence summary missing or overclaims live behavior. | Constrained evidence records fixture-local intake acceptance and explicit non-claims. |
+| `M7-PROF-CSV-INTAKE-BYTE-RFC4180-T1` | Add `crates/eduops_domain/tests/m7_professor_csv_intake_byte_rfc4180_contract.rs` and run `cargo test -p eduops_domain --test m7_professor_csv_intake_byte_rfc4180_contract -- --nocapture` | The byte parser today supports only minimal comma-separated grammar with CRLF tolerance; quoted-string fixtures with embedded commas / CRLF / escaped `""` are not yet parsed correctly, and unclosed quoted fields are not yet rejected with `PROF_CSV_UNCLOSED_QUOTED_FIELD`. | The byte parser accepts §3.1 RFC 4180 quoted-string grammar (quoted header column, quoted value with embedded comma, quoted value with embedded CRLF, escaped `""` inside quotes); rejects unclosed quoted fields with `PROF_CSV_UNCLOSED_QUOTED_FIELD` and quoted-field trailing garbage with `PROF_CSV_QUOTED_FIELD_TRAILING_GARBAGE`; existing byte-parser tests (`m7_professor_csv_intake_byte_contract`/`m7_professor_csv_intake_byte_safety_contract`/`m7_professor_csv_intake_contract`/`m7_professor_csv_intake_safety_contract`) remain green. |
 
 ## 9. Traceability
 
