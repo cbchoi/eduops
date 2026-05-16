@@ -2676,6 +2676,9 @@ pub fn read_student_local_checkout(
 
     let mut accepted: Vec<StudentLocalCheckoutRedactedFileRecord> = Vec::new();
     let mut rejected: Vec<StudentLocalCheckoutRejectedFileRecord> = Vec::new();
+    // Rule 5 canonical workspace boundary, lazily computed on the first successful read so
+    // that an entirely-missing repo_root still collapses to EXPECTED_FILE_MISSING records.
+    let mut canonical_repo_root: Option<std::path::PathBuf> = None;
 
     for (idx, rel) in request.expected_files.iter().enumerate() {
         let path_hash = fnv1a64_envelope(rel);
@@ -2721,6 +2724,32 @@ pub fn read_student_local_checkout(
                 continue;
             }
         };
+        // Rule 5: defensive canonical-path comparison after fs::read succeeds. A symlink
+        // whose target resolves outside the canonical repo_root must reject with
+        // READ_OUTSIDE_WORKSPACE even though the lex-only PATH_ESCAPE pre-check passed.
+        let canon_abs = match std::fs::canonicalize(&abs_path) {
+            Ok(p) => p,
+            Err(_) => {
+                return Err(BlockDocumentError::new(
+                    "STUDENT_LOCAL_CHECKOUT_READ_OUTSIDE_WORKSPACE",
+                ));
+            }
+        };
+        if canonical_repo_root.is_none() {
+            match std::fs::canonicalize(&repo_root) {
+                Ok(p) => canonical_repo_root = Some(p),
+                Err(_) => {
+                    return Err(BlockDocumentError::new(
+                        "STUDENT_LOCAL_CHECKOUT_READ_OUTSIDE_WORKSPACE",
+                    ));
+                }
+            }
+        }
+        if !canon_abs.starts_with(canonical_repo_root.as_ref().unwrap()) {
+            return Err(BlockDocumentError::new(
+                "STUDENT_LOCAL_CHECKOUT_READ_OUTSIDE_WORKSPACE",
+            ));
+        }
         // Rule 9: per-file content scan (abort emission).
         scan_local_checkout_content_for_raw_secrets(&bytes)?;
         let file_size_bytes = bytes.len() as u64;
