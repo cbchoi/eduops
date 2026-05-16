@@ -1002,6 +1002,133 @@ pub struct ProfessorCsvIntakeEvidence {
     pub no_raw_repository_url_persisted: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProfessorCsvSecretLeakage {
+    PatPrefix { field: String },
+    UrlCredentialForm { field: String },
+    DenylistEntry { field: String },
+}
+
+fn cell_contains_pat_prefix(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    lower.contains("ghp_") || lower.contains("github_pat_")
+}
+
+fn cell_contains_url_credential_form(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    let mut i = 0;
+    while i + 3 < bytes.len() {
+        if &bytes[i..i + 3] == b"://" {
+            let mut j = i + 3;
+            let mut saw_colon = false;
+            while j < bytes.len() {
+                let c = bytes[j];
+                if c == b'/' || c == b' ' || c == b'\t' || c == b'\n' || c == b'\r' {
+                    break;
+                }
+                if c == b':' {
+                    saw_colon = true;
+                }
+                if c == b'@' && saw_colon {
+                    return true;
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn cell_contains_denylist(value: &str, denylist: &[&str]) -> bool {
+    let lower = value.to_ascii_lowercase();
+    denylist
+        .iter()
+        .any(|entry| !entry.is_empty() && lower.contains(&entry.to_ascii_lowercase()))
+}
+
+fn row_text_fields_for_scan(row: &ProfessorCsvIntakeRow) -> Vec<(&'static str, String)> {
+    let mut out: Vec<(&'static str, String)> = Vec::new();
+    out.push(("course_id", row.course_id.clone()));
+    out.push(("section_id", row.section_id.clone()));
+    out.push(("student_internal_id", row.student_internal_id.clone()));
+    out.push(("student_display_name", row.student_display_name.clone()));
+    if let Some(email) = row.email.as_deref() {
+        out.push(("email", email.to_string()));
+    }
+    out.push(("github_repository_url", row.github_repository_url.clone()));
+    for flag in &row.privacy_flags {
+        out.push(("privacy_flags", flag.clone()));
+    }
+    out
+}
+
+fn scan_row_for_raw_secrets(row: &ProfessorCsvIntakeRow) -> Option<&'static str> {
+    for (field, value) in row_text_fields_for_scan(row) {
+        if field == "github_repository_url" {
+            continue;
+        }
+        if cell_contains_pat_prefix(&value) || cell_contains_url_credential_form(&value) {
+            return Some(field);
+        }
+    }
+    None
+}
+
+pub fn scan_professor_csv_evidence_for_raw_secrets(
+    evidence: &ProfessorCsvIntakeEvidence,
+    denylist: &[&str],
+) -> Result<(), ProfessorCsvSecretLeakage> {
+    let mut texts: Vec<(&'static str, String)> = vec![
+        ("intake_id", evidence.intake_id.clone()),
+        ("course_id", evidence.course_id.clone()),
+        ("source_csv_sha256", evidence.source_csv_sha256.clone()),
+        ("canonical_json", evidence.canonical_json.clone()),
+        ("evidence_sha256", evidence.evidence_sha256.clone()),
+        ("schema_version", evidence.schema_version.clone()),
+    ];
+    for audit in &evidence.audit_event_ids {
+        texts.push(("audit_event_ids", audit.clone()));
+    }
+    for row in &evidence.redacted_rows {
+        texts.push(("redacted_row_canonical_json", row.canonical_json.clone()));
+        texts.push((
+            "redacted_row_source_repo_url_hash",
+            row.source_repo_url_hash.clone(),
+        ));
+        texts.push((
+            "redacted_row_student_internal_id_sha256",
+            row.student_internal_id_sha256.clone(),
+        ));
+    }
+    for rejection in &evidence.rejected_rows {
+        texts.push(("rejected_row_code", rejection.code.clone()));
+        texts.push(("rejected_row_message", rejection.message.clone()));
+        texts.push((
+            "rejected_row_student_internal_id_sha256",
+            rejection.student_internal_id_sha256.clone(),
+        ));
+    }
+    for (field, value) in texts {
+        if cell_contains_pat_prefix(&value) {
+            return Err(ProfessorCsvSecretLeakage::PatPrefix {
+                field: field.to_string(),
+            });
+        }
+        if cell_contains_url_credential_form(&value) {
+            return Err(ProfessorCsvSecretLeakage::UrlCredentialForm {
+                field: field.to_string(),
+            });
+        }
+        if cell_contains_denylist(&value, denylist) {
+            return Err(ProfessorCsvSecretLeakage::DenylistEntry {
+                field: field.to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
 fn fnv1a64_source_repo_url_hash(url: &str) -> String {
     let normalized = url.to_ascii_lowercase();
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -1053,6 +1180,17 @@ pub fn intake_professor_csv(
 
     for row in &request.rows {
         let student_internal_id_sha256 = sha256_hex(row.student_internal_id.as_bytes());
+
+        if let Some(field) = scan_row_for_raw_secrets(row) {
+            rejected_rows.push(ProfessorCsvIntakeRejection {
+                student_internal_id_sha256: student_internal_id_sha256.clone(),
+                code: "PROF_CSV_RAW_SECRET_REJECTED".to_string(),
+                message: format!(
+                    "raw credential or URL credential form detected in field (redacted): {field}"
+                ),
+            });
+            continue;
+        }
 
         if row.course_id.trim().is_empty()
             || row.section_id.trim().is_empty()
