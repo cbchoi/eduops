@@ -1,7 +1,7 @@
 ---
 title: M7 Clone-Readonly Approval Workflow UX Gate Evidence
 document_id: EDUOPS-M7-APPROVAL-UX-EVIDENCE
-version: 0.1.0
+version: 0.2.0
 status: accepted-constrained
 date: 2026-05-16
 owner: develop
@@ -20,13 +20,14 @@ traceability:
   tests:
     - apps/desktop-ui/tests/m7-approval-ux-state.test.mjs
     - apps/desktop-ui/tests/m7-approval-ux-render.test.mjs
+    - apps/desktop-ui/tests/m7-approval-ux-harden.test.mjs
 ---
 
 # M7 Clone-Readonly Approval Workflow UX Gate Evidence
 
 ## 1. Gate result
 
-`GATE-M7-APPROVAL-UX-FIXTURE-LOCAL` is accepted-constrained for the fixture-local approval workflow UX state model (M7-APPROVAL-UX-T1) and the deterministic clone-readonly approval review screen render (M7-APPROVAL-UX-T2) defined by [Clone-readonly human approval workflow UX specification](../02-design-planning/clone-readonly-approval-workflow-ux-specification.md). Real human approval workflow deployment, real credential resolution, live GitHub network access, real `git clone`/`git fetch`/`git push`/`git ls-remote` execution, repository administration, notification delivery, external identity-provider integration, submission/provisioning state promotion, and DEMO-1 acceptance are explicitly out of scope and remain user-managed per `EDUOPS-DEC-064` and `EDUOPS-DEC-065`.
+`GATE-M7-APPROVAL-UX-FIXTURE-LOCAL` is accepted-constrained for the fixture-local approval workflow UX state model (M7-APPROVAL-UX-T1), the deterministic clone-readonly approval review screen render (M7-APPROVAL-UX-T2), and the role × status coverage matrix plus structural HTML invariant audit (M7-APPROVAL-UX-HARDEN-T1) defined by [Clone-readonly human approval workflow UX specification](../02-design-planning/clone-readonly-approval-workflow-ux-specification.md). Real human approval workflow deployment, real credential resolution, live GitHub network access, real `git clone`/`git fetch`/`git push`/`git ls-remote` execution, repository administration, notification delivery, external identity-provider integration, submission/provisioning state promotion, and DEMO-1 acceptance are explicitly out of scope and remain user-managed per `EDUOPS-DEC-064` and `EDUOPS-DEC-065`.
 
 ```text
 gate=GATE-M7-APPROVAL-UX-FIXTURE-LOCAL
@@ -76,6 +77,16 @@ GREEN result:   m7_approval_ux_render=ok
 Commit:         276919e
 ```
 
+### M7-APPROVAL-UX-HARDEN-T1 role × status coverage matrix and structural HTML audit
+
+```text
+RED command:    node apps/desktop-ui/tests/m7-approval-ux-harden.test.mjs
+RED result:     the initial test fixture generator produced a hash with a 10-digit run; the existing render's defensive long-digit-run guard correctly rejected the unsafe fixture before any structural assertion ran
+GREEN command:  node apps/desktop-ui/tests/m7-approval-ux-harden.test.mjs
+GREEN result:   m7_approval_ux_harden=ok combinations=36
+Commit:         eac68d6
+```
+
 ## 4. Repository-level validation
 
 ```text
@@ -85,6 +96,7 @@ cargo test --workspace                                                     -> al
 python3 -m pytest tests/contract/m0_scaffold/test_m0_scaffold.py -q        -> 6 passed
 node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs                   -> m7_approval_ux_state=ok
 node apps/desktop-ui/tests/m7-approval-ux-render.test.mjs                  -> m7_approval_ux_render=ok
+node apps/desktop-ui/tests/m7-approval-ux-harden.test.mjs                  -> m7_approval_ux_harden=ok combinations=36
 git diff --check                                                           -> clean
 ```
 
@@ -107,6 +119,8 @@ git diff --check                                                           -> cl
 | Render output is deterministic across repeated invocation on the same model | `m7-approval-ux-render.test.mjs` — `renderApprovalWorkflowScreen(approvedAdmin) === renderApprovalWorkflowScreen(approvedAdmin)` | accepted |
 | Render refuses to display raw PAT, URL credential form, or raw repository URL in any field | `m7-approval-ux-render.test.mjs` — `credentialFingerprintHint='ghp_…'` throws `raw credential`; `requestedRef='https://github.com/example/leak.git'` throws `raw repository URL` | accepted |
 | Render refuses to emit when no-live flags or runtime boundary or operation class are mutated | `m7-approval-ux-render.test.mjs` — `externalCallMade=true`, `runtimeBoundary='live-github'`, and `operationClass='push'` each throw | accepted |
+| Full 6 actor roles × 6 approval statuses (36 combinations) plus student pre-cloned local-checkout fixture render deterministically with consistent structural HTML invariants | `m7-approval-ux-harden.test.mjs` — assertion `combinations=36`; per-fixture invariants: single `<article>` with `data-no-live-action="true"`/`data-runtime-boundary="user-managed-github"`/`data-approval-status=<status>`/`data-workflow-id=<id>`; single no-live-action section with `role="status"` and Korean banner + English boundary text; single decision panel with `role="group"`; approve/deny/request-more-info buttons each appearing exactly once with `aria-label`/`data-action`/`aria-disabled`/`data-state`; dry-run plan visible only when approved; deterministic audit id `audit_clone_readonly_approval_<workflow_id>`; every `<button>` carries `aria-label`/`data-action`; no GitHub PAT prefix, URL credential form, raw repository URL, email-like, or 6+ digit run in per-fixture output or aggregated corpus | accepted |
+| Decision-triad enabled/disabled state matches role and status policy across all 36 combinations | `m7-approval-ux-harden.test.mjs` — when `status='pending_review'` and the role admits the action, `aria-disabled="false"`/`data-state="enabled"`; when `status='pending_review'` but the role does not admit, `aria-disabled="true"`/`data-state="not-authorized-or-blocked"`; otherwise `aria-disabled="true"`/`data-state="status-not-pending"` | accepted |
 
 ## 6. Non-claims
 
