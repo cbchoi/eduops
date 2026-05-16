@@ -2,6 +2,11 @@ const APPROVER_ROLES = new Set(['course_admin', 'platform_admin']);
 const VIEW_PENDING_ROLES = new Set(['instructor', 'ta']);
 const HEX_64_ENVELOPE = /^[a-f0-9]{16}$/i;
 
+const RAW_REPO_URL_FORM = /(?:^|[^a-z])(?:https?:\/\/|git@)/i;
+const RAW_EMAIL_SUBSTRING = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const RAW_PAT_PREFIX = /(?:^|[^A-Za-z0-9])(?:ghp_|github_pat_)/i;
+const URL_CREDENTIAL_FORM = /:\/\/[^/\s]*:[^/\s]*@/;
+
 function isApprover(role) {
   return APPROVER_ROLES.has(role);
 }
@@ -10,6 +15,29 @@ function validateHashEnvelope(value) {
   if (!HEX_64_ENVELOPE.test(String(value ?? ''))) {
     throw new Error('sourceRepoUrlHash must be a redacted hash envelope');
   }
+}
+
+function validatePredecessorReferenceId(value, fieldName) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const s = String(value);
+  if (s.trim().length === 0) {
+    return null;
+  }
+  if (RAW_REPO_URL_FORM.test(s)) {
+    throw new Error(`${fieldName} must not contain raw repository URL form`);
+  }
+  if (RAW_EMAIL_SUBSTRING.test(s)) {
+    throw new Error(`${fieldName} must not contain raw email substring`);
+  }
+  if (RAW_PAT_PREFIX.test(s)) {
+    throw new Error(`${fieldName} must not contain raw GitHub PAT prefix`);
+  }
+  if (URL_CREDENTIAL_FORM.test(s)) {
+    throw new Error(`${fieldName} must not contain raw URL credential form`);
+  }
+  return s;
 }
 
 export function getApprovalActions(actorRole, approvalStatus) {
@@ -75,6 +103,14 @@ function cloneInputFields(input) {
 
 export function createApprovalWorkflowViewModel(input) {
   validateHashEnvelope(input.sourceRepoUrlHash);
+  const professorCsvIntakeEvidenceId = validatePredecessorReferenceId(
+    input.professorCsvIntakeEvidenceId,
+    'professorCsvIntakeEvidenceId',
+  );
+  const cloneReadonlyDryRunPlanId = validatePredecessorReferenceId(
+    input.cloneReadonlyDryRunPlanId,
+    'cloneReadonlyDryRunPlanId',
+  );
   const modeFields = cloneInputFields(input);
   const availableActions = getApprovalActions(input.actorRole, input.approvalStatus);
 
@@ -102,6 +138,8 @@ export function createApprovalWorkflowViewModel(input) {
     remoteConfigurationAllowed: false,
     credentialLookupAllowed: false,
     studentCloneDelegatedToEduOps: false,
+    professorCsvIntakeEvidenceId,
+    cloneReadonlyDryRunPlanId,
     ...modeFields,
   };
 }
