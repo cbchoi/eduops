@@ -1375,6 +1375,67 @@ pub fn intake_professor_csv(
     })
 }
 
+fn byte_stream_contains_pat_prefix(bytes: &[u8]) -> bool {
+    fn lower(b: u8) -> u8 {
+        if b.is_ascii_uppercase() { b + 32 } else { b }
+    }
+    if bytes
+        .windows(4)
+        .any(|w| [lower(w[0]), lower(w[1]), lower(w[2]), lower(w[3])] == *b"ghp_")
+    {
+        return true;
+    }
+    if bytes.windows(11).any(|w| {
+        let mut buf = [0u8; 11];
+        for (idx, byte) in w.iter().enumerate() {
+            buf[idx] = lower(*byte);
+        }
+        buf == *b"github_pat_"
+    }) {
+        return true;
+    }
+    false
+}
+
+fn byte_stream_contains_url_credential_form(bytes: &[u8]) -> bool {
+    let mut i = 0;
+    while i + 3 <= bytes.len() {
+        if &bytes[i..i + 3] == b"://" {
+            let mut j = i + 3;
+            let mut saw_colon = false;
+            while j < bytes.len() {
+                let c = bytes[j];
+                if c == b'/' || c == b' ' || c == b'\t' || c == b'\n' || c == b'\r' {
+                    break;
+                }
+                if c == b':' {
+                    saw_colon = true;
+                }
+                if c == b'@' && saw_colon {
+                    return true;
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+pub fn scan_csv_bytes_for_raw_secrets(bytes: &[u8]) -> Option<ProfessorCsvSecretLeakage> {
+    if byte_stream_contains_pat_prefix(bytes) {
+        return Some(ProfessorCsvSecretLeakage::PatPrefix {
+            field: "source_csv_bytes".to_string(),
+        });
+    }
+    if byte_stream_contains_url_credential_form(bytes) {
+        return Some(ProfessorCsvSecretLeakage::UrlCredentialForm {
+            field: "source_csv_bytes".to_string(),
+        });
+    }
+    None
+}
+
 pub fn intake_professor_csv_from_bytes(
     intake_id: &str,
     course_id: &str,
@@ -1388,6 +1449,10 @@ pub fn intake_professor_csv_from_bytes(
         "github_repository_url",
     ];
     const OPTIONAL_COLUMNS: &[&str] = &["email"];
+
+    if scan_csv_bytes_for_raw_secrets(source_csv_bytes).is_some() {
+        return Err(BlockDocumentError::new("PROF_CSV_RAW_SECRET_REJECTED"));
+    }
 
     let text = std::str::from_utf8(source_csv_bytes)
         .map_err(|_| BlockDocumentError::new("PROF_CSV_INVALID_UTF8"))?;
