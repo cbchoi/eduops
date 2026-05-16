@@ -331,7 +331,7 @@ M7-STUDENT-LOCAL-CHECKOUT-READER-RTM-ADDENDUM-COMPLETE accepted-constrained at `
 
 QUEUE-REFILL-PREP-POST-RTM-ADDENDUM classification complete at pending commit: per §9.2 the remaining safe class (1)-(4) candidate set is exhausted for the current Ralph authority. Every remaining `m7-student-local-checkout-reader-evidence.md` §7 / `m7-student-local-checkout-reader-evidence-scan-evidence.md` §7 / `m7-student-local-checkout-reader-read-outside-workspace-evidence.md` §7 / `m7-approval-ux-intake-link-evidence.md` §7 / `m7-prof-csv-intake-byte-rfc4180-evidence.md` §7 follow-up either (a) requires an authorized control update enumerating new patterns (strict rule-6 file-kind check; password-form key-value detection; SSH PEM blob expansion; distinct rule-4 escaping-symlink `PATH_ESCAPE` classification refinement; additional approval-workflow predecessor reference kinds; shared JS denylist helper redefinition of layered defense; production-facing localized error copy), (b) requires a controlled external dependency adoption (full-Unicode `unicode-normalization` crate), (c) requires a cross-crate dependency wire-up not currently in place (shared FNV-1a 64 helper extraction across `eduops_domain` and `eduops_git`; SHA-256 source-URL audit hash upgrade that intersects helper extraction), (d) requires a user-installed desktop runtime / webview integration (Tauri shell wiring of `renderApprovalWorkflowScreen`; desktop screenshot capture; real screen-reader interactive a11y audit), or (e) is explicitly class (5) live GitHub/credential/remote/CSV-upload-UI/runbook actions (user-managed per `EDUOPS-DEC-064`/`EDUOPS-DEC-065`). Adding partial implementation-milestones.md / SDD / internal-api-contract.md / module-and-package-layout.md anchor expansions only for the student local-checkout reader spec while prior M7 approval-UX / professor-CSV / professor-CSV-byte / RFC4180 specs remain unlisted in those files would create selective inconsistency; the cross-cutting expansion for all four prior specs is product-scope authority that Ralph cannot exercise unilaterally. Stop preflight per §10.1 records: `git status --short --branch` reports `## main` clean (after pending commit); §8 contains no `next` row and no prerequisite-satisfied safe `pending` row; §10.2 condition 8 applies (no pending safe task remains and milestone auto-expansion, queue-end refill planning, and safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint without one of the authority changes enumerated above).
 
-NEXT: stop. Next safe action is user-authorized: pick one of the deferred class-(1)-(4) candidates enumerated above and provide the controlled authority (spec authority for rule classification refinements / pattern enumeration; controlled external dependency adoption for full-Unicode NFC; cross-crate dependency wire-up authority for shared FNV-1a 64 helper extraction; user-installed desktop runtime for Tauri shell wiring); or pick a class-(5) live action and provide the user-executed runbook step under `EDUOPS-DEC-064` / `EDUOPS-DEC-065`.
+NEXT: stop. Next safe action is user-authorized: pick one of the deferred local automation candidates and provide the controlled authority. Current user decisions narrow the next Ralph automation queue to Hangul-only normalization, backward-compatible SHA-256 source-URL audit hash addition, and final WebView runtime smoke/evidence after prerequisite local increments. Password-form key-value detection and live GitHub/credential/remote/repository-administration/real-Git-network actions are excluded from the current Ralph automation queue; they remain user-managed or non-claim boundaries, not deferred implementation candidates.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -533,6 +533,8 @@ Ralph may stop at queue end only after this refill checkpoint concludes that no 
 
 After `M7-APPROVAL-UX-GATE` is accepted, Ralph shall not stop merely because the UX queue is complete. Ralph shall perform one post-UX `QUEUE-REFILL-PREP` checkpoint that re-reads the approval UX evidence, `m7-clone-readonly-evidence.md` follow-up list, `EDUOPS-DEC-064`, `EDUOPS-DEC-065`, the GitHub topology/token model, STD/RTM, current code/tests, and the latest Reflection Log. The checkpoint shall classify remaining candidates in this order: (1) safe fixture-local UX/rendering hardening, (2) safe fixture-local professor CSV roster+repository-URL clone intake specification/tests, (3) safe fixture-local student pre-cloned local-checkout execution specification/tests, (4) safe fixture-local audit-hash/ref-pattern/clone-planner specification or implementation that does not execute GitHub, (5) excluded user-managed live GitHub, credential, remote, repository administration, or real Git command actions. Ralph may add the next safe `PREP` row and continue only for classes (1) through (4); class (5) is outside EduOps automation and must be reported as a user-managed boundary rather than executed.
 
+Live GitHub, credential resolution, raw secret handling, repository administration, and real Git network operations are excluded from the current Ralph automation queue. The user will use authorized repositories and local Git/GitHub tooling outside EduOps automation. EduOps gates may reference this only as a non-claim boundary, not as a deferred implementation candidate.
+
 ## 10. Stop Conditions
 
 ### 10.1 Stop preflight for continuous/tmux cadence
@@ -561,6 +563,26 @@ Stop and report when any condition occurs:
 8. no pending safe task remains and milestone auto-expansion, queue-end refill planning, and safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint.
 
 ## 11. Reflection Log
+
+
+### 2026-05-17 KST — USER-MANAGED-EXTERNAL-REPO-BOUNDARY: exclude live GitHub/credential work from Ralph automation
+
+Prepare result:
+- Selected task: user-requested `ralph.md` control update clarifying that live GitHub, credential resolution, raw secret handling, repository administration, and real Git network operations are not deferred implementation candidates for the current Ralph automation queue.
+- Git state reconstructed before editing: clean working tree at HEAD `8d79a50`.
+- Controlled anchors checked: §7 NEXT pointer, §9.2 queue-end refill planning rule, §10 stop conditions, and latest Reflection Log entry.
+
+Do result:
+- Updated §9.2 with the explicit boundary text requested by the user.
+- Updated §7 NEXT pointer so class-(5) live actions are no longer presented as selectable deferred implementation candidates.
+- Preserved the non-claim boundary: EduOps gates may still mention external GitHub/credential/real Git operations only to state that the current gate does not implement or execute them.
+
+Validation results:
+- `git diff --check`: clean.
+- Markdown fence balance: clean (`fence_count=14`).
+- Boundary smoke check: `boundary_present=True`; `ralph_control_smoke=ok`.
+
+Continue/Stop decision: stop after this documentation/control checkpoint. Next implementation queue should be reopened only from the user-authorized local candidates: Hangul-only normalization, backward-compatible SHA-256 source-URL audit hash addition, and final WebView runtime smoke/evidence.
 
 
 ### 2026-05-16 KST — QUEUE-REFILL-PREP-POST-RTM-ADDENDUM: classify candidates and run stop preflight
