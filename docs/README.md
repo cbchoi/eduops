@@ -106,6 +106,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M7 approval UX predecessor block accessibility hardening gate evidence](06-implementation/m7-approval-ux-predecessor-a11y-harden-evidence.md)
 - [Student pre-cloned local-checkout reader specification](02-design-planning/student-pre-cloned-local-checkout-reader-specification.md)
 - [M7 student pre-cloned local-checkout reader gate evidence](06-implementation/m7-student-local-checkout-reader-evidence.md)
+- [M7 student pre-cloned local-checkout reader post-construction evidence scan gate evidence](06-implementation/m7-student-local-checkout-reader-evidence-scan-evidence.md)
 - [Queue-end planning analysis](06-implementation/queue-end-planning-analysis.md)
 - [M8 exporter implementation specification gap closure](06-implementation/m8-export-spec-blocker.md)
 - [M8 SLICE-G export fixture gate evidence](06-implementation/m8-slice-g-export-fixture-evidence.md)
