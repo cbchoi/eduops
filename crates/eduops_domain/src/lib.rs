@@ -2326,6 +2326,256 @@ fn canonical_assignment_version_json(input: &AssignmentVersionInput) -> String {
     out
 }
 
+pub const STUDENT_LOCAL_CHECKOUT_READ_SCHEMA_VERSION: &str =
+    "eduops.student-local-checkout-read/0.1";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StudentLocalCheckoutReadRequest {
+    pub read_id: String,
+    pub approved_dry_run_plan_id: String,
+    pub approval_predecessor_mode: String,
+    pub workspace_path_label: String,
+    pub workspace_root_path: String,
+    pub relative_repo_path: String,
+    pub expected_files: Vec<String>,
+    pub safe_read_byte_cap: u64,
+    pub requested_by_role: String,
+    pub requested_at_utc: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StudentLocalCheckoutRedactedFileRecord {
+    pub path_hash: String,
+    pub content_sha256: String,
+    pub file_size_bytes: u64,
+    pub content_kind: String,
+    pub audit_event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StudentLocalCheckoutRejectedFileRecord {
+    pub reason_code: String,
+    pub redacted_path_hash: String,
+    pub redacted_reason: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StudentLocalCheckoutReadEvidence {
+    pub schema_version: String,
+    pub read_id: String,
+    pub approved_dry_run_plan_id: String,
+    pub workspace_path_label_hash: String,
+    pub relative_repo_path_hash: String,
+    pub accepted_file_count: u32,
+    pub rejected_file_count: u32,
+    pub redacted_file_records: Vec<StudentLocalCheckoutRedactedFileRecord>,
+    pub rejected_file_records: Vec<StudentLocalCheckoutRejectedFileRecord>,
+    pub requested_by_role: String,
+    pub requested_at_utc: String,
+    pub canonical_json: String,
+    pub evidence_sha256: String,
+    pub audit_event_ids: Vec<String>,
+    pub external_call_made: bool,
+    pub external_side_effect_made: bool,
+    pub github_mutation_made: bool,
+    pub live_external_action: bool,
+    pub clone_readonly_executed: bool,
+    pub network_call_made: bool,
+    pub credential_resolved: bool,
+    pub local_checkout_read_executed: bool,
+    pub no_raw_secret_observed: bool,
+    pub no_raw_repository_url_persisted: bool,
+}
+
+fn fnv1a64_envelope(value: &str) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in value.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+    format!("fnv1a64:{hash:016x}")
+}
+
+fn classify_local_checkout_content(bytes: &[u8]) -> &'static str {
+    let head = if bytes.len() > 4096 {
+        &bytes[..4096]
+    } else {
+        bytes
+    };
+    if head.iter().any(|b| *b == 0) {
+        return "binary-opaque";
+    }
+    if std::str::from_utf8(head).is_err() {
+        return "binary-opaque";
+    }
+    "text-utf8"
+}
+
+pub fn read_student_local_checkout(
+    request: &StudentLocalCheckoutReadRequest,
+) -> Result<StudentLocalCheckoutReadEvidence, BlockDocumentError> {
+    let workspace_path_label_hash = fnv1a64_envelope(&request.workspace_path_label);
+    let relative_repo_path_hash = fnv1a64_envelope(&request.relative_repo_path);
+
+    let repo_root =
+        std::path::PathBuf::from(&request.workspace_root_path).join(&request.relative_repo_path);
+
+    let mut accepted: Vec<StudentLocalCheckoutRedactedFileRecord> = Vec::new();
+    let mut rejected: Vec<StudentLocalCheckoutRejectedFileRecord> = Vec::new();
+
+    for (idx, rel) in request.expected_files.iter().enumerate() {
+        let path_hash = fnv1a64_envelope(rel);
+        let abs_path = repo_root.join(rel);
+        match std::fs::read(&abs_path) {
+            Ok(bytes) => {
+                let file_size_bytes = bytes.len() as u64;
+                if file_size_bytes > request.safe_read_byte_cap {
+                    rejected.push(StudentLocalCheckoutRejectedFileRecord {
+                        reason_code: "STUDENT_LOCAL_CHECKOUT_FILE_SIZE_EXCEEDED".to_string(),
+                        redacted_path_hash: path_hash,
+                        redacted_reason: "STUDENT_LOCAL_CHECKOUT_FILE_SIZE_EXCEEDED".to_string(),
+                    });
+                    continue;
+                }
+                let content_kind = classify_local_checkout_content(&bytes);
+                let content_sha256 = sha256_hex(&bytes);
+                let hex_part = &path_hash["fnv1a64:".len()..];
+                let path_hash_short = &hex_part[..hex_part.len().min(12)];
+                let audit_event_id = format!(
+                    "audit_student_local_checkout_file_{}_{idx}_{path_hash_short}",
+                    request.read_id
+                );
+                accepted.push(StudentLocalCheckoutRedactedFileRecord {
+                    path_hash,
+                    content_sha256,
+                    file_size_bytes,
+                    content_kind: content_kind.to_string(),
+                    audit_event_id,
+                });
+            }
+            Err(_) => {
+                rejected.push(StudentLocalCheckoutRejectedFileRecord {
+                    reason_code: "STUDENT_LOCAL_CHECKOUT_EXPECTED_FILE_MISSING".to_string(),
+                    redacted_path_hash: path_hash,
+                    redacted_reason: "STUDENT_LOCAL_CHECKOUT_EXPECTED_FILE_MISSING".to_string(),
+                });
+            }
+        }
+    }
+
+    let accepted_file_count = accepted.len() as u32;
+    let rejected_file_count = rejected.len() as u32;
+
+    let mut audit_event_ids: Vec<String> = vec![format!(
+        "audit_student_local_checkout_read_{}",
+        request.read_id
+    )];
+    for r in &accepted {
+        audit_event_ids.push(r.audit_event_id.clone());
+    }
+    audit_event_ids.sort();
+
+    let mut canonical_json = String::new();
+    canonical_json.push('{');
+    canonical_json.push_str("\"accepted_file_count\":");
+    canonical_json.push_str(&accepted_file_count.to_string());
+    canonical_json.push_str(",\"approved_dry_run_plan_id\":");
+    canonical_json.push_str(&quote(&request.approved_dry_run_plan_id));
+    canonical_json.push_str(",\"audit_event_ids\":[");
+    for (idx, audit) in audit_event_ids.iter().enumerate() {
+        if idx > 0 {
+            canonical_json.push(',');
+        }
+        canonical_json.push_str(&quote(audit));
+    }
+    canonical_json.push_str("],\"clone_readonly_executed\":false");
+    canonical_json.push_str(",\"credential_resolved\":false");
+    canonical_json.push_str(",\"external_call_made\":false");
+    canonical_json.push_str(",\"external_side_effect_made\":false");
+    canonical_json.push_str(",\"github_mutation_made\":false");
+    canonical_json.push_str(",\"live_external_action\":false");
+    canonical_json.push_str(",\"local_checkout_read_executed\":true");
+    canonical_json.push_str(",\"network_call_made\":false");
+    canonical_json.push_str(",\"no_raw_repository_url_persisted\":true");
+    canonical_json.push_str(",\"no_raw_secret_observed\":true");
+    canonical_json.push_str(",\"read_id\":");
+    canonical_json.push_str(&quote(&request.read_id));
+    canonical_json.push_str(",\"redacted_file_records\":[");
+    for (idx, rec) in accepted.iter().enumerate() {
+        if idx > 0 {
+            canonical_json.push(',');
+        }
+        canonical_json.push('{');
+        canonical_json.push_str("\"audit_event_id\":");
+        canonical_json.push_str(&quote(&rec.audit_event_id));
+        canonical_json.push_str(",\"content_kind\":");
+        canonical_json.push_str(&quote(&rec.content_kind));
+        canonical_json.push_str(",\"content_sha256\":");
+        canonical_json.push_str(&quote(&rec.content_sha256));
+        canonical_json.push_str(",\"file_size_bytes\":");
+        canonical_json.push_str(&rec.file_size_bytes.to_string());
+        canonical_json.push_str(",\"path_hash\":");
+        canonical_json.push_str(&quote(&rec.path_hash));
+        canonical_json.push('}');
+    }
+    canonical_json.push_str("],\"rejected_file_count\":");
+    canonical_json.push_str(&rejected_file_count.to_string());
+    canonical_json.push_str(",\"rejected_file_records\":[");
+    for (idx, rec) in rejected.iter().enumerate() {
+        if idx > 0 {
+            canonical_json.push(',');
+        }
+        canonical_json.push('{');
+        canonical_json.push_str("\"reason_code\":");
+        canonical_json.push_str(&quote(&rec.reason_code));
+        canonical_json.push_str(",\"redacted_path_hash\":");
+        canonical_json.push_str(&quote(&rec.redacted_path_hash));
+        canonical_json.push_str(",\"redacted_reason\":");
+        canonical_json.push_str(&quote(&rec.redacted_reason));
+        canonical_json.push('}');
+    }
+    canonical_json.push_str("],\"relative_repo_path_hash\":");
+    canonical_json.push_str(&quote(&relative_repo_path_hash));
+    canonical_json.push_str(",\"requested_at_utc\":");
+    canonical_json.push_str(&quote(&request.requested_at_utc));
+    canonical_json.push_str(",\"requested_by_role\":");
+    canonical_json.push_str(&quote(&request.requested_by_role));
+    canonical_json.push_str(",\"schema_version\":");
+    canonical_json.push_str(&quote(STUDENT_LOCAL_CHECKOUT_READ_SCHEMA_VERSION));
+    canonical_json.push_str(",\"workspace_path_label_hash\":");
+    canonical_json.push_str(&quote(&workspace_path_label_hash));
+    canonical_json.push('}');
+
+    let evidence_sha256 = sha256_hex(canonical_json.as_bytes());
+
+    Ok(StudentLocalCheckoutReadEvidence {
+        schema_version: STUDENT_LOCAL_CHECKOUT_READ_SCHEMA_VERSION.to_string(),
+        read_id: request.read_id.clone(),
+        approved_dry_run_plan_id: request.approved_dry_run_plan_id.clone(),
+        workspace_path_label_hash,
+        relative_repo_path_hash,
+        accepted_file_count,
+        rejected_file_count,
+        redacted_file_records: accepted,
+        rejected_file_records: rejected,
+        requested_by_role: request.requested_by_role.clone(),
+        requested_at_utc: request.requested_at_utc.clone(),
+        canonical_json,
+        evidence_sha256,
+        audit_event_ids,
+        external_call_made: false,
+        external_side_effect_made: false,
+        github_mutation_made: false,
+        live_external_action: false,
+        clone_readonly_executed: false,
+        network_call_made: false,
+        credential_resolved: false,
+        local_checkout_read_executed: true,
+        no_raw_secret_observed: true,
+        no_raw_repository_url_persisted: true,
+    })
+}
+
 fn pii_denylist_hit(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();
     lower.contains("ssn=") || lower.contains("password=") || lower.contains("ghp_")
