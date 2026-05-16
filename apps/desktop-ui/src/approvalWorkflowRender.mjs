@@ -169,6 +169,8 @@ export function renderApprovalWorkflowScreen(model) {
   assertSafeDisplayValue('credentialFingerprintHint', model.credentialFingerprintHint);
   assertSafeDisplayValue('csvRepositoryUrlField', model.csvRepositoryUrlField);
   assertSafeDisplayValue('localCheckoutPathLabel', model.localCheckoutPathLabel);
+  assertSafeDisplayValue('professorCsvIntakeEvidenceId', model.professorCsvIntakeEvidenceId);
+  assertSafeDisplayValue('cloneReadonlyDryRunPlanId', model.cloneReadonlyDryRunPlanId);
   for (const reason of model.blockingReasons ?? []) {
     assertSafeDisplayValue('blockingReasons', reason);
   }
@@ -216,10 +218,40 @@ export function renderApprovalWorkflowScreen(model) {
     ? `<section aria-label="Additional actions"><h2>Read-only actions</h2><ul>${readOnlyActions.map(renderReadOnlyAction).join('')}</ul></section>`
     : '';
 
+  const predecessorReferences = [];
+  if (model.professorCsvIntakeEvidenceId) {
+    predecessorReferences.push({
+      kind: 'professor-csv-intake-evidence',
+      label: 'Professor CSV intake evidence id',
+      value: model.professorCsvIntakeEvidenceId,
+    });
+  }
+  if (model.cloneReadonlyDryRunPlanId) {
+    predecessorReferences.push({
+      kind: 'clone-readonly-dry-run-plan',
+      label: 'Clone-readonly dry-run plan id',
+      value: model.cloneReadonlyDryRunPlanId,
+    });
+  }
+  const predecessorReferencesBlock = predecessorReferences.length > 0
+    ? `<section aria-label="Predecessor evidence references" data-predecessor-references="true">` +
+      `<h2>Predecessor evidence references</h2>` +
+      `<dl>` +
+      predecessorReferences
+        .map(
+          (r) =>
+            `<dt data-kind="${escapeHtml(r.kind)}">${escapeHtml(r.label)}</dt>` +
+            `<dd>${escapeHtml(r.value)}</dd>`,
+        )
+        .join('') +
+      `</dl></section>`
+    : '';
+
   const noLiveSection =
     `<section aria-label="No live action notice" role="status" data-no-live-action="true" data-runtime-boundary="${escapeHtml(model.runtimeBoundary)}">` +
     `<strong>${escapeHtml(model.noLiveActionBanner)}</strong>` +
     `<p>User-managed GitHub boundary: EduOps does not configure remotes, resolve credentials, run git clone/fetch/push, or perform repository administration on the user's behalf.</p>` +
+    predecessorReferencesBlock +
     `</section>`;
 
   const requestIntakeSection =
