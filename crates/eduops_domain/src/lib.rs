@@ -943,6 +943,300 @@ fn canonical_roster_evidence_json(
     out
 }
 
+pub const PROFESSOR_CSV_INTAKE_SCHEMA_VERSION: &str = "eduops.professor-csv-intake/0.1";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfessorCsvIntakeRow {
+    pub course_id: String,
+    pub section_id: String,
+    pub student_internal_id: String,
+    pub student_display_name: String,
+    pub email: Option<String>,
+    pub github_repository_url: String,
+    pub status: RosterRecordStatus,
+    pub privacy_flags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfessorCsvIntakeRequest {
+    pub intake_id: String,
+    pub course_id: String,
+    pub source_csv_bytes: Vec<u8>,
+    pub rows: Vec<ProfessorCsvIntakeRow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfessorCsvIntakeRedactedRow {
+    pub student_internal_id_sha256: String,
+    pub source_repo_url_hash: String,
+    pub canonical_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfessorCsvIntakeRejection {
+    pub student_internal_id_sha256: String,
+    pub code: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfessorCsvIntakeEvidence {
+    pub schema_version: String,
+    pub intake_id: String,
+    pub course_id: String,
+    pub source_csv_sha256: String,
+    pub accepted_count: u32,
+    pub rejected_count: u32,
+    pub duplicate_source_repo_url_hash_count: u32,
+    pub redacted_rows: Vec<ProfessorCsvIntakeRedactedRow>,
+    pub rejected_rows: Vec<ProfessorCsvIntakeRejection>,
+    pub canonical_json: String,
+    pub evidence_sha256: String,
+    pub audit_event_ids: Vec<String>,
+    pub external_call_made: bool,
+    pub external_side_effect_made: bool,
+    pub github_mutation_made: bool,
+    pub live_external_action: bool,
+    pub clone_readonly_executed: bool,
+    pub no_raw_secret_observed: bool,
+    pub no_raw_repository_url_persisted: bool,
+}
+
+fn fnv1a64_source_repo_url_hash(url: &str) -> String {
+    let normalized = url.to_ascii_lowercase();
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in normalized.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+    format!("fnv1a64:{hash:016x}")
+}
+
+fn validate_github_repository_url(url: &str) -> Result<(), &'static str> {
+    if let Some((scheme, rest)) = url.split_once("://") {
+        if scheme != "https" {
+            return Err("PROF_CSV_URL_FORM_REJECTED");
+        }
+        let authority = rest.split('/').next().unwrap_or("");
+        if authority.contains('@') {
+            return Err("PROF_CSV_URL_CREDENTIAL_REJECTED");
+        }
+        let path = rest
+            .strip_prefix("github.com/")
+            .ok_or("PROF_CSV_URL_FORM_REJECTED")?;
+        let trimmed = path.strip_suffix(".git").unwrap_or(path);
+        let parts: Vec<&str> = trimmed.split('/').collect();
+        if parts.len() != 2 || parts[0].is_empty() || parts[1].is_empty() {
+            return Err("PROF_CSV_URL_FORM_REJECTED");
+        }
+        return Ok(());
+    }
+    if let Some(rest) = url.strip_prefix("git@github.com:") {
+        let trimmed = rest.strip_suffix(".git").unwrap_or(rest);
+        let parts: Vec<&str> = trimmed.split('/').collect();
+        if parts.len() != 2 || parts[0].is_empty() || parts[1].is_empty() {
+            return Err("PROF_CSV_URL_FORM_REJECTED");
+        }
+        return Ok(());
+    }
+    Err("PROF_CSV_URL_FORM_REJECTED")
+}
+
+pub fn intake_professor_csv(
+    request: &ProfessorCsvIntakeRequest,
+) -> Result<ProfessorCsvIntakeEvidence, BlockDocumentError> {
+    let mut accepted_rows: Vec<ProfessorCsvIntakeRedactedRow> = Vec::new();
+    let mut rejected_rows: Vec<ProfessorCsvIntakeRejection> = Vec::new();
+    let mut seen_internal: BTreeSet<String> = BTreeSet::new();
+    let mut seen_url_hash: BTreeSet<String> = BTreeSet::new();
+    let mut duplicate_url_count: u32 = 0;
+
+    for row in &request.rows {
+        let student_internal_id_sha256 = sha256_hex(row.student_internal_id.as_bytes());
+
+        if row.course_id.trim().is_empty()
+            || row.section_id.trim().is_empty()
+            || row.student_internal_id.trim().is_empty()
+            || row.student_display_name.trim().is_empty()
+            || row.github_repository_url.trim().is_empty()
+        {
+            rejected_rows.push(ProfessorCsvIntakeRejection {
+                student_internal_id_sha256: student_internal_id_sha256.clone(),
+                code: "PROF_CSV_REQUIRED_FIELD_EMPTY".to_string(),
+                message: "course_id, section_id, student_internal_id, student_display_name, and github_repository_url are required".to_string(),
+            });
+            continue;
+        }
+        if row.course_id != request.course_id {
+            rejected_rows.push(ProfessorCsvIntakeRejection {
+                student_internal_id_sha256: student_internal_id_sha256.clone(),
+                code: "PROF_CSV_COURSE_ID_MISMATCH".to_string(),
+                message: "row course_id does not match request course_id".to_string(),
+            });
+            continue;
+        }
+        if let Err(code) = validate_github_repository_url(&row.github_repository_url) {
+            rejected_rows.push(ProfessorCsvIntakeRejection {
+                student_internal_id_sha256: student_internal_id_sha256.clone(),
+                code: code.to_string(),
+                message: "github_repository_url failed validation (redacted)".to_string(),
+            });
+            continue;
+        }
+        if !seen_internal.insert(row.student_internal_id.clone()) {
+            rejected_rows.push(ProfessorCsvIntakeRejection {
+                student_internal_id_sha256: student_internal_id_sha256.clone(),
+                code: "PROF_CSV_DUPLICATE_STUDENT_INTERNAL_ID".to_string(),
+                message: "student_internal_id appears more than once".to_string(),
+            });
+            continue;
+        }
+
+        let source_repo_url_hash = fnv1a64_source_repo_url_hash(&row.github_repository_url);
+        if !seen_url_hash.insert(source_repo_url_hash.clone()) {
+            duplicate_url_count = duplicate_url_count.saturating_add(1);
+        }
+
+        let email_sha = row.email.as_deref().map(|v| sha256_hex(v.as_bytes()));
+        let mut sorted_flags = row.privacy_flags.clone();
+        sorted_flags.sort();
+
+        let mut row_json = String::new();
+        row_json.push('{');
+        row_json.push_str("\"course_id\":");
+        row_json.push_str(&quote(&row.course_id));
+        row_json.push_str(",\"email_sha256\":");
+        row_json.push_str(&optional_string_field(email_sha.as_deref()));
+        row_json.push_str(",\"privacy_flags\":[");
+        for (idx, flag) in sorted_flags.iter().enumerate() {
+            if idx > 0 {
+                row_json.push(',');
+            }
+            row_json.push_str(&quote(flag));
+        }
+        row_json.push_str("],\"section_id\":");
+        row_json.push_str(&quote(&row.section_id));
+        row_json.push_str(",\"source_repo_url_hash\":");
+        row_json.push_str(&quote(&source_repo_url_hash));
+        row_json.push_str(",\"status\":");
+        row_json.push_str(&quote(row.status.as_str()));
+        row_json.push_str(",\"student_display_name_sha256\":");
+        row_json.push_str(&quote(&sha256_hex(
+            normalize_nfc(&row.student_display_name).as_bytes(),
+        )));
+        row_json.push_str(",\"student_internal_id_sha256\":");
+        row_json.push_str(&quote(&student_internal_id_sha256));
+        row_json.push('}');
+
+        accepted_rows.push(ProfessorCsvIntakeRedactedRow {
+            student_internal_id_sha256,
+            source_repo_url_hash,
+            canonical_json: row_json,
+        });
+    }
+
+    accepted_rows.sort_by(|a, b| {
+        a.student_internal_id_sha256
+            .cmp(&b.student_internal_id_sha256)
+    });
+    rejected_rows.sort_by(|a, b| {
+        a.student_internal_id_sha256
+            .cmp(&b.student_internal_id_sha256)
+            .then_with(|| a.code.cmp(&b.code))
+    });
+
+    let accepted_count = accepted_rows.len() as u32;
+    let rejected_count = rejected_rows.len() as u32;
+    let source_csv_sha256 = sha256_hex(&request.source_csv_bytes);
+
+    let mut audit_event_ids: Vec<String> =
+        vec![format!("audit_prof_csv_intake_{}", request.intake_id)];
+    for (idx, row) in accepted_rows.iter().enumerate() {
+        audit_event_ids.push(format!(
+            "audit_prof_csv_row_{}_{}_{}",
+            request.intake_id, idx, row.student_internal_id_sha256
+        ));
+    }
+    audit_event_ids.sort();
+
+    let mut canonical_json = String::new();
+    canonical_json.push('{');
+    canonical_json.push_str("\"accepted_count\":");
+    canonical_json.push_str(&accepted_count.to_string());
+    canonical_json.push_str(",\"audit_event_ids\":[");
+    for (idx, audit) in audit_event_ids.iter().enumerate() {
+        if idx > 0 {
+            canonical_json.push(',');
+        }
+        canonical_json.push_str(&quote(audit));
+    }
+    canonical_json.push_str("],\"course_id\":");
+    canonical_json.push_str(&quote(&request.course_id));
+    canonical_json.push_str(",\"duplicate_source_repo_url_hash_count\":");
+    canonical_json.push_str(&duplicate_url_count.to_string());
+    canonical_json.push_str(",\"external_call_made\":false");
+    canonical_json.push_str(",\"external_side_effect_made\":false");
+    canonical_json.push_str(",\"github_mutation_made\":false");
+    canonical_json.push_str(",\"intake_id\":");
+    canonical_json.push_str(&quote(&request.intake_id));
+    canonical_json.push_str(",\"live_external_action\":false");
+    canonical_json.push_str(",\"clone_readonly_executed\":false");
+    canonical_json.push_str(",\"no_raw_repository_url_persisted\":true");
+    canonical_json.push_str(",\"no_raw_secret_observed\":true");
+    canonical_json.push_str(",\"redacted_rows\":[");
+    for (idx, row) in accepted_rows.iter().enumerate() {
+        if idx > 0 {
+            canonical_json.push(',');
+        }
+        canonical_json.push_str(&row.canonical_json);
+    }
+    canonical_json.push_str("],\"rejected_count\":");
+    canonical_json.push_str(&rejected_count.to_string());
+    canonical_json.push_str(",\"rejected_rows\":[");
+    for (idx, rejection) in rejected_rows.iter().enumerate() {
+        if idx > 0 {
+            canonical_json.push(',');
+        }
+        canonical_json.push('{');
+        canonical_json.push_str("\"code\":");
+        canonical_json.push_str(&quote(&rejection.code));
+        canonical_json.push_str(",\"message\":");
+        canonical_json.push_str(&quote(&rejection.message));
+        canonical_json.push_str(",\"student_internal_id_sha256\":");
+        canonical_json.push_str(&quote(&rejection.student_internal_id_sha256));
+        canonical_json.push('}');
+    }
+    canonical_json.push_str("],\"schema_version\":");
+    canonical_json.push_str(&quote(PROFESSOR_CSV_INTAKE_SCHEMA_VERSION));
+    canonical_json.push_str(",\"source_csv_sha256\":");
+    canonical_json.push_str(&quote(&source_csv_sha256));
+    canonical_json.push('}');
+
+    let evidence_sha256 = sha256_hex(canonical_json.as_bytes());
+
+    Ok(ProfessorCsvIntakeEvidence {
+        schema_version: PROFESSOR_CSV_INTAKE_SCHEMA_VERSION.to_string(),
+        intake_id: request.intake_id.clone(),
+        course_id: request.course_id.clone(),
+        source_csv_sha256,
+        accepted_count,
+        rejected_count,
+        duplicate_source_repo_url_hash_count: duplicate_url_count,
+        redacted_rows: accepted_rows,
+        rejected_rows,
+        canonical_json,
+        evidence_sha256,
+        audit_event_ids,
+        external_call_made: false,
+        external_side_effect_made: false,
+        github_mutation_made: false,
+        live_external_action: false,
+        clone_readonly_executed: false,
+        no_raw_secret_observed: true,
+        no_raw_repository_url_persisted: true,
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IdentityBindingStatus {
     Invited,
