@@ -100,6 +100,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [Professor CSV roster + repository URL intake specification](02-design-planning/professor-csv-intake-specification.md)
 - [M7 professor CSV roster + repository URL intake gate evidence](06-implementation/m7-prof-csv-intake-evidence.md)
 - [M7 professor CSV byte parser gate evidence](06-implementation/m7-prof-csv-intake-byte-evidence.md)
+- [M7 approval UX predecessor reference integration gate evidence](06-implementation/m7-approval-ux-intake-link-evidence.md)
 - [Queue-end planning analysis](06-implementation/queue-end-planning-analysis.md)
 - [M8 exporter implementation specification gap closure](06-implementation/m8-export-spec-blocker.md)
 - [M8 SLICE-G export fixture gate evidence](06-implementation/m8-slice-g-export-fixture-evidence.md)
