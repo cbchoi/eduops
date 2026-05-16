@@ -2411,9 +2411,221 @@ fn classify_local_checkout_content(bytes: &[u8]) -> &'static str {
     "text-utf8"
 }
 
+const STUDENT_LOCAL_CHECKOUT_PLAN_PREFIX: &str = "audit_clone_readonly_plan_";
+const STUDENT_LOCAL_CHECKOUT_AUTHORIZED_ROLES: &[&str] = &[
+    "student",
+    "instructor",
+    "ta",
+    "course_admin",
+    "platform_admin",
+    "evaluator",
+];
+
+fn local_checkout_cell_contains_raw_email(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() < 5 {
+        return false;
+    }
+    for i in 1..bytes.len().saturating_sub(3) {
+        if bytes[i] != b'@' {
+            continue;
+        }
+        let local_ok = (1..=i).any(|j| bytes[i - j].is_ascii_alphanumeric());
+        if !local_ok {
+            continue;
+        }
+        let after = &bytes[i + 1..];
+        let mut dot_idx = None;
+        for (j, b) in after.iter().enumerate() {
+            if *b == b'.' {
+                dot_idx = Some(j);
+                break;
+            }
+        }
+        if let Some(j) = dot_idx {
+            if j > 0 && j + 1 < after.len() {
+                let tld_ok = after[j + 1..]
+                    .iter()
+                    .take_while(|b| b.is_ascii_alphabetic())
+                    .count()
+                    >= 2;
+                if tld_ok {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn local_checkout_cell_contains_raw_url_form(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    lower.contains("https://")
+        || lower.contains("http://")
+        || lower.contains("ssh://")
+        || lower.contains("git@")
+}
+
+fn local_checkout_cell_contains_ssh_pem_blob(value: &str) -> bool {
+    value.contains("-----BEGIN OPENSSH PRIVATE KEY-----")
+        || value.contains("-----BEGIN RSA PRIVATE KEY-----")
+        || value.contains("-----BEGIN EC PRIVATE KEY-----")
+        || value.contains("-----BEGIN PRIVATE KEY-----")
+}
+
+fn local_checkout_bytes_contain_pat_prefix(bytes: &[u8]) -> bool {
+    fn lower(b: u8) -> u8 {
+        if b.is_ascii_uppercase() { b + 32 } else { b }
+    }
+    if bytes
+        .windows(4)
+        .any(|w| [lower(w[0]), lower(w[1]), lower(w[2]), lower(w[3])] == *b"ghp_")
+    {
+        return true;
+    }
+    bytes.windows(11).any(|w| {
+        let mut buf = [0u8; 11];
+        for (idx, b) in w.iter().enumerate() {
+            buf[idx] = lower(*b);
+        }
+        buf == *b"github_pat_"
+    })
+}
+
+fn local_checkout_bytes_contain_url_credential_form(bytes: &[u8]) -> bool {
+    let mut i = 0;
+    while i + 3 < bytes.len() {
+        if &bytes[i..i + 3] == b"://" {
+            let mut j = i + 3;
+            let mut saw_colon = false;
+            while j < bytes.len() {
+                let c = bytes[j];
+                if c == b'/' || c == b' ' || c == b'\t' || c == b'\n' || c == b'\r' {
+                    break;
+                }
+                if c == b':' {
+                    saw_colon = true;
+                }
+                if c == b'@' && saw_colon {
+                    return true;
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn local_checkout_bytes_contain_ssh_pem_blob(bytes: &[u8]) -> bool {
+    let needles: &[&[u8]] = &[
+        b"-----BEGIN OPENSSH PRIVATE KEY-----",
+        b"-----BEGIN RSA PRIVATE KEY-----",
+        b"-----BEGIN EC PRIVATE KEY-----",
+        b"-----BEGIN PRIVATE KEY-----",
+    ];
+    needles
+        .iter()
+        .any(|n| bytes.windows(n.len()).any(|w| w == *n))
+}
+
+fn local_checkout_text_field_unsafe(value: &str) -> bool {
+    cell_contains_pat_prefix(value)
+        || cell_contains_url_credential_form(value)
+        || local_checkout_cell_contains_raw_url_form(value)
+        || local_checkout_cell_contains_raw_email(value)
+        || local_checkout_cell_contains_ssh_pem_blob(value)
+}
+
+fn scan_local_checkout_request_for_raw_secrets(
+    request: &StudentLocalCheckoutReadRequest,
+) -> Result<(), BlockDocumentError> {
+    let mut fields: Vec<&str> = vec![
+        request.read_id.as_str(),
+        request.approved_dry_run_plan_id.as_str(),
+        request.approval_predecessor_mode.as_str(),
+        request.workspace_path_label.as_str(),
+        request.relative_repo_path.as_str(),
+        request.requested_by_role.as_str(),
+        request.requested_at_utc.as_str(),
+    ];
+    for rel in &request.expected_files {
+        fields.push(rel.as_str());
+    }
+    for value in fields {
+        if local_checkout_text_field_unsafe(value) {
+            return Err(BlockDocumentError::new(
+                "STUDENT_LOCAL_CHECKOUT_RAW_SECRET_REJECTED",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn local_checkout_expected_path_safety(rel: &str) -> Result<(), &'static str> {
+    if rel.is_empty() {
+        return Err("STUDENT_LOCAL_CHECKOUT_PATH_ESCAPE");
+    }
+    let p = std::path::Path::new(rel);
+    if p.is_absolute() {
+        return Err("STUDENT_LOCAL_CHECKOUT_PATH_ESCAPE");
+    }
+    for component in p.components() {
+        use std::path::Component;
+        match component {
+            Component::ParentDir => return Err("STUDENT_LOCAL_CHECKOUT_PATH_ESCAPE"),
+            Component::RootDir | Component::Prefix(_) => {
+                return Err("STUDENT_LOCAL_CHECKOUT_PATH_ESCAPE");
+            }
+            _ => {}
+        }
+    }
+    if rel.contains("\0") {
+        return Err("STUDENT_LOCAL_CHECKOUT_PATH_ESCAPE");
+    }
+    Ok(())
+}
+
+fn scan_local_checkout_content_for_raw_secrets(bytes: &[u8]) -> Result<(), BlockDocumentError> {
+    if local_checkout_bytes_contain_pat_prefix(bytes)
+        || local_checkout_bytes_contain_url_credential_form(bytes)
+        || local_checkout_bytes_contain_ssh_pem_blob(bytes)
+    {
+        return Err(BlockDocumentError::new(
+            "STUDENT_LOCAL_CHECKOUT_RAW_SECRET_REJECTED",
+        ));
+    }
+    Ok(())
+}
+
 pub fn read_student_local_checkout(
     request: &StudentLocalCheckoutReadRequest,
 ) -> Result<StudentLocalCheckoutReadEvidence, BlockDocumentError> {
+    // Rule 1: approval predecessor.
+    if request.approved_dry_run_plan_id.is_empty()
+        || !request
+            .approved_dry_run_plan_id
+            .starts_with(STUDENT_LOCAL_CHECKOUT_PLAN_PREFIX)
+    {
+        return Err(BlockDocumentError::new(
+            "STUDENT_LOCAL_CHECKOUT_APPROVAL_PLAN_MISSING",
+        ));
+    }
+    // Rule 2: approval mode.
+    if request.approval_predecessor_mode != "student_local_checkout" {
+        return Err(BlockDocumentError::new(
+            "STUDENT_LOCAL_CHECKOUT_INPUT_MODE_MISMATCH",
+        ));
+    }
+    // Rule 10: authorization (enum + non-student handled by upstream approval per spec §7).
+    if !STUDENT_LOCAL_CHECKOUT_AUTHORIZED_ROLES.contains(&request.requested_by_role.as_str()) {
+        return Err(BlockDocumentError::new(
+            "STUDENT_LOCAL_CHECKOUT_NOT_AUTHORIZED",
+        ));
+    }
+    // Rule 3 + §6 pre-construction request scan.
+    scan_local_checkout_request_for_raw_secrets(request)?;
+
     let workspace_path_label_hash = fnv1a64_envelope(&request.workspace_path_label);
     let relative_repo_path_hash = fnv1a64_envelope(&request.relative_repo_path);
 
@@ -2425,11 +2637,20 @@ pub fn read_student_local_checkout(
 
     for (idx, rel) in request.expected_files.iter().enumerate() {
         let path_hash = fnv1a64_envelope(rel);
+        // Rule 4: path safety pre-read.
+        if let Err(code) = local_checkout_expected_path_safety(rel) {
+            rejected.push(StudentLocalCheckoutRejectedFileRecord {
+                reason_code: code.to_string(),
+                redacted_path_hash: path_hash,
+                redacted_reason: code.to_string(),
+            });
+            continue;
+        }
         let abs_path = repo_root.join(rel);
-        match std::fs::read(&abs_path) {
-            Ok(bytes) => {
-                let file_size_bytes = bytes.len() as u64;
-                if file_size_bytes > request.safe_read_byte_cap {
+        // Rule 7: metadata-based size cap (does not open the file content).
+        match std::fs::metadata(&abs_path) {
+            Ok(meta) => {
+                if meta.len() > request.safe_read_byte_cap {
                     rejected.push(StudentLocalCheckoutRejectedFileRecord {
                         reason_code: "STUDENT_LOCAL_CHECKOUT_FILE_SIZE_EXCEEDED".to_string(),
                         redacted_path_hash: path_hash,
@@ -2437,21 +2658,6 @@ pub fn read_student_local_checkout(
                     });
                     continue;
                 }
-                let content_kind = classify_local_checkout_content(&bytes);
-                let content_sha256 = sha256_hex(&bytes);
-                let hex_part = &path_hash["fnv1a64:".len()..];
-                let path_hash_short = &hex_part[..hex_part.len().min(12)];
-                let audit_event_id = format!(
-                    "audit_student_local_checkout_file_{}_{idx}_{path_hash_short}",
-                    request.read_id
-                );
-                accepted.push(StudentLocalCheckoutRedactedFileRecord {
-                    path_hash,
-                    content_sha256,
-                    file_size_bytes,
-                    content_kind: content_kind.to_string(),
-                    audit_event_id,
-                });
             }
             Err(_) => {
                 rejected.push(StudentLocalCheckoutRejectedFileRecord {
@@ -2459,8 +2665,47 @@ pub fn read_student_local_checkout(
                     redacted_path_hash: path_hash,
                     redacted_reason: "STUDENT_LOCAL_CHECKOUT_EXPECTED_FILE_MISSING".to_string(),
                 });
+                continue;
             }
         }
+        let bytes = match std::fs::read(&abs_path) {
+            Ok(b) => b,
+            Err(_) => {
+                rejected.push(StudentLocalCheckoutRejectedFileRecord {
+                    reason_code: "STUDENT_LOCAL_CHECKOUT_EXPECTED_FILE_MISSING".to_string(),
+                    redacted_path_hash: path_hash,
+                    redacted_reason: "STUDENT_LOCAL_CHECKOUT_EXPECTED_FILE_MISSING".to_string(),
+                });
+                continue;
+            }
+        };
+        // Rule 9: per-file content scan (abort emission).
+        scan_local_checkout_content_for_raw_secrets(&bytes)?;
+        let file_size_bytes = bytes.len() as u64;
+        let content_kind = classify_local_checkout_content(&bytes);
+        // Rule 8: text-classified files must be fully UTF-8 decodable.
+        if content_kind == "text-utf8" && std::str::from_utf8(&bytes).is_err() {
+            rejected.push(StudentLocalCheckoutRejectedFileRecord {
+                reason_code: "STUDENT_LOCAL_CHECKOUT_INVALID_UTF8".to_string(),
+                redacted_path_hash: path_hash,
+                redacted_reason: "STUDENT_LOCAL_CHECKOUT_INVALID_UTF8".to_string(),
+            });
+            continue;
+        }
+        let content_sha256 = sha256_hex(&bytes);
+        let hex_part = &path_hash["fnv1a64:".len()..];
+        let path_hash_short = &hex_part[..hex_part.len().min(12)];
+        let audit_event_id = format!(
+            "audit_student_local_checkout_file_{}_{idx}_{path_hash_short}",
+            request.read_id
+        );
+        accepted.push(StudentLocalCheckoutRedactedFileRecord {
+            path_hash,
+            content_sha256,
+            file_size_bytes,
+            content_kind: content_kind.to_string(),
+            audit_event_id,
+        });
     }
 
     let accepted_file_count = accepted.len() as u32;
