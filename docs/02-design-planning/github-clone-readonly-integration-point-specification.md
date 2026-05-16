@@ -69,11 +69,22 @@ Each step is a deterministic in-process data transform. No step performs network
 
 The specification authorizes only local fixture-only mechanics. A live `clone-readonly` execution requires a separately user-executed approval recorded in a runbook (see §10) and is not in scope of this document.
 
+## 2.1 User-managed GitHub boundary and input modes
+
+`EDUOPS-DEC-065` narrows future live-operation responsibility. Live GitHub account setup, credential handling, remote configuration, repository creation/administration, and any externally consequential Git command remain outside EduOps automation and are handled by the user/operator.
+
+EduOps supports two bounded clone input modes after that boundary:
+
+1. **Professor/course-owner CSV mode.** A professor or authorized course owner supplies a controlled CSV containing roster identity fields and a GitHub repository URL field for each student/team repository. EduOps may parse this CSV, validate privacy/naming constraints, map rows to roster/workspace records, and clone the listed repositories only through the clone-only adapter path after the required approval/runbook gate. Persistent evidence must redact or hash repository URLs unless the runbook explicitly preserves a sanitized excerpt.
+2. **Student local-checkout mode.** A student clones their own GitHub repository before launching EduOps. EduOps runs from the supplied local checkout path and treats the Git remote as pre-existing user-managed context. EduOps must not configure the student's remote, resolve credentials, or perform account-level GitHub actions for the student.
+
+These modes replace any assumption that EduOps should own live GitHub credentials, remotes, repository setup, or student-account clone authority.
+
 ## 3. Non-claims
 
 This specification does not approve or implement:
 
-- live GitHub API calls or real `git clone`/`git fetch` against a remote;
+- EduOps-managed live GitHub API calls, credential lookup, remote setup, repository administration, or real `git clone`/`git fetch` against a remote outside a user-executed boundary;
 - the human approval workflow itself (this document defines only the *shape* of the approval evidence that a future runbook produces);
 - credential issuance, token refresh, credential rotation, or credential storage changes;
 - raw token lookup, retrieval, decryption, or transmission of any kind;
@@ -290,10 +301,10 @@ To proceed to a real network clone in a future increment, the following human-ex
 1. an authorized owner reviews the dry-run plan and produces a signed `CloneReadonlyGateApproval` (the approval evidence shape is defined in §4.2 but its production is human-authored);
 2. an authorized owner accepts the allowlist entry under §4.1 and records the approval in a separate runbook;
 3. an authorized owner verifies that the credential reference and scope class are appropriate for the planned source repository;
-4. the user executes a runbook command (not Ralph) such as `git clone --depth 1 <approved URL> <target path>` against the approved source repository, captures stdout/stderr/exit-status, and records the live-run evidence separately;
-5. the user records the live-run evidence in a new controlled evidence document; the live-run evidence document is not part of this specification.
+4. in professor/course-owner mode, the user supplies an approved CSV containing roster rows and GitHub repository URLs, then executes or authorizes the clone-only runbook for the listed repositories; in student local-checkout mode, the student has already cloned their repository and supplies the local checkout path;
+5. the user records any live-run or local-checkout evidence in a new controlled evidence document; the live-run/local-checkout evidence document is not part of this specification.
 
-Until step (4) is performed by a human under a separate approval, no real GitHub network call is allowed. Ralph never executes step (4).
+Until step (4) is performed by a human/operator under a separate approval, no real GitHub network call is allowed. Ralph never executes step (4), never resolves credentials, and never configures remotes.
 
 ## 11. Traceability
 
@@ -315,7 +326,7 @@ Until step (4) is performed by a human under a separate approval, no real GitHub
 | Item | Path to closure |
 |---|---|
 | Human approval workflow UX and authority chain | Separate instructor-UI/admin workflow specification authored under user authority. |
-| Live-run runbook | Separate user-executed runbook document with its own evidence envelope. |
+| Professor CSV clone intake and student local-checkout runbook | Separate user-executed runbook/specification covering roster+repository-URL CSV validation, local checkout path validation, redaction/hash evidence, and clone-only/local execution boundaries. |
 | Cryptographic SHA-256 source-URL audit hash | Separate audit-hash policy decision after a controlled-evidence policy promotes it. |
 | Real network retry/backoff tuning for `clone-readonly` | Separate live-mode retry-policy authority decision. |
 | Cross-process audit linkage from clone-readonly evidence to submission state | Separate state-machine authority decision under M5/M7 follow-up. |

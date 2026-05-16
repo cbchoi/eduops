@@ -35,6 +35,9 @@ traceability:
     - STD-M7-APPROVAL-UX-002
     - STD-M7-APPROVAL-UX-003
     - STD-M7-APPROVAL-UX-004
+  decisions:
+    - EDUOPS-DEC-064
+    - EDUOPS-DEC-065
 ---
 
 # Clone-Readonly Human Approval Workflow UX Specification
@@ -60,6 +63,8 @@ It closes the UX-authority follow-up item recorded in [M7 clone-readonly integra
 The first live GitHub integration target assumes a professor-provisioned course repository. The professor or authorized course owner is treated as holding the repository access authority required to approve read-only clone/fetch access for EduOps. This assumption is recorded by `EDUOPS-DEC-064` and is consumed by this UX specification as the authority basis for `course_admin` and `platform_admin` approval surfaces.
 
 The UX may therefore present an approval path for a professor-owned repository after fixture-local gates pass. The UI must still show that live execution is a separate human-operated step: approval does not itself run `git clone`, resolve a raw credential, create a repository, push, mutate branch protection, or promote submission/provisioning state.
+
+`EDUOPS-DEC-065` further fixes the user-managed boundary for actual operation. In professor/course-owner mode, the UI may model CSV intake where each approved roster row carries a GitHub repository URL field supplied by the professor or authorized operator; EduOps validates and redacts the field, then uses the controlled clone-only path for those listed repositories. In student mode, the UI must model EduOps as running from a local repository checkout that the student has already cloned; EduOps must not configure the student's remote, resolve student credentials, or clone on the student's behalf in that mode.
 
 ## 3. UX state model
 
@@ -121,8 +126,8 @@ Approval requires an explicit human-click action in the fixture UI model by `cou
 
 | Task ID | Test command | RED condition | GREEN acceptance |
 |---|---|---|---|
-| `M7-APPROVAL-UX-T1` | `npm run m7:approval-ux:test` or equivalent focused TypeScript test command | No `ApprovalWorkflowViewModel` fixture model or action matrix exists. | Role/status/action matrix, no-live flags, and redacted display fields validate in a deterministic fixture test. |
-| `M7-APPROVAL-UX-T2` | `npm run m7:approval-ux:build` or equivalent focused UI render/typecheck command | Approval screen cannot render pending/approved/denied/blocked fixture states. | Local desktop UI renders the screen states, no-live banner, disabled/enabled actions, and accessibility labels without calling GitHub. |
+| `M7-APPROVAL-UX-T1` | Create `apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`, then run `node apps/desktop-ui/tests/m7-approval-ux-state.test.mjs`. | No `ApprovalWorkflowViewModel` fixture model or action matrix exists. | Role/status/action matrix, no-live flags, redacted display fields, professor CSV clone-input mode, and student pre-cloned local-checkout mode validate in a deterministic fixture test. |
+| `M7-APPROVAL-UX-T2` | Create or update a focused render/typecheck fixture under `apps/desktop-ui/tests/`, then run the focused Node test plus `npm run m0:ui-typecheck && npm run m0:ui-build`. | Approval screen cannot render pending/approved/denied/blocked fixture states. | Local desktop UI renders the screen states, no-live banner, user-managed GitHub boundary notice, disabled/enabled actions, and accessibility labels without calling GitHub. |
 | `M7-APPROVAL-UX-GATE` | repository docs/control validation plus focused UX tests | Evidence summary missing or overclaims live behavior. | Constrained evidence records fixture-local UX acceptance and explicit non-claims. |
 
 ## 8. Non-claims
@@ -133,6 +138,7 @@ This specification does not claim:
 - real `git clone`, `git fetch`, `git push`, or `git ls-remote` execution;
 - credential lookup, token refresh, credential rotation, or credential storage mutation;
 - automatic production human approval workflow deployment without a separate user-executed live-run gate;
+- EduOps-managed live GitHub credentials, remote setup, repository administration, or cloning on behalf of a student who has not supplied a local checkout;
 - notification delivery, external identity provider integration, or organization administration;
 - submission/provisioning state promotion from clone-readonly evidence;
 - DEMO-1 acceptance or live working-demonstration closure.

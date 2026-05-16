@@ -51,9 +51,22 @@ The assumption authorizes product design and fixture/runbook preparation for a p
 - explicit `git clone`/`git fetch` command evidence supplied by the human operator when live execution is authorized;
 - `github_mutation_made=false` and no repository administration side effects.
 
+## 4.2 User-managed live GitHub boundary and clone input modes
+
+`EDUOPS-DEC-065` excludes live GitHub account administration, raw credential handling, remote setup, and externally consequential Git execution from EduOps automation. Those responsibilities remain with the professor, student, or other authorized human operator.
+
+EduOps consumes only bounded inputs after that human-managed boundary:
+
+| Mode | Human/operator responsibility | EduOps responsibility | Boundary |
+|---|---|---|---|
+| Professor/course-owner operation | The professor or authorized course owner prepares repository access, credentials/remotes if needed, and a CSV containing roster rows plus GitHub repository URL fields. | Parse the approved CSV, validate/redact repository URL fields, map rows to pseudonymous roster/workspace records, and run clone-only processing for the listed repositories under the controlled adapter boundary. | No repo creation, collaborator administration, credential lookup, push, webhook/check-run, branch protection, or remote mutation by EduOps. |
+| Student local operation | The student clones their own repository into a local checkout before starting EduOps. | Run EduOps from the provided local repository path and inspect/use that checkout according to local fixture/product rules. | EduOps does not log in as the student, configure the student's remote, or clone on behalf of the student in this mode. |
+
+CSV inputs must be treated as controlled operational input, not as credential storage. Raw repository URLs may be accepted at the runtime boundary for clone planning/execution, but persistent docs/evidence should store redacted forms, hashes, or controlled references unless a user-executed runbook explicitly attaches a sanitized evidence excerpt.
+
 ## 5. Traceability
 
 - Requirements: `EDUOPS-FR-023`, `EDUOPS-FR-059`
 - Constraints: `EDUOPS-CON-007`, `EDUOPS-CON-010`
-- Decision: `EDUOPS-DEC-032`, `EDUOPS-DEC-064`
+- Decision: `EDUOPS-DEC-032`, `EDUOPS-DEC-064`, `EDUOPS-DEC-065`
 - Risk: `EDUOPS-R-035`
