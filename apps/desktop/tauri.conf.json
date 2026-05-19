@@ -1,0 +1,19 @@
+{
+  "productName": "EduOps Desktop",
+  "version": "0.1.0",
+  "identifier": "info.cbchoi.eduops",
+  "build": {
+    "frontendDist": "../desktop-ui/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "EduOps Desktop",
+        "width": 1024,
+        "height": 720,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
