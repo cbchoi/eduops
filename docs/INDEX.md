@@ -105,6 +105,7 @@ quality_context: ISO 9001 draft documented information
 | Implementation | [Implementation executability improvement plan](06-implementation/implementation-executability-improvement-plan.md) | P0/P1 controlled-document backlog and vertical-slice implementation plan |
 | Risk | [Risk register](04-risk-management/risk-register.md) | Product, operational, privacy, C/C++ execution, GitHub, student-management, and academic-integrity risks |
 | Decisions | [Decision log](05-decisions/decision-log.md) | Accepted and open design-input decisions |
+| Decisions | [Blocker resolution authority](05-decisions/blocker-resolution-authority-2026-05-20.md) | Controlled authority to resolve queue-end blockers through local-safe documentation/control and fixture-local increments while preserving user-executed/live boundaries |
 
 ## Traceability seed
 
