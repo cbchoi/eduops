@@ -1,7 +1,7 @@
 ---
 title: Desktop D6 User-Observed Launch Evidence Shape Specification
 document_id: EDUOPS-DESKTOP-D6-LAUNCH-EVIDENCE-SHAPE-SPECIFICATION
-version: 0.1.0
+version: 0.2.0
 status: accepted
 date: 2026-05-20
 owner: develop
@@ -226,6 +226,43 @@ Every text-bearing field on the package (`run-summary.json`, `manifest.sha256`, 
 
 A future verification helper (out of scope of this specification — see §10) shall encode rules 1–7 as a byte-stream + structured-field scan analogous to the existing `scan_csv_bytes_for_raw_secrets` / `scan_local_checkout_evidence_for_raw_secrets` pattern. Rules 8 and 9 remain reviewer responsibility.
 
+### 6.1 Rule 6 field whitelist (added in v0.2.0)
+
+Rule 6 ("7+ contiguous digits in non-numeric semantic fields") would produce false positives if applied uniformly to every text-bearing field in the §3.2 schema, because several fields carry legitimate long-digit content (Git SHA, content SHA-256, timestamps embedded in audit ids, semantic version strings, OS version strings, port numbers in environment metadata). This section enumerates the controlled per-field policy so a verification helper can enforce rule 6 deterministically.
+
+**Numeric-semantic-exempt fields (rule 6 is NOT applied).** These fields carry hex hashes, semantic versions, or timestamp prefixes whose digit content is part of the value's legitimate structure:
+
+- `git_head` — Git SHA-1 (40 hex chars) or SHA-256 (64 hex chars).
+- `capture_artifact_sha256` — single 64-hex value or two comma-separated 64-hex values.
+- `audit_event_id` — `audit_desktop_d6_launch_<YYYYMMDD-HHMMSS>` carries a timestamp prefix; rule 6 may scan any trailing free text after the timestamp prefix but the timestamp itself is exempt.
+- `app_version`, `node_version`, `npm_version`, `tauri_version`, `tauri_cli_version`, `rust_toolchain` — semantic version strings (e.g., `0.1.0`, `v22.22.2`, `cargo 1.95.0`); the digit groups inside dotted-version-number patterns are part of the value.
+- `platform_webview_runtime` — version-bearing runtime identifier (e.g., `libwebkit2gtk-4.1-0 2.52.3-0ubuntu0.24.04.1`, `WebView2 Runtime 120.0.2210.91`).
+- `os` — distribution + version string (e.g., `Ubuntu 24.04 LTS`, `Windows 11 Pro`).
+- `schema_version` — semantic version of this specification.
+
+**Rule 6 strict fields (long-digit substring of 7+ contiguous digits is rejected).** These fields shall not legitimately carry long-digit identifiers under the current schema:
+
+- `reviewer_owner` — display name only; institutional/government identifiers are forbidden per D6 spec §6 rules 5 and 7.
+- `app_command_used` — verbatim launch command string from a closed set (`npm run desktop:dev`, `npm run desktop:build`, or `<dry-run-inert>` in placeholder packages).
+- `desktop_capture_environment` — closed enum (`linux-x11`, `linux-wayland`, `windows-desktop`).
+- `platform` — closed enum (`linux`, `windows`).
+- `os_platform` — closed enum (`linux`, `darwin`, `win32`, etc.) per Node.js `process.platform`.
+- `arch` — closed enum (`x64`, `arm64`, `aarch64`, etc.) per Node.js `process.arch`.
+- `host_runtime_pkgconfig_status` — closed enum (`present`, `missing`).
+- `ipc_health` — closed enum (`ok`, `degraded`, `unreachable`).
+- `capture_artifact_kind` — closed enum (`screenshot`, `screen-recording`, `screenshot-and-recording`).
+- `xdg_session_type` — closed enum (`x11`, `wayland`, `unknown`, `<not-applicable>`).
+- `status` — closed enum (`accepted`, `candidate-for-review`).
+- `adapter_modes` — literal `fake,local` for D6 (closed set).
+- `git_branch` — typically short alphanumeric/`/`/`-` token; long-digit sequences are unexpected.
+- Every string element of the `required_human_evidence_remaining` array — closed enum of item names (`screenshot`, `attestation`, `platform_runtime`, `human_attestation_visible_ui_fields`, `ipc_health`).
+
+A verification helper shall apply rule 6 to the strict fields only and skip the exempt fields. If a future schema extension adds a new field, this section shall be amended to classify it before the helper is updated.
+
+### 6.2 Rule 7 status (added in v0.2.0)
+
+Rule 7 ("raw student identifier") is the explicit guard against `student_*` fields. No `student_*` field is present in the current §3.2 38-key schema. Rule 7 therefore remains N/A in v0.2.0; a verification helper is not required to encode it. Rule 7 shall be enabled by a future controlled schema extension that adds a `student_*` field; that extension shall amend this section to specify the rejection regex and the redaction transformation (e.g., FNV-1a 64 or SHA-256).
+
 ## 7. Fail-closed non-claim language
 
 The accompanying `desktop-d6-launch-gate-evidence.md` document, once authored by Ralph after a returned `accepted` package (per §9), shall include the following non-claim block verbatim. This list is the controlled non-claim baseline; Ralph may not omit, weaken, or relax any item:
@@ -314,3 +351,8 @@ Acceptance of this specification means:
 - Ralph may classify D6 candidates against this schema and seed safe docs/control follow-ups in §10 without further user confirmation;
 - the D6 gate itself is **not** opened, advanced, executed, or closed by this acceptance;
 - no Cargo dependency, no `apps/desktop/src/main.rs` change, no `apps/desktop/Cargo.toml` change, no `apps/desktop/build.rs` change, no `package.json` script change, no host runtime install, no Tauri CLI install, no live external action, no credential resolution, no remote action, no installer publication, no DEMO-1 claim is authorized or implied by this acceptance.
+
+## 13. Change log
+
+- **v0.2.0 (2026-05-20):** added §6.1 enumerating the rule 6 field whitelist (numeric-semantic-exempt and rule-6-strict fields) so a verification helper can apply rule 6 deterministically; added §6.2 recording that rule 7 (raw student id) remains N/A under the current 38-key schema and shall be enabled by a future schema extension that adds a `student_*` field. No §3.2 schema change; no §5 predicate change; no non-claim relaxation.
+- **v0.1.0 (2026-05-20):** initial schema-only acceptance with §0 document scope, §1 purpose, §2 authorized-vs.-user-executed boundary, §3 evidence package shape (38-key closed `run-summary.json` schema, `manifest.sha256` byte-sorted layout, attestation file shape), §4 attestation visible-UI-fields list, §5 candidate-vs.-accepted-vs.-closed status predicate, §6 redaction rules 1–9, §7 controlled non-claim block, §8 fixture-local placeholder package shape, §9 Ralph closure procedure mirroring the M1A runbook §5, §10 authorized future controlled rows, §11 relationship to other specs, §12 acceptance boundary.
