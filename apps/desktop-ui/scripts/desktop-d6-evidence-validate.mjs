@@ -1,0 +1,289 @@
+// Fixture-local schema-validation helper for D6 user-observed launch evidence
+// packages. Reads a `run-summary.json` path from argv, parses it, audits the
+// 38-key closed schema from `docs/02-design-planning/
+// desktop-d6-launch-evidence-shape-specification.md` §3.2, evaluates the §5
+// acceptance predicate, runs §6 redaction rules 1-5 (rule 6 long-digit and
+// rule 7 student id are deferred per spec note), and emits one JSON line on
+// stdout. Pure read-only — never launches, captures, or installs anything.
+
+import { readFileSync } from 'node:fs';
+
+function emitAndExit(report, exitCode) {
+  process.stdout.write(JSON.stringify(report));
+  process.stdout.write('\n');
+  process.exit(exitCode);
+}
+
+const SCHEMA_KEYS = [
+  'adapter_modes',
+  'app_command_used',
+  'app_version',
+  'arch',
+  'audit_event_id',
+  'capture_artifact_kind',
+  'capture_artifact_path',
+  'capture_artifact_sha256',
+  'desktop_capture_environment',
+  'external_call_made',
+  'git_branch',
+  'git_head',
+  'github_mutation_made',
+  'host_runtime_pkgconfig_status',
+  'human_attestation_visible_ui_fields',
+  'ipc_health',
+  'live_external_action',
+  'network_request_enabled',
+  'node_version',
+  'npm_version',
+  'os',
+  'os_platform',
+  'platform',
+  'platform_match',
+  'platform_webview_runtime',
+  'platform_webview_runtime_accepted',
+  'remote_origin_url',
+  'required_human_evidence_remaining',
+  'reviewer_owner',
+  'rust_toolchain',
+  'schema_version',
+  'status',
+  'tauri_cli_version',
+  'tauri_version',
+  'tc_ui_shell_001',
+  'tc_ui_shell_002',
+  'tc_ui_shell_003',
+  'xdg_session_type',
+];
+
+const PAT_PREFIX = /(?:ghp_|github_pat_)/i;
+const URL_CREDENTIAL_FORM = /:\/\/[^\s/]*:[^\s/@]+@/;
+const RAW_REPOSITORY_URL = /https?:\/\/|git@/;
+const SSH_PEM_BLOB = /-----BEGIN (?:OPENSSH|RSA|EC|DSA|EC|ED25519)? ?PRIVATE KEY-----/;
+const RAW_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+
+function isPlaceholder(value) {
+  return typeof value === 'string' && /<placeholder>/i.test(value);
+}
+
+function isPlaceholderShape(value) {
+  return typeof value === 'string' && /^<.+>$/.test(value);
+}
+
+function looksLikeSha256(value) {
+  return typeof value === 'string' && /^[0-9a-f]{64}(?:,[0-9a-f]{64})?$/i.test(value);
+}
+
+function scanStringField(fieldName, value, violations) {
+  if (typeof value !== 'string') {
+    return;
+  }
+  if (PAT_PREFIX.test(value)) {
+    violations.push(`${fieldName}:pat-prefix`);
+  }
+  if (URL_CREDENTIAL_FORM.test(value)) {
+    violations.push(`${fieldName}:url-credential-form`);
+  }
+  if (RAW_REPOSITORY_URL.test(value)) {
+    violations.push(`${fieldName}:raw-repository-url`);
+  }
+  if (SSH_PEM_BLOB.test(value)) {
+    violations.push(`${fieldName}:ssh-pem-blob`);
+  }
+  if (fieldName === 'reviewer_owner' && RAW_EMAIL.test(value)) {
+    violations.push(`${fieldName}:raw-email`);
+  }
+}
+
+function evaluateRedaction(parsed) {
+  const violations = [];
+  for (const [key, value] of Object.entries(parsed)) {
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        if (typeof value[i] === 'string') {
+          scanStringField(`${key}[${i}]`, value[i], violations);
+        }
+      }
+    } else if (typeof value === 'string') {
+      scanStringField(key, value, violations);
+    } else if (value && typeof value === 'object') {
+      for (const [subKey, subValue] of Object.entries(value)) {
+        if (typeof subValue === 'string') {
+          scanStringField(`${key}.${subKey}`, subValue, violations);
+        }
+      }
+    }
+  }
+  return violations;
+}
+
+function evaluatePredicate(parsed) {
+  const violations = [];
+  if (parsed.external_call_made !== false) {
+    violations.push(`external_call_made must be false; got ${JSON.stringify(parsed.external_call_made)}`);
+  }
+  if (parsed.github_mutation_made !== false) {
+    violations.push(`github_mutation_made must be false; got ${JSON.stringify(parsed.github_mutation_made)}`);
+  }
+  if (parsed.live_external_action !== false) {
+    violations.push(`live_external_action must be false; got ${JSON.stringify(parsed.live_external_action)}`);
+  }
+  if (parsed.network_request_enabled !== false) {
+    violations.push(`network_request_enabled must be false; got ${JSON.stringify(parsed.network_request_enabled)}`);
+  }
+  if (parsed.remote_origin_url !== '<none>') {
+    violations.push(`remote_origin_url must be the literal "<none>"; got ${JSON.stringify(parsed.remote_origin_url)}`);
+  }
+  if (parsed.tc_ui_shell_001 !== true) {
+    violations.push('tc_ui_shell_001 must be true');
+  }
+  if (parsed.tc_ui_shell_002 !== true) {
+    violations.push('tc_ui_shell_002 must be true');
+  }
+  if (parsed.tc_ui_shell_003 !== true) {
+    violations.push('tc_ui_shell_003 must be true');
+  }
+  if (parsed.human_attestation_visible_ui_fields !== true) {
+    violations.push('human_attestation_visible_ui_fields must be true');
+  }
+  if (parsed.platform_match !== true) {
+    violations.push('platform_match must be true');
+  }
+  if (parsed.platform_webview_runtime_accepted !== true) {
+    violations.push('platform_webview_runtime_accepted must be true');
+  }
+  if (parsed.ipc_health !== 'ok') {
+    violations.push(`ipc_health must be "ok"; got ${JSON.stringify(parsed.ipc_health)}`);
+  }
+  if (!Array.isArray(parsed.required_human_evidence_remaining) || parsed.required_human_evidence_remaining.length !== 0) {
+    violations.push('required_human_evidence_remaining must be []');
+  }
+  if (!looksLikeSha256(parsed.capture_artifact_sha256)) {
+    violations.push('capture_artifact_sha256 must be a 64-hex SHA-256 (or two comma-separated for screenshot-and-recording)');
+  }
+  if (typeof parsed.capture_artifact_path !== 'string' || parsed.capture_artifact_path === '' || isPlaceholderShape(parsed.capture_artifact_path)) {
+    violations.push('capture_artifact_path must be present and non-placeholder');
+  }
+  if (typeof parsed.reviewer_owner !== 'string' || parsed.reviewer_owner === '' || parsed.reviewer_owner === '<pending>' || isPlaceholderShape(parsed.reviewer_owner)) {
+    violations.push('reviewer_owner must be a non-placeholder display name (not <pending>)');
+  }
+  if (typeof parsed.platform_webview_runtime !== 'string' || isPlaceholderShape(parsed.platform_webview_runtime)) {
+    violations.push('platform_webview_runtime must be a non-placeholder runtime identifier');
+  }
+  return violations;
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  if (argv.length !== 1) {
+    emitAndExit({
+      validation_status: 'usage-error',
+      validation_reason: 'expected exactly one positional argument: <path-to-run-summary.json>',
+      input_status: null,
+      predicate_violations: [],
+      redaction_violations: [],
+    }, 2);
+  }
+
+  const jsonPath = argv[0];
+  let raw;
+  try {
+    raw = readFileSync(jsonPath, 'utf8');
+  } catch (err) {
+    emitAndExit({
+      validation_status: 'read-error',
+      validation_reason: `cannot read ${jsonPath}: ${err.message}`,
+      input_status: null,
+      predicate_violations: [],
+      redaction_violations: [],
+    }, 2);
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    emitAndExit({
+      validation_status: 'parse-error',
+      validation_reason: `cannot parse JSON: ${err.message}`,
+      input_status: null,
+      predicate_violations: [],
+      redaction_violations: [],
+    }, 2);
+  }
+
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    emitAndExit({
+      validation_status: 'parse-error',
+      validation_reason: 'JSON root must be an object',
+      input_status: null,
+      predicate_violations: [],
+      redaction_violations: [],
+    }, 2);
+  }
+
+  const missingKeys = SCHEMA_KEYS.filter((k) => !(k in parsed));
+  if (missingKeys.length > 0) {
+    emitAndExit({
+      validation_status: 'schema-error',
+      validation_reason: `missing schema keys: ${missingKeys.join(', ')}`,
+      input_status: parsed.status ?? null,
+      predicate_violations: [],
+      redaction_violations: [],
+    }, 2);
+  }
+
+  const redactionViolations = evaluateRedaction(parsed);
+  if (redactionViolations.length > 0) {
+    emitAndExit({
+      validation_status: 'redaction-violation',
+      validation_reason: `D6 spec §6 redaction rules 1-5 violated: ${redactionViolations.join(', ')}`,
+      input_status: parsed.status ?? null,
+      predicate_violations: [],
+      redaction_violations: redactionViolations,
+    }, 2);
+  }
+
+  const predicateViolations = evaluatePredicate(parsed);
+  const inputStatus = parsed.status ?? null;
+
+  if (predicateViolations.length === 0 && inputStatus === 'accepted') {
+    emitAndExit({
+      validation_status: 'accepted',
+      validation_reason: 'predicate satisfied; redaction rules 1-5 clear',
+      input_status: inputStatus,
+      predicate_violations: [],
+      redaction_violations: [],
+    }, 0);
+  }
+
+  if (inputStatus === 'candidate-for-review' || predicateViolations.length > 0) {
+    if (inputStatus !== 'accepted') {
+      emitAndExit({
+        validation_status: 'candidate-for-review',
+        validation_reason: 'input declares candidate-for-review; predicate not yet expected to hold',
+        input_status: inputStatus,
+        predicate_violations: predicateViolations,
+        redaction_violations: [],
+      }, 1);
+    }
+
+    // status=accepted but predicate violated → predicate-violation (exit 2)
+    emitAndExit({
+      validation_status: 'predicate-violation',
+      validation_reason: `input declares accepted but D6 spec §5 predicate is violated: ${predicateViolations.join('; ')}`,
+      input_status: inputStatus,
+      predicate_violations: predicateViolations,
+      redaction_violations: [],
+    }, 2);
+  }
+
+  emitAndExit({
+    validation_status: 'predicate-violation',
+    validation_reason: `unknown input status: ${JSON.stringify(inputStatus)}`,
+    input_status: inputStatus,
+    predicate_violations: predicateViolations,
+    redaction_violations: [],
+  }, 2);
+}
+
+main();
