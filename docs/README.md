@@ -116,6 +116,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M8 SLICE-G export fixture gate evidence](06-implementation/m8-slice-g-export-fixture-evidence.md)
 - [M1A desktop gate closure runbook](06-implementation/m1a-desktop-gate-closure-runbook.md)
 - [Desktop app development plan](06-implementation/desktop-app-development-plan.md)
+- [Desktop D6 user-observed launch capture runbook](06-implementation/desktop-d6-launch-capture-runbook.md)
 - [Ralph milestone execution alignment](06-implementation/ralph-milestone-execution-alignment.md)
 - [Milestone bootstrap package](milestone-bootstrap/index.md)
 - [UI shell demonstration test cards](03-verification-validation/ui-shell-demo-test-cards.md)
