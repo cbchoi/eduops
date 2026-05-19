@@ -4680,7 +4680,22 @@ Resume checkpoint:
 - Quality gate status: pass
 - Next command to run: create `crates/eduops_domain/tests/m7_student_local_checkout_reader_read_outside_workspace_contract.rs` with `#[cfg(unix)]`-gated symlink-escape fixture; observe RED for missing guard; implement the canonicalize-then-compare guard in `read_student_local_checkout` after `std::fs::read` succeeds; rerun the new focused test plus EVIDENCE-SCAN / T1 / T2 contracts plus all existing `eduops_domain` test buckets plus `npm run m0:check`.
 
-## 12. Human Reporting Format
+## 12. Milestone Bootstrap Handoff
+
+The initial milestone-bootstrap package was created under `docs/milestone-bootstrap/` in the current Hermes session without spawning tmux or a background agent.
+
+- Bootstrap profile: `develop`
+- Bootstrap version: `v0.0.1`
+- Bootstrap index: `docs/milestone-bootstrap/index.md`
+- Milestone plan: `docs/milestone-bootstrap/reports/milestone_plan_v0.0.1.md`
+- Task YAML: `docs/milestone-bootstrap/tasks/milestone_tasks_v0.0.1.yaml`
+- Testcase YAML: `docs/milestone-bootstrap/testcases/milestone_testcases_v0.0.1.yaml`
+- Quality gate: `docs/milestone-bootstrap/gates/quality_gate_v0.0.1.md`
+- Readiness decision: `docs/milestone-bootstrap/documents/readiness_decision_record_v0.0.1.md`
+
+This handoff does not replace the active task queue or latest reflection checkpoint above. For ordinary Ralph continuation, reconstruct Git state and follow the `next` row recorded in this file. For the separate desktop-app path, use `docs/06-implementation/desktop-app-development-plan.md` only after the user selects that scope.
+
+## 13. Human Reporting Format
 
 Report after each committed task:
 
