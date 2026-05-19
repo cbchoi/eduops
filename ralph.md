@@ -565,6 +565,36 @@ Stop and report when any condition occurs:
 ## 11. Reflection Log
 
 
+### 2026-05-19 KST — STOP-PREFLIGHT-POST-BOOTSTRAP: confirm queue-end stop after user-authored desktop-app plan and milestone-bootstrap handoff
+
+Prepare result:
+- Selected task: §10.1 stop preflight before reporting stop on the continuous Ralph cadence after observing two new user commits (`80c7ccf docs: plan desktop app development`, `05d6743 docs: bootstrap milestone readiness package`) since the prior stop reflection at HEAD `8d79a50`.
+- Git state reconstructed before editing: clean working tree at HEAD `05d6743`; branch `main`; no dirty unrelated files (`git status --short --branch` → `## main`).
+- Re-read controlled anchors: §7 NEXT pointer (still `NEXT: stop`); §8 Active Task Queue (every row is `done`; no `next` row; no prerequisite-satisfied safe `pending` row); §9.2 queue-end refill planning rule including the `EDUOPS-DEC-064`/`EDUOPS-DEC-065` user-managed boundary text; §10.2 stop conditions; §11 latest reflection entries `2026-05-17 KST USER-MANAGED-EXTERNAL-REPO-BOUNDARY` and `2026-05-16 KST QUEUE-REFILL-PREP-POST-RTM-ADDENDUM`; the new §12 Milestone Bootstrap Handoff (added by `05d6743`); the new `docs/06-implementation/desktop-app-development-plan.md` (draft, owner `develop`, authored by user in `80c7ccf`); the new `docs/milestone-bootstrap/` package (index, plan, tasks YAML, testcase YAML, quality gate, readiness decision).
+- Consistency verdict: the two new user commits add controlled anchors but do not change §7 NEXT pointer, §8 Active Task Queue, or the prior queue-end classification. §12 explicitly states "This handoff does not replace the active task queue or latest reflection checkpoint above. For ordinary Ralph continuation, reconstruct Git state and follow the `next` row recorded in this file. For the separate desktop-app path, use `docs/06-implementation/desktop-app-development-plan.md` only after the user selects that scope." Picking up either the desktop-app plan or the milestone-bootstrap package requires user scope-selection authority, which is non-delegable per the Ralph safety boundary.
+- User-executed command required: yes — user scope selection between the existing M7 fixture-local queue (currently exhausted under §9.2 classes (1)-(4)) and the new desktop-app or milestone-bootstrap paths; or one of the prior class-(1)-(4) authority changes enumerated in the §7 NEXT pointer.
+
+Do result:
+- Added this Reflection Log entry recording the stop preflight finding. No change to §7 NEXT pointer, §8 Active Task Queue, §9 backlog/refill rules, §10 stop conditions, or §12 Milestone Bootstrap Handoff. Only `ralph.md` changed.
+
+Validation results:
+- `git status --short --branch`: `## main` clean before edit; only `ralph.md` changed after edit.
+- Markdown structure: this entry is appended between the §11 header and the prior `2026-05-17 KST` entry, preserving descending-date order with the existing log convention.
+- Stop preflight outcome: §10.2 condition 8 applies — no pending safe task remains and milestone auto-expansion, queue-end refill planning, and safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint without user scope-selection authority over the desktop-app or milestone-bootstrap paths, or one of the previously enumerated class-(1)-(4) authority changes.
+
+Continue/Stop decision: stop. The new user-authored artifacts are explicitly reserved for user scope selection per §12; class (5) live GitHub/credential/remote actions remain user-managed per `EDUOPS-DEC-064`/`EDUOPS-DEC-065`. NEXT: stop. Next safe action remains user-authorized.
+
+Resume checkpoint:
+- Current HEAD before this commit: `05d6743 docs: bootstrap milestone readiness package`
+- Working tree before this commit: clean
+- Last completed task before this commit: prior stop reflection at `f14c498` and prior user-authored artifact commits `80c7ccf`/`05d6743`
+- Current in-progress task: none
+- RED observed: N/A — pure docs/control stop-preflight entry
+- GREEN observed: N/A
+- Quality gate status: pass (no behavior change)
+- Next command to run on next Ralph wake: re-read §7 NEXT pointer and §8 Active Task Queue from disk; if the user has selected the desktop-app scope, follow `docs/06-implementation/desktop-app-development-plan.md`; if the user has selected the milestone-bootstrap scope, follow `docs/milestone-bootstrap/index.md`; otherwise honor the same `NEXT: stop` pointer.
+
+
 ### 2026-05-17 KST — USER-MANAGED-EXTERNAL-REPO-BOUNDARY: exclude live GitHub/credential work from Ralph automation
 
 Prepare result:
