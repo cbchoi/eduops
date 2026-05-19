@@ -11,13 +11,13 @@
 | Plan ID | `RALPH-EDUOPS-20260514` |
 | Scope | EduOps local develop repository implementation from M1 onward |
 | Owner | 최창범 교수 / develop |
-| Default working directory | `/home/cbchoi/workspaces/sysailab/develop/repos/eduops` |
+| Default working directory | `/home/cbchoi/workspaces/develop/repos/eduops` |
 | Target branch | `main` |
 | Baseline commit | `be8c73c feat: add eduops M0 source scaffold` |
 | Execution mode | on-demand Discord/Hermes/Ralph loop |
 | Default runtime limit | 5 hours |
 | External side effects | disabled unless explicitly approved by user-executed command |
-| Last updated | 2026-05-15 |
+| Last updated | 2026-05-19 |
 
 ## 1. Purpose and Success Criteria
 
@@ -331,7 +331,7 @@ M7-STUDENT-LOCAL-CHECKOUT-READER-RTM-ADDENDUM-COMPLETE accepted-constrained at `
 
 QUEUE-REFILL-PREP-POST-RTM-ADDENDUM classification complete at pending commit: per §9.2 the remaining safe class (1)-(4) candidate set is exhausted for the current Ralph authority. Every remaining `m7-student-local-checkout-reader-evidence.md` §7 / `m7-student-local-checkout-reader-evidence-scan-evidence.md` §7 / `m7-student-local-checkout-reader-read-outside-workspace-evidence.md` §7 / `m7-approval-ux-intake-link-evidence.md` §7 / `m7-prof-csv-intake-byte-rfc4180-evidence.md` §7 follow-up either (a) requires an authorized control update enumerating new patterns (strict rule-6 file-kind check; password-form key-value detection; SSH PEM blob expansion; distinct rule-4 escaping-symlink `PATH_ESCAPE` classification refinement; additional approval-workflow predecessor reference kinds; shared JS denylist helper redefinition of layered defense; production-facing localized error copy), (b) requires a controlled external dependency adoption (full-Unicode `unicode-normalization` crate), (c) requires a cross-crate dependency wire-up not currently in place (shared FNV-1a 64 helper extraction across `eduops_domain` and `eduops_git`; SHA-256 source-URL audit hash upgrade that intersects helper extraction), (d) requires a user-installed desktop runtime / webview integration (Tauri shell wiring of `renderApprovalWorkflowScreen`; desktop screenshot capture; real screen-reader interactive a11y audit), or (e) is explicitly class (5) live GitHub/credential/remote/CSV-upload-UI/runbook actions (user-managed per `EDUOPS-DEC-064`/`EDUOPS-DEC-065`). Adding partial implementation-milestones.md / SDD / internal-api-contract.md / module-and-package-layout.md anchor expansions only for the student local-checkout reader spec while prior M7 approval-UX / professor-CSV / professor-CSV-byte / RFC4180 specs remain unlisted in those files would create selective inconsistency; the cross-cutting expansion for all four prior specs is product-scope authority that Ralph cannot exercise unilaterally. Stop preflight per §10.1 records: `git status --short --branch` reports `## main` clean (after pending commit); §8 contains no `next` row and no prerequisite-satisfied safe `pending` row; §10.2 condition 8 applies (no pending safe task remains and milestone auto-expansion, queue-end refill planning, and safe HOW-level documentation/specification closure cannot produce the next `PREP` checkpoint without one of the authority changes enumerated above).
 
-NEXT: stop. Next safe action is user-authorized: pick one of the deferred local automation candidates and provide the controlled authority. Current user decisions narrow the next Ralph automation queue to Hangul-only normalization, backward-compatible SHA-256 source-URL audit hash addition, and final WebView runtime smoke/evidence after prerequisite local increments. Password-form key-value detection and live GitHub/credential/remote/repository-administration/real-Git-network actions are excluded from the current Ralph automation queue; they remain user-managed or non-claim boundaries, not deferred implementation candidates.
+NEXT: `MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP`. Milestone-bootstrap v0.0.1 has been selected as the active Ralph continuation scope by the 2026-05-19 Discord thread correction. Ralph shall no longer stop at the post-bootstrap handoff boundary. The next safe action is a local docs/control queue-refill checkpoint that reads `docs/milestone-bootstrap/index.md`, `docs/milestone-bootstrap/tasks/milestone_tasks_v0.0.1.yaml`, `docs/milestone-bootstrap/testcases/milestone_testcases_v0.0.1.yaml`, the current Git state, this `ralph.md`, and the desktop-app plan, then seeds the next concrete safe PREP/T*/GATE rows. This checkpoint must not authorize live GitHub, credential lookup, remote mutation, destructive Git, publication, installer release, or real student data handling.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
@@ -484,6 +484,9 @@ If the next milestone cannot be safely expanded, Ralph shall create a blocker or
 | M7-STUDENT-LOCAL-CHECKOUT-READER-RTM-ADDENDUM-PREP | M7 | Author a controlled M7 student pre-cloned local-checkout reader traceability addendum in `docs/01-requirements/requirements-traceability-matrix.md` after the existing M7 clone-readonly integration-point traceability addendum; the new addendum cites the spec, the supported `EDUOPS-FR-002..004`/`EDUOPS-FR-023..024`/`EDUOPS-NFR-004/013/035` requirements, the V&V anchors `STD-M7-STUDENT-LOCAL-CHECKOUT-READER-001..003` (now present in the STD), and a traceability boundary preserving explicit non-claims; analogous to the existing M7 mock-http / clone-readonly RTM addenda | validation-first docs/control inspection; `npm run m0:check`; markdown link check | creates the RTM addendum and refines the controlled trace from requirements through the STD addendum into the reader implementation; no live HTTPS/SSH probe, no real `git clone`/`fetch`/`push`/`ls-remote`, no credential resolution, no repository administration | done in current Ralph run |
 | M7-STUDENT-LOCAL-CHECKOUT-READER-RTM-ADDENDUM-GATE | M7 | Record constrained RTM addendum docs/control gate acceptance after RTM-ADDENDUM-PREP complete; fixture-local docs/control checkpoint | `git diff --check`; `npm run m0:check`; markdown link inspection over the spec, the STD addendum, and the four existing reader evidence files | accepted only for fixture-local RTM addendum referencing the spec, the four already-implemented executable test buckets via the STD addendum, and the supported requirements; live HTTPS/SSH probe, real `git clone`/`fetch`/`push`/`ls-remote`, real credential resolution, repository administration, network call, submission/provisioning state promotion, distinct rule-4 escaping-symlink classification, strict rule-6 file-kind check, password-form key-value detection, full-Unicode NFC, SHA-256 source-URL audit hash upgrade, shared FNV-1a 64 helper extraction, additional predecessor reference kinds, and DEMO-1 acceptance remain explicitly out of scope | done in current Ralph run |
 | QUEUE-REFILL-PREP-POST-RTM-ADDENDUM | Planning | Run a §9.2 queue-refill checkpoint after `M7-STUDENT-LOCAL-CHECKOUT-READER-RTM-ADDENDUM-GATE`: re-read the new RTM addendum, the STD addendum, latest reader evidence §7 follow-ups, current desktop UI / `eduops_domain` / `eduops_git` source/tests, and the Reflection Log; classify remaining safe candidates and seed the next safe `PREP` row | validation-first docs/control inspection; no network, no credential lookup, no clone/fetch/push, no repository administration | classification concludes the safe class (1)-(4) candidate set is exhausted for the current Ralph authority; class (5) live GitHub/credential/remote/CSV-upload-UI/runbook actions remain user-managed per `EDUOPS-DEC-064`/`EDUOPS-DEC-065` | done in current Ralph run |
+| MB-D0-BOOTSTRAP-PACKAGE | Bootstrap | Create the milestone-bootstrap v0.0.1 package under `docs/milestone-bootstrap/`, record formal Hisys `needs_more_evidence`, local advisory readiness, validation evidence, and docs links | `git diff --check`; JSON/YAML parse; Markdown local-link check; `npm run m0:check`; Hisys local CLI request | local docs/control bootstrap package created; no tmux/background agent spawned by bootstrap; no live external action | done at `05d6743` |
+| MB-D1-BOOTSTRAP-STOP-PREFLIGHT-RECONCILE | Bootstrap | Record the post-bootstrap stop preflight and identify that §7/§8 still require bootstrap-scope activation | `git diff --check`; `npm run m0:check`; git clean check | documents why the previous run stopped; superseded by the user-selected bootstrap activation row below | done at `9f0eee0` |
+| MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP | Bootstrap | Activate milestone-bootstrap as the Ralph continuation scope: re-read bootstrap index/tasks/testcases, readiness decision, Hisys result, desktop-app plan, current queue, and Git state; seed the next concrete safe PREP/T*/GATE rows from the bootstrap package without crossing live/credential/remote/destructive boundaries | validation-first docs/control inspection; `git diff --check`; local Markdown/JSON/YAML validation; `npm run m0:check` if queue rows change implementation readiness | creates executable Ralph rows from `docs/milestone-bootstrap/tasks/milestone_tasks_v0.0.1.yaml`; formal Hisys remains `needs_more_evidence`; no live external action | next |
 
 ## 9. Milestone Backlog Summary
 
@@ -4710,6 +4713,30 @@ Resume checkpoint:
 - Quality gate status: pass
 - Next command to run: create `crates/eduops_domain/tests/m7_student_local_checkout_reader_read_outside_workspace_contract.rs` with `#[cfg(unix)]`-gated symlink-escape fixture; observe RED for missing guard; implement the canonicalize-then-compare guard in `read_student_local_checkout` after `std::fs::read` succeeds; rerun the new focused test plus EVIDENCE-SCAN / T1 / T2 contracts plus all existing `eduops_domain` test buckets plus `npm run m0:check`.
 
+### 2026-05-19 KST — MB-D3 bootstrap scope activation correction
+
+Prepare result:
+- Selected task: `MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP` control correction after user clarified that a completed milestone bootstrap should update Ralph execution state rather than leave `NEXT: stop`.
+- Git state reconstructed before editing: branch `main`, clean working tree at `9f0eee0 docs: record stop preflight after bootstrap and desktop-app commits`.
+- Controlled anchors checked: `docs/milestone-bootstrap/tasks/milestone_tasks_v0.0.1.yaml` (`MB-D1` resume-current-queue and `MB-D3` queue-refill when no safe pending Ralph row exists), `docs/milestone-bootstrap/index.md`, `docs/milestone-bootstrap/documents/readiness_decision_record_v0.0.1.md`, `docs/milestone-bootstrap/hisys/result_v0.0.1.md`, and `docs/06-implementation/desktop-app-development-plan.md`.
+- Consistency verdict: the previous stop was mechanically consistent with the stale §7 `NEXT: stop`, but inconsistent with the bootstrap handoff intent once the user selected bootstrap as active continuation scope. The safe correction is docs/control only.
+- User-executed action required: no.
+
+Do result:
+- Updated §0 default working directory to `/home/cbchoi/workspaces/develop/repos/eduops` and Last updated to 2026-05-19.
+- Replaced §7 `NEXT: stop` with `NEXT: MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP`.
+- Added §8 bootstrap rows for `MB-D0-BOOTSTRAP-PACKAGE`, `MB-D1-BOOTSTRAP-STOP-PREFLIGHT-RECONCILE`, and `MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP` with `MB-D3` marked `next`.
+- Updated §12 Milestone Bootstrap Handoff to state that bootstrap is now active Ralph continuation scope while preserving the formal Hisys `needs_more_evidence` boundary.
+
+Reflection result:
+- Quality gate expectation: docs/control patch; run `git diff --check`, parse bootstrap JSON/YAML, check touched Markdown links, and `npm run m0:check` before commit.
+- Success likelihood: 90% for RLOO to proceed past stop preflight, because §7 and §8 now contain a safe `next` row with no live/credential/remote/destructive authority.
+- Continue decision: continue. Next selected task is `MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP`.
+
+Resume checkpoint:
+- Current in-progress task after this patch: none after commit.
+- Next command to run: RLOO/Claude should execute `MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP`, read the bootstrap package and current repo evidence, then seed concrete safe PREP/T*/GATE rows without authorizing live external action, credential lookup, remote mutation, destructive Git, publication, installer release, or real student data handling.
+
 ## 12. Milestone Bootstrap Handoff
 
 The initial milestone-bootstrap package was created under `docs/milestone-bootstrap/` in the current Hermes session without spawning tmux or a background agent.
@@ -4723,7 +4750,7 @@ The initial milestone-bootstrap package was created under `docs/milestone-bootst
 - Quality gate: `docs/milestone-bootstrap/gates/quality_gate_v0.0.1.md`
 - Readiness decision: `docs/milestone-bootstrap/documents/readiness_decision_record_v0.0.1.md`
 
-This handoff does not replace the active task queue or latest reflection checkpoint above. For ordinary Ralph continuation, reconstruct Git state and follow the `next` row recorded in this file. For the separate desktop-app path, use `docs/06-implementation/desktop-app-development-plan.md` only after the user selects that scope.
+This handoff originally did not replace the active task queue. On 2026-05-19, the user clarified that bootstrap completion should update Ralph execution state rather than leave the plan at `NEXT: stop`. Therefore §7 now points to `MB-D3-BOOTSTRAP-QUEUE-REFILL-PREP`, and §8 contains bootstrap activation rows. Ralph shall reconstruct Git state and execute the bootstrap queue-refill checkpoint before selecting concrete desktop-app or other follow-up rows. Formal Hisys remains `needs_more_evidence`; this activation does not authorize live/external/credential/remote/destructive actions.
 
 ## 13. Human Reporting Format
 
