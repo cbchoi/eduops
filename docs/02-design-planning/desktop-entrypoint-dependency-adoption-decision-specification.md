@@ -2,7 +2,7 @@
 title: Desktop Entrypoint Dependency Adoption Decision Specification
 document_id: EDUOPS-DESKTOP-ENTRYPOINT-DEPENDENCY-ADOPTION-DECISION
 version: 0.1.0
-status: deferred
+status: superseded
 date: 2026-05-19
 owner: develop
 quality_context: ISO 9001 draft documented information
@@ -14,10 +14,14 @@ traceability:
     - SWENG-EDUTECH-PROCESS-IPC
     - SWENG-EDUTECH-MODULE-LAYOUT
   gaps_recorded:
-    - Desktop entrypoint dependency adoption decision (deferred until user authority commits to path B)
+    - Desktop entrypoint dependency adoption decision (superseded by authorized path B decision)
 ---
 
 # Desktop Entrypoint Dependency Adoption Decision Specification
+
+## 0. Supersession notice
+
+This deferred decision specification is superseded by [Desktop Entrypoint Dependency Adoption Authorized Decision](desktop-entrypoint-dependency-adoption-authorized-decision.md), decision ID `EDUOPS-DEC-DESKTOP-ENTRYPOINT-DEPENDENCY-AUTHORIZED`, for the narrow path-B scope authorized on 2026-05-19. The path-A/path-B analysis in this document remains the rationale and boundary record, but its stop condition no longer blocks the first authorized Tauri 2 `query_session_capabilities` entrypoint increment.
 
 ## 1. Purpose
 
@@ -39,7 +43,7 @@ The current repository observes a deliberate zero-third-party-Cargo-dependency b
 | Field | Value |
 |---|---|
 | Decision ID | `EDUOPS-DEC-DESKTOP-ENTRYPOINT-DEPENDENCY-DEFERRED` |
-| Status | `deferred` |
+| Status | `superseded` |
 | Date | 2026-05-19 |
 | Authority required | user / product owner |
 | Default until decision | path A — fixture-local D1/D4/D5 only |
