@@ -214,7 +214,107 @@ try {
     assert.deepStrictEqual(report.redaction_violations, []);
   }
 
-  console.log('desktop-d6-evidence-validate=ok cases=11');
+  // Case 12: accepted fixture with optional student_id_hash="<not-applicable>"
+  // per D6 spec v0.3.0 §3.2.1 → accepted exit 0.
+  {
+    const withOptional = { ...acceptedFixture, student_id_hash: '<not-applicable>' };
+    const p = writeJson('rule7-not-applicable.json', withOptional);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 0, `student_id_hash=<not-applicable> should be accepted; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'accepted');
+    assert.deepStrictEqual(report.redaction_violations, []);
+  }
+
+  // Case 13: accepted fixture with optional student_id_hash="fnv1a64:<16-hex>"
+  // per D6 spec v0.3.0 §3.2.1 → accepted exit 0.
+  {
+    const withOptional = { ...acceptedFixture, student_id_hash: 'fnv1a64:0123456789abcdef' };
+    const p = writeJson('rule7-fnv1a64.json', withOptional);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 0, `student_id_hash fnv1a64 form should be accepted; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'accepted');
+    assert.deepStrictEqual(report.redaction_violations, []);
+  }
+
+  // Case 14: accepted fixture with optional student_id_hash="sha256:<64-hex>"
+  // per D6 spec v0.3.0 §3.2.1 → accepted exit 0.
+  {
+    const withOptional = {
+      ...acceptedFixture,
+      student_id_hash: 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    };
+    const p = writeJson('rule7-sha256.json', withOptional);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 0, `student_id_hash sha256 form should be accepted; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'accepted');
+    assert.deepStrictEqual(report.redaction_violations, []);
+  }
+
+  // Case 15: raw 8-digit student id in student_id_hash → D6 spec v0.3.0 §6.2
+  // rule 7 redaction violation (exit 2).
+  {
+    const planted = { ...acceptedFixture, student_id_hash: '12345678' };
+    const p = writeJson('rule7-raw-digits.json', planted);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 2, `raw-digit student_id_hash should exit 2; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'redaction-violation');
+    assert.ok(
+      report.redaction_violations.some((v) => v.startsWith('student_id_hash:') && v.includes('rule7')),
+      `redaction violation should name student_id_hash rule7; got: ${JSON.stringify(report.redaction_violations)}`,
+    );
+  }
+
+  // Case 16: plain-text name in student_id_hash → rule 7 redaction violation
+  // (exit 2). "John Doe" matches none of the four allowed value forms.
+  {
+    const planted = { ...acceptedFixture, student_id_hash: 'John Doe' };
+    const p = writeJson('rule7-plain-text.json', planted);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 2, `plain-text student_id_hash should exit 2; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'redaction-violation');
+    assert.ok(
+      report.redaction_violations.some((v) => v.startsWith('student_id_hash:') && v.includes('rule7')),
+      `redaction violation should name student_id_hash rule7; got: ${JSON.stringify(report.redaction_violations)}`,
+    );
+  }
+
+  // Case 17: unauthorized student_* key (any non-student_id_hash) → rule 7
+  // redaction violation (exit 2). v0.3.0 §3.2.1 admits only student_id_hash.
+  {
+    const planted = { ...acceptedFixture, student_name: 'John Doe' };
+    const p = writeJson('rule7-unauthorized-key.json', planted);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 2, `unauthorized student_* key should exit 2; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'redaction-violation');
+    assert.ok(
+      report.redaction_violations.some((v) => v.startsWith('student_name:') && v.includes('rule7')),
+      `redaction violation should name student_name rule7; got: ${JSON.stringify(report.redaction_violations)}`,
+    );
+  }
+
+  // Case 18: student_id_hash="<placeholder>" with status="accepted" → §5
+  // predicate violation (exit 2). The literal "<placeholder>" is allowed in
+  // a placeholder package but rejected by the §5 accepted-status path.
+  {
+    const planted = { ...acceptedFixture, student_id_hash: '<placeholder>' };
+    const p = writeJson('rule7-placeholder-on-accepted.json', planted);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 2, `<placeholder> on accepted should exit 2; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'predicate-violation');
+    assert.ok(
+      report.predicate_violations.some((v) => v.includes('student_id_hash') && v.includes('<placeholder>')),
+      `predicate violation should name student_id_hash <placeholder>; got: ${JSON.stringify(report.predicate_violations)}`,
+    );
+  }
+
+  console.log('desktop-d6-evidence-validate=ok cases=18');
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }

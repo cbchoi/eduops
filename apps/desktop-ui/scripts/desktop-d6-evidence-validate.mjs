@@ -1,11 +1,12 @@
 // Fixture-local schema-validation helper for D6 user-observed launch evidence
 // packages. Reads a `run-summary.json` path from argv, parses it, audits the
 // 38-key closed schema from `docs/02-design-planning/
-// desktop-d6-launch-evidence-shape-specification.md` §3.2, evaluates the §5
-// acceptance predicate, runs §6 redaction rules 1-6 with the §6.1 (v0.2.0)
-// per-field whitelist for rule 6 (rule 7 student id remains N/A per §6.2 until
-// a future schema extension adds a `student_*` field), and emits one JSON line
-// on stdout. Pure read-only — never launches, captures, or installs anything.
+// desktop-d6-launch-evidence-shape-specification.md` §3.2 (plus the optional
+// keys admitted in §3.2.1 since v0.3.0), evaluates the §5 acceptance
+// predicate, runs §6 redaction rules 1-7 with the §6.1 (v0.2.0) per-field
+// whitelist for rule 6 and the §6.2 (v0.3.0) rule 7 policy for the optional
+// `student_id_hash` field, and emits one JSON line on stdout. Pure read-only
+// — never launches, captures, or installs anything.
 
 import { readFileSync } from 'node:fs';
 
@@ -87,6 +88,23 @@ const RULE_6_STRICT_FIELDS = new Set([
 
 const AUDIT_EVENT_ID_TIMESTAMP_PREFIX = /^audit_desktop_d6_launch_\d{8}-\d{6}/;
 
+// D6 spec v0.3.0 §3.2.1 — optional keys admitted by v0.3.0. Only
+// `student_id_hash` is authorized today; any other `student_*` key is
+// rejected by rule 7 (§6.2). The set is intentionally narrow so that future
+// schema extensions go through a controlled `version` bump.
+const AUTHORIZED_STUDENT_KEYS = new Set(['student_id_hash']);
+
+// D6 spec v0.3.0 §6.2 — the closed set of allowed value forms for
+// `student_id_hash`. `<placeholder>` is permitted by the redaction layer
+// but rejected by the §5 accepted-status predicate path (see
+// `evaluatePredicate`). Any other value is a rule 7 violation.
+const STUDENT_ID_HASH_ALLOWED_FORMS = [
+  /^<not-applicable>$/,
+  /^<placeholder>$/,
+  /^fnv1a64:[0-9a-f]{16}$/i,
+  /^sha256:[0-9a-f]{64}$/i,
+];
+
 function isPlaceholder(value) {
   return typeof value === 'string' && /<placeholder>/i.test(value);
 }
@@ -129,9 +147,41 @@ function scanStringField(fieldName, value, violations, opts) {
   }
 }
 
+function evaluateRule7(parsed) {
+  const violations = [];
+  for (const key of Object.keys(parsed)) {
+    if (!key.startsWith('student_')) {
+      continue;
+    }
+    if (!AUTHORIZED_STUDENT_KEYS.has(key)) {
+      violations.push(`${key}:rule7-unauthorized-student-key`);
+      continue;
+    }
+    const value = parsed[key];
+    if (typeof value !== 'string') {
+      violations.push(`${key}:rule7-non-string-value`);
+      continue;
+    }
+    const matched = STUDENT_ID_HASH_ALLOWED_FORMS.some((re) => re.test(value));
+    if (!matched) {
+      violations.push(`${key}:rule7-invalid-student-id-hash-form`);
+    }
+  }
+  return violations;
+}
+
 function evaluateRedaction(parsed) {
   const violations = [];
   for (const [key, value] of Object.entries(parsed)) {
+    if (key.startsWith('student_')) {
+      // Rule 7 (§6.2) is the dedicated guard for `student_*` keys; rules 1-6
+      // are skipped for these fields because the allowed value forms are
+      // already constrained to redacted hashes or the controlled literals
+      // `<not-applicable>` / `<placeholder>`, and a 7+ contiguous digit run
+      // inside an fnv1a64/sha256 hash is part of the value's legitimate
+      // structure (analogous to the §6.1 numeric-semantic-exempt list).
+      continue;
+    }
     if (Array.isArray(value)) {
       // D6 spec v0.2.0 §6.1: every string element of
       // `required_human_evidence_remaining` is a rule-6 strict field.
@@ -217,6 +267,9 @@ function evaluatePredicate(parsed) {
   if (typeof parsed.platform_webview_runtime !== 'string' || isPlaceholderShape(parsed.platform_webview_runtime)) {
     violations.push('platform_webview_runtime must be a non-placeholder runtime identifier');
   }
+  if (parsed.student_id_hash === '<placeholder>') {
+    violations.push('student_id_hash must not be <placeholder> when status is accepted (per D6 spec v0.3.0 §6.2; placeholder packages cannot be accepted)');
+  }
   return violations;
 }
 
@@ -280,11 +333,14 @@ function main() {
     }, 2);
   }
 
-  const redactionViolations = evaluateRedaction(parsed);
+  const redactionViolations = [
+    ...evaluateRedaction(parsed),
+    ...evaluateRule7(parsed),
+  ];
   if (redactionViolations.length > 0) {
     emitAndExit({
       validation_status: 'redaction-violation',
-      validation_reason: `D6 spec §6 redaction rules 1-6 violated: ${redactionViolations.join(', ')}`,
+      validation_reason: `D6 spec §6 redaction rules 1-7 violated: ${redactionViolations.join(', ')}`,
       input_status: parsed.status ?? null,
       predicate_violations: [],
       redaction_violations: redactionViolations,
@@ -297,7 +353,7 @@ function main() {
   if (predicateViolations.length === 0 && inputStatus === 'accepted') {
     emitAndExit({
       validation_status: 'accepted',
-      validation_reason: 'predicate satisfied; redaction rules 1-6 clear',
+      validation_reason: 'predicate satisfied; redaction rules 1-7 clear',
       input_status: inputStatus,
       predicate_violations: [],
       redaction_violations: [],
