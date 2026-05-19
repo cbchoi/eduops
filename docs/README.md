@@ -71,6 +71,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [Canonical domain IDL](02-design-planning/canonical-domain-idl.md)
 - [Process topology and IPC contract](02-design-planning/process-topology-and-ipc-contract.md)
 - [DEC-OS-001 Windows and Linux desktop target](02-design-planning/dec-os-001-windows-linux-desktop-target.md)
+- [Desktop entrypoint dependency adoption decision specification](02-design-planning/desktop-entrypoint-dependency-adoption-decision-specification.md)
 - [Module and package layout](02-design-planning/module-and-package-layout.md)
 - [Internal API contract](02-design-planning/internal-api-contract.md)
 - [State machine implementation tables](02-design-planning/state-machine-implementation-tables.md)
