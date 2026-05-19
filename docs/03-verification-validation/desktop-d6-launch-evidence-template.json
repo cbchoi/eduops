@@ -1,7 +1,7 @@
 {
   "gate": "GATE-MB-DESKTOP-D6-USER-OBSERVED-LAUNCH",
   "status": "candidate-for-review",
-  "schema_version": "0.1.0",
+  "schema_version": "0.3.0",
   "generated_by": "<future scripts/desktop_d6_launch_capture.py or manual fallback>",
   "adapter_modes": "fake,local",
   "app_command_used": "<npm run desktop:dev | npm run desktop:build>",
@@ -39,6 +39,7 @@
   ],
   "reviewer_owner": "<pending>",
   "rust_toolchain": "<cargo --version output>",
+  "student_id_hash": "<not-applicable>",
   "tauri_cli_version": "<cargo tauri --version output | <not-installed>>",
   "tauri_version": "<resolved Tauri 2 version from Cargo.lock>",
   "tc_ui_shell_001": false,

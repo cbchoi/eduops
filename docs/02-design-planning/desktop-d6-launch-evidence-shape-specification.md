@@ -1,7 +1,7 @@
 ---
 title: Desktop D6 User-Observed Launch Evidence Shape Specification
 document_id: EDUOPS-DESKTOP-D6-LAUNCH-EVIDENCE-SHAPE-SPECIFICATION
-version: 0.2.0
+version: 0.3.0
 status: accepted
 date: 2026-05-20
 owner: develop
@@ -133,7 +133,7 @@ Notes:
 | `required_human_evidence_remaining` | array of strings | empty when status is `accepted`; otherwise lists missing items (`screenshot`, `attestation`, `platform_runtime`, `human_attestation_visible_ui_fields`, `ipc_health`) | derived |
 | `reviewer_owner` | string | display name of the human reviewer who attested the capture; `<pending>` only for a `candidate-for-review` package | user-executed |
 | `rust_toolchain` | string | `cargo --version` output | host capture |
-| `schema_version` | string | this specification's `version` field — `0.1.0` for the first accepted shape | constant |
+| `schema_version` | string | this specification's `version` field at the time of capture (the current accepted version is `0.3.0`; earlier captures may retain `0.1.0` or `0.2.0` and remain valid because no §3.2 key has been removed and no `status="accepted"` predicate condition has been changed) | constant |
 | `status` | string | one of `candidate-for-review`, `accepted`; never `closed` (Ralph closure is a separate document per §9) | derived |
 | `tauri_cli_version` | string | `cargo tauri --version` output, or `<not-installed>` (literal) | host capture |
 | `tauri_version` | string | resolved Tauri 2 version from `Cargo.lock` | repo state |
@@ -142,7 +142,21 @@ Notes:
 | `tc_ui_shell_003` | boolean | references `TC-UI-SHELL-003` outcome | derived |
 | `xdg_session_type` | string | `x11`, `wayland`, or `unknown` (Linux only; `<not-applicable>` on Windows) | host capture |
 
-The schema is **closed**: any key not listed above is invalid and shall be rejected by a future verification helper. The schema may be extended only by a controlled `version` bump in this specification.
+The §3.2 schema is **closed for required keys**: any key not listed above and not admitted as an optional key by §3.2.1 is invalid and shall be rejected by a future verification helper. The schema may be extended (additional required keys or additional optional keys) only by a controlled `version` bump in this specification.
+
+### 3.2.1 Optional fields added in v0.3.0
+
+The following keys are admitted as **optional** by v0.3.0. They MAY appear in `run-summary.json`; their absence does not violate the §3.2 closed-for-required-keys statement. When present, they shall obey the rules of this specification — in particular §6.2 rule 7.
+
+| Key | Type | Allowed values / format | Source |
+|---|---|---|---|
+| `student_id_hash` | string | one of: the literal `<not-applicable>` (no student is associated with the capture); `fnv1a64:<16-hex>` (FNV-1a 64 hash of the student internal id, matching the [Professor CSV Intake Specification](professor-csv-intake-specification.md) `fnv1a64:<16hex>` redaction convention); `sha256:<64-hex>` (SHA-256 of the student internal id); or, in a placeholder package only, the literal `<placeholder>` | user-executed (or constant for `<not-applicable>` / `<placeholder>`) |
+
+This field is intended for D6 captures where a student is the operator of the launched desktop (for example, a student reviewing their own per-student workspace under a future authorized increment). When the operator is staff or a professor, `student_id_hash` shall be absent or `<not-applicable>`.
+
+The presence or absence of `student_id_hash` does **not** change the §5 `status="accepted"` predicate; it is recorded for audit traceability only. Adding this optional field does not relax any §7 non-claim.
+
+The set of admitted optional keys (currently only `student_id_hash`) may be extended only by a controlled `version` bump in this specification. Any `student_*` key other than `student_id_hash` is unauthorized in v0.3.0 and shall be rejected.
 
 ### 3.3 `manifest.sha256` shape
 
@@ -220,11 +234,11 @@ Every text-bearing field on the package (`run-summary.json`, `manifest.sha256`, 
 4. No SSH PEM blob: `-----BEGIN OPENSSH PRIVATE KEY-----`, `-----BEGIN RSA PRIVATE KEY-----`, `-----BEGIN EC PRIVATE KEY-----`, and `-----BEGIN PRIVATE KEY-----` are forbidden anywhere in the package.
 5. No raw email substring: text matching `<local>@<host>.<tld>` is forbidden in `run-summary.json` and `manifest.sha256`; the reviewer name shall be a display name, not an email.
 6. No raw long-digit sequence that could be an institutional or government identifier: 7+ contiguous digits in non-numeric semantic fields (anywhere except `git_head`, `capture_artifact_sha256`, port numbers in `desktop-environment.txt`, version strings, and timestamps) are forbidden.
-7. No raw student identifier: a future `student_*` field is not authorized in this schema; if one becomes required, it shall be introduced by a controlled `version` bump that also defines its FNV-1a 64 or SHA-256 redaction policy.
+7. No raw student identifier: see §6.2 for the rule 7 policy. The optional `student_id_hash` field (admitted in v0.3.0 §3.2.1) is the only authorized `student_*` key, and its value is restricted to a closed set of redacted forms (`<not-applicable>`, `<placeholder>` for placeholder packages, `fnv1a64:<16-hex>`, or `sha256:<64-hex>`); any raw student identifier is forbidden.
 8. Capture artifact EXIF (PNG/JPEG/MP4 metadata) shall be inspected and any field carrying GPS, device serial, host machine name, or other PII shall be stripped before the artifact is committed to the evidence package.
 9. The capture artifact image content itself shall not show unrelated sensitive on-screen content (chat windows, password managers, secrets, other repositories). The reviewer attests this in §4.
 
-A future verification helper (out of scope of this specification — see §10) shall encode rules 1–7 as a byte-stream + structured-field scan analogous to the existing `scan_csv_bytes_for_raw_secrets` / `scan_local_checkout_evidence_for_raw_secrets` pattern. Rules 8 and 9 remain reviewer responsibility.
+A future verification helper (rules 1–6 are already encoded in `apps/desktop-ui/scripts/desktop-d6-evidence-validate.mjs` per §6.1; rule 7 enforcement is scoped to the follow-up row `MB-DESKTOP-D6-EVIDENCE-VALIDATE-RULE-7-T1`) shall encode rules 1–7 as a byte-stream + structured-field scan analogous to the existing `scan_csv_bytes_for_raw_secrets` / `scan_local_checkout_evidence_for_raw_secrets` pattern. Rules 8 and 9 remain reviewer responsibility.
 
 ### 6.1 Rule 6 field whitelist (added in v0.2.0)
 
@@ -239,6 +253,7 @@ Rule 6 ("7+ contiguous digits in non-numeric semantic fields") would produce fal
 - `platform_webview_runtime` — version-bearing runtime identifier (e.g., `libwebkit2gtk-4.1-0 2.52.3-0ubuntu0.24.04.1`, `WebView2 Runtime 120.0.2210.91`).
 - `os` — distribution + version string (e.g., `Ubuntu 24.04 LTS`, `Windows 11 Pro`).
 - `schema_version` — semantic version of this specification.
+- `student_id_hash` (v0.3.0 optional) — when present, the value is either the literal `<not-applicable>`, the literal `<placeholder>` (placeholder packages only), or a redacted hash form (`fnv1a64:<16-hex>` or `sha256:<64-hex>`); the hex characters in the hash forms are part of the value and are not a long-digit identifier.
 
 **Rule 6 strict fields (long-digit substring of 7+ contiguous digits is rejected).** These fields shall not legitimately carry long-digit identifiers under the current schema:
 
@@ -259,9 +274,29 @@ Rule 6 ("7+ contiguous digits in non-numeric semantic fields") would produce fal
 
 A verification helper shall apply rule 6 to the strict fields only and skip the exempt fields. If a future schema extension adds a new field, this section shall be amended to classify it before the helper is updated.
 
-### 6.2 Rule 7 status (added in v0.2.0)
+### 6.2 Rule 7 policy (enabled in v0.3.0)
 
-Rule 7 ("raw student identifier") is the explicit guard against `student_*` fields. No `student_*` field is present in the current §3.2 38-key schema. Rule 7 therefore remains N/A in v0.2.0; a verification helper is not required to encode it. Rule 7 shall be enabled by a future controlled schema extension that adds a `student_*` field; that extension shall amend this section to specify the rejection regex and the redaction transformation (e.g., FNV-1a 64 or SHA-256).
+Rule 7 ("raw student identifier") is now enabled by the optional `student_id_hash` field admitted in §3.2.1.
+
+**Field-level enforcement.** When any `student_*` key is present in `run-summary.json`:
+
+1. The key shall be `student_id_hash` (no other `student_*` key is authorized in v0.3.0; any other `student_*` key is rejected as an unauthorized schema extension).
+2. The value shall be exactly one of:
+   - the literal `<not-applicable>`;
+   - the literal `<placeholder>` (permitted only in a placeholder package per §8);
+   - `fnv1a64:<16-hex>` where `<16-hex>` matches the regex `^[0-9a-f]{16}$` (case-insensitive);
+   - `sha256:<64-hex>` where `<64-hex>` matches the regex `^[0-9a-f]{64}$` (case-insensitive).
+3. The value shall NOT be a raw student identifier. The following forms are explicitly rejected:
+   - a bare digit sequence (e.g., `12345678`) — rejected because such a sequence may be an institutional or government identifier;
+   - an email-form substring (e.g., `student@example.com`) — already covered by rule 5 but explicitly recapped here;
+   - any plain-text personal name, username, or institutional id substring outside the four allowed value forms above.
+4. The `student_id_hash` field is exempt from rule 6 (long-digit identifier) because the hex characters in the hash forms are part of the value's legitimate structure (see §6.1).
+
+**Cross-field enforcement.** No `student_*` raw identifier may appear anywhere else in `run-summary.json` (for example, embedded in `notes` of `attestation/reviewer-attestation.txt`, in `reviewer_owner`, or in `audit_event_id`). A future verification helper shall encode this as a byte-stream scan over every text-bearing field analogous to the existing `scan_csv_bytes_for_raw_secrets` / `scan_local_checkout_evidence_for_raw_secrets` pattern. Rule 6's long-digit-substring scan already catches bare 7+ digit sequences in `reviewer_owner` and other §6.1 strict fields; rule 7 extends that posture by binding the dedicated `student_id_hash` field to a closed set of redacted forms.
+
+**Placeholder package interaction.** A placeholder package per §8 may carry `student_id_hash=<placeholder>` or `student_id_hash=<not-applicable>`. The placeholder literal `<placeholder>` is permitted only for placeholder packages and shall be rejected by the §5 acceptance predicate path (placeholder packages can never be `accepted`).
+
+**Verification helper status.** Encoding rule 7 in `apps/desktop-ui/scripts/desktop-d6-evidence-validate.mjs` is the scope of the follow-up Ralph row `MB-DESKTOP-D6-EVIDENCE-VALIDATE-RULE-7-T1`. This specification's acceptance enables that follow-up; it does not by itself modify the validator.
 
 ## 7. Fail-closed non-claim language
 
@@ -354,5 +389,6 @@ Acceptance of this specification means:
 
 ## 13. Change log
 
-- **v0.2.0 (2026-05-20):** added §6.1 enumerating the rule 6 field whitelist (numeric-semantic-exempt and rule-6-strict fields) so a verification helper can apply rule 6 deterministically; added §6.2 recording that rule 7 (raw student id) remains N/A under the current 38-key schema and shall be enabled by a future schema extension that adds a `student_*` field. No §3.2 schema change; no §5 predicate change; no non-claim relaxation.
+- **v0.3.0 (2026-05-20):** admitted the optional redacted `student_id_hash` field in new §3.2.1 with a closed set of allowed value forms (`<not-applicable>`, placeholder-only `<placeholder>`, `fnv1a64:<16-hex>`, `sha256:<64-hex>`); enabled the rule 7 policy in §6.2 (field-level enforcement of the closed value set plus cross-field rejection of any raw student identifier elsewhere); refined §6 rule 7 intro line to reference §6.2; added `student_id_hash` to the §6.1 numeric-semantic-exempt list so the hex characters in the hash forms are not flagged by rule 6; refined the §3.2 `schema_version` row to describe semver compatibility across version bumps; noted that the rule 7 validator implementation is scoped to a follow-up row. No §3.2 required-key change; no §5 predicate change; no §7 non-claim relaxation; no Cargo dependency change; no source code change; no real launch, screenshot, credential, network, remote, or DEMO-1 action authorized.
+- **v0.2.0 (2026-05-20):** added §6.1 enumerating the rule 6 field whitelist (numeric-semantic-exempt and rule-6-strict fields) so a verification helper can apply rule 6 deterministically; added §6.2 recording that rule 7 (raw student id) remained N/A under the v0.2.0 38-key schema and would be enabled by a future schema extension that adds a `student_*` field (now enabled in v0.3.0). No §3.2 schema change; no §5 predicate change; no non-claim relaxation.
 - **v0.1.0 (2026-05-20):** initial schema-only acceptance with §0 document scope, §1 purpose, §2 authorized-vs.-user-executed boundary, §3 evidence package shape (38-key closed `run-summary.json` schema, `manifest.sha256` byte-sorted layout, attestation file shape), §4 attestation visible-UI-fields list, §5 candidate-vs.-accepted-vs.-closed status predicate, §6 redaction rules 1–9, §7 controlled non-claim block, §8 fixture-local placeholder package shape, §9 Ralph closure procedure mirroring the M1A runbook §5, §10 authorized future controlled rows, §11 relationship to other specs, §12 acceptance boundary.
