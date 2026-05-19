@@ -1,0 +1,87 @@
+#![forbid(unsafe_code)]
+#![cfg_attr(
+    all(not(debug_assertions), target_os = "windows"),
+    windows_subsystem = "windows"
+)]
+
+use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
+use eduops_desktop::{SessionCapabilities, query_session_capabilities};
+use serde::Serialize;
+
+#[derive(Debug, Clone, Serialize)]
+struct SessionCapabilitiesView {
+    desktop_shell: bool,
+    api_version: String,
+    ui_shell: String,
+    adapter_modes: Vec<String>,
+    live_actions_enabled: bool,
+    direct_ui_filesystem_access: bool,
+    direct_ui_git_access: bool,
+    network_request_enabled: bool,
+}
+
+impl From<SessionCapabilities> for SessionCapabilitiesView {
+    fn from(value: SessionCapabilities) -> Self {
+        Self {
+            desktop_shell: value.desktop_shell,
+            api_version: value.api_version,
+            ui_shell: value.ui_shell,
+            adapter_modes: value.adapter_modes,
+            live_actions_enabled: value.live_actions_enabled,
+            direct_ui_filesystem_access: value.direct_ui_filesystem_access,
+            direct_ui_git_access: value.direct_ui_git_access,
+            network_request_enabled: value.network_request_enabled,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct SessionCapabilityResponse {
+    request_id: String,
+    correlation_id: String,
+    status: String,
+    capabilities: SessionCapabilitiesView,
+    audit_event_ids: Vec<String>,
+    live_external_action: bool,
+}
+
+#[tauri::command]
+fn query_session_capabilities_command(
+    request_id: String,
+    correlation_id: String,
+) -> SessionCapabilityResponse {
+    let request = RequestEnvelope::new_command(
+        request_id,
+        correlation_id,
+        Actor::new("desktop-shell", ActorRole::System),
+        "session.getCapabilities",
+        true,
+        (),
+    );
+    let result = query_session_capabilities(request);
+    let capabilities = result
+        .data
+        .expect("default_session_capabilities always produces capability data");
+    SessionCapabilityResponse {
+        request_id: result.request_id,
+        correlation_id: result.correlation_id,
+        status: match result.status {
+            ResultStatus::Ok => "ok".to_string(),
+            ResultStatus::Accepted => "accepted".to_string(),
+            ResultStatus::Denied => "denied".to_string(),
+            ResultStatus::Conflict => "conflict".to_string(),
+            ResultStatus::ValidationError => "validation_error".to_string(),
+            ResultStatus::Failed => "failed".to_string(),
+        },
+        capabilities: SessionCapabilitiesView::from(capabilities),
+        audit_event_ids: result.audit_event_ids,
+        live_external_action: false,
+    }
+}
+
+fn main() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![query_session_capabilities_command])
+        .run(tauri::generate_context!())
+        .expect("error while running EduOps desktop application");
+}
