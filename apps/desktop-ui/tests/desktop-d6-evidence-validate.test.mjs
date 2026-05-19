@@ -169,7 +169,52 @@ try {
     assert.strictEqual(report.validation_status, 'parse-error');
   }
 
-  console.log('desktop-d6-evidence-validate=ok cases=8');
+  // Case 9: planted 8-digit identifier in strict field (reviewer_owner) →
+  // D6 spec v0.2.0 §6.1 rule 6 redaction violation (exit 2).
+  {
+    const planted = { ...acceptedFixture, reviewer_owner: 'John Doe 12345678' };
+    const p = writeJson('planted-long-digit.json', planted);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 2, `planted 8-digit identifier should exit 2; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'redaction-violation');
+    assert.ok(
+      report.redaction_violations.some((v) => v.includes('reviewer_owner') && v.includes('long-digit')),
+      `redaction violation should name reviewer_owner long-digit; got: ${JSON.stringify(report.redaction_violations)}`,
+    );
+  }
+
+  // Case 10: 40-hex git_head with embedded 10-digit run is exempt from rule 6
+  // per D6 spec v0.2.0 §6.1 → accepted exit 0.
+  {
+    const exempt = {
+      ...acceptedFixture,
+      git_head: 'abcdef1234567890abcdef1234567890abcdef12',
+    };
+    const p = writeJson('exempt-git-head.json', exempt);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 0, `40-hex git_head should be exempt; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'accepted');
+    assert.deepStrictEqual(report.redaction_violations, []);
+  }
+
+  // Case 11: 64-hex capture_artifact_sha256 with embedded 10-digit run is
+  // exempt from rule 6 per D6 spec v0.2.0 §6.1 → accepted exit 0.
+  {
+    const exempt = {
+      ...acceptedFixture,
+      capture_artifact_sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    };
+    const p = writeJson('exempt-capture-sha.json', exempt);
+    const r = runHelper(p);
+    assert.strictEqual(r.status, 0, `64-hex capture_artifact_sha256 should be exempt; stdout=${r.stdout}; stderr=${r.stderr}`);
+    const report = parseReport(r);
+    assert.strictEqual(report.validation_status, 'accepted');
+    assert.deepStrictEqual(report.redaction_violations, []);
+  }
+
+  console.log('desktop-d6-evidence-validate=ok cases=11');
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }

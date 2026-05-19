@@ -2,9 +2,10 @@
 // packages. Reads a `run-summary.json` path from argv, parses it, audits the
 // 38-key closed schema from `docs/02-design-planning/
 // desktop-d6-launch-evidence-shape-specification.md` §3.2, evaluates the §5
-// acceptance predicate, runs §6 redaction rules 1-5 (rule 6 long-digit and
-// rule 7 student id are deferred per spec note), and emits one JSON line on
-// stdout. Pure read-only — never launches, captures, or installs anything.
+// acceptance predicate, runs §6 redaction rules 1-6 with the §6.1 (v0.2.0)
+// per-field whitelist for rule 6 (rule 7 student id remains N/A per §6.2 until
+// a future schema extension adds a `student_*` field), and emits one JSON line
+// on stdout. Pure read-only — never launches, captures, or installs anything.
 
 import { readFileSync } from 'node:fs';
 
@@ -60,6 +61,31 @@ const URL_CREDENTIAL_FORM = /:\/\/[^\s/]*:[^\s/@]+@/;
 const RAW_REPOSITORY_URL = /https?:\/\/|git@/;
 const SSH_PEM_BLOB = /-----BEGIN (?:OPENSSH|RSA|EC|DSA|EC|ED25519)? ?PRIVATE KEY-----/;
 const RAW_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const RAW_LONG_DIGIT = /\d{7,}/;
+
+// D6 spec v0.2.0 §6.1 — top-level scalar fields where rule 6 (long-digit
+// substring of 7+ contiguous digits) is enforced. Numeric-semantic-exempt
+// fields (git_head, capture_artifact_sha256, app_version, node_version,
+// npm_version, tauri_version, tauri_cli_version, rust_toolchain,
+// platform_webview_runtime, os, schema_version, and the timestamp prefix of
+// audit_event_id) are intentionally absent from this list.
+const RULE_6_STRICT_FIELDS = new Set([
+  'reviewer_owner',
+  'app_command_used',
+  'desktop_capture_environment',
+  'platform',
+  'os_platform',
+  'arch',
+  'host_runtime_pkgconfig_status',
+  'ipc_health',
+  'capture_artifact_kind',
+  'xdg_session_type',
+  'status',
+  'adapter_modes',
+  'git_branch',
+]);
+
+const AUDIT_EVENT_ID_TIMESTAMP_PREFIX = /^audit_desktop_d6_launch_\d{8}-\d{6}/;
 
 function isPlaceholder(value) {
   return typeof value === 'string' && /<placeholder>/i.test(value);
@@ -73,7 +99,7 @@ function looksLikeSha256(value) {
   return typeof value === 'string' && /^[0-9a-f]{64}(?:,[0-9a-f]{64})?$/i.test(value);
 }
 
-function scanStringField(fieldName, value, violations) {
+function scanStringField(fieldName, value, violations, opts) {
   if (typeof value !== 'string') {
     return;
   }
@@ -92,23 +118,45 @@ function scanStringField(fieldName, value, violations) {
   if (fieldName === 'reviewer_owner' && RAW_EMAIL.test(value)) {
     violations.push(`${fieldName}:raw-email`);
   }
+  if (opts && opts.applyRule6) {
+    let target = value;
+    if (opts.stripAuditTimestampPrefix) {
+      target = value.replace(AUDIT_EVENT_ID_TIMESTAMP_PREFIX, '');
+    }
+    if (RAW_LONG_DIGIT.test(target)) {
+      violations.push(`${fieldName}:long-digit`);
+    }
+  }
 }
 
 function evaluateRedaction(parsed) {
   const violations = [];
   for (const [key, value] of Object.entries(parsed)) {
     if (Array.isArray(value)) {
+      // D6 spec v0.2.0 §6.1: every string element of
+      // `required_human_evidence_remaining` is a rule-6 strict field.
+      const arrayApplyRule6 = key === 'required_human_evidence_remaining';
       for (let i = 0; i < value.length; i += 1) {
         if (typeof value[i] === 'string') {
-          scanStringField(`${key}[${i}]`, value[i], violations);
+          scanStringField(`${key}[${i}]`, value[i], violations, {
+            applyRule6: arrayApplyRule6,
+          });
         }
       }
     } else if (typeof value === 'string') {
-      scanStringField(key, value, violations);
+      scanStringField(key, value, violations, {
+        applyRule6: RULE_6_STRICT_FIELDS.has(key) || key === 'audit_event_id',
+        stripAuditTimestampPrefix: key === 'audit_event_id',
+      });
     } else if (value && typeof value === 'object') {
       for (const [subKey, subValue] of Object.entries(value)) {
         if (typeof subValue === 'string') {
-          scanStringField(`${key}.${subKey}`, subValue, violations);
+          // Nested objects are not part of the §3.2 closed schema; rule 6 is
+          // not applied to them so we keep the behavior conservative and only
+          // scan rules 1-5.
+          scanStringField(`${key}.${subKey}`, subValue, violations, {
+            applyRule6: false,
+          });
         }
       }
     }
@@ -236,7 +284,7 @@ function main() {
   if (redactionViolations.length > 0) {
     emitAndExit({
       validation_status: 'redaction-violation',
-      validation_reason: `D6 spec §6 redaction rules 1-5 violated: ${redactionViolations.join(', ')}`,
+      validation_reason: `D6 spec §6 redaction rules 1-6 violated: ${redactionViolations.join(', ')}`,
       input_status: parsed.status ?? null,
       predicate_violations: [],
       redaction_violations: redactionViolations,
@@ -249,7 +297,7 @@ function main() {
   if (predicateViolations.length === 0 && inputStatus === 'accepted') {
     emitAndExit({
       validation_status: 'accepted',
-      validation_reason: 'predicate satisfied; redaction rules 1-5 clear',
+      validation_reason: 'predicate satisfied; redaction rules 1-6 clear',
       input_status: inputStatus,
       predicate_violations: [],
       redaction_violations: [],
