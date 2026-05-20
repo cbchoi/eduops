@@ -6,9 +6,9 @@
 
 use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
 use eduops_desktop::{
-    AppMetadata, D6EvidenceShapeDescriptor, RuntimeEnvironment, SessionCapabilities,
-    query_app_metadata, query_d6_evidence_template_shape, query_runtime_environment,
-    query_session_capabilities,
+    AppMetadata, D6EvidenceShapeDescriptor, FixtureCorpusEntry, FixtureCorpusIndex,
+    RuntimeEnvironment, SessionCapabilities, query_app_metadata, query_d6_evidence_template_shape,
+    query_fixture_corpus_index, query_runtime_environment, query_session_capabilities,
 };
 use serde::Serialize;
 
@@ -263,6 +263,70 @@ struct D6EvidenceShapeDescriptorResponse {
     live_external_action: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+struct FixtureCorpusEntryView {
+    byte_length: u64,
+    relative_path: String,
+    sha256: String,
+}
+
+impl From<FixtureCorpusEntry> for FixtureCorpusEntryView {
+    fn from(value: FixtureCorpusEntry) -> Self {
+        Self {
+            byte_length: value.byte_length,
+            relative_path: value.relative_path,
+            sha256: value.sha256,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct FixtureCorpusIndexView {
+    manifest_schema_version: String,
+    fixture_root: String,
+    generated_by: String,
+    source_class: String,
+    entries: Vec<FixtureCorpusEntryView>,
+    live_filesystem_scan_permitted: bool,
+    live_actions_enabled: bool,
+    filesystem_mutation_enabled: bool,
+    git_execution_enabled: bool,
+    credential_lookup_enabled: bool,
+    network_request_enabled: bool,
+}
+
+impl From<FixtureCorpusIndex> for FixtureCorpusIndexView {
+    fn from(value: FixtureCorpusIndex) -> Self {
+        Self {
+            manifest_schema_version: value.manifest_schema_version,
+            fixture_root: value.fixture_root,
+            generated_by: value.generated_by,
+            source_class: value.source_class,
+            entries: value
+                .entries
+                .into_iter()
+                .map(FixtureCorpusEntryView::from)
+                .collect(),
+            live_filesystem_scan_permitted: value.live_filesystem_scan_permitted,
+            live_actions_enabled: value.live_actions_enabled,
+            filesystem_mutation_enabled: value.filesystem_mutation_enabled,
+            git_execution_enabled: value.git_execution_enabled,
+            credential_lookup_enabled: value.credential_lookup_enabled,
+            network_request_enabled: value.network_request_enabled,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct FixtureCorpusIndexResponse {
+    request_id: String,
+    correlation_id: String,
+    status: String,
+    index: FixtureCorpusIndexView,
+    audit_event_ids: Vec<String>,
+    live_external_action: bool,
+}
+
 #[tauri::command]
 fn query_d6_evidence_template_shape_command(
     request_id: String,
@@ -297,13 +361,48 @@ fn query_d6_evidence_template_shape_command(
     }
 }
 
+#[tauri::command]
+fn query_fixture_corpus_index_command(
+    request_id: String,
+    correlation_id: String,
+) -> FixtureCorpusIndexResponse {
+    let request = RequestEnvelope::new_command(
+        request_id,
+        correlation_id,
+        Actor::new("desktop-shell", ActorRole::System),
+        "app.queryFixtureCorpusIndex",
+        true,
+        (),
+    );
+    let result = query_fixture_corpus_index(request);
+    let index = result
+        .data
+        .expect("default_fixture_corpus_index always produces fixture corpus index data");
+    FixtureCorpusIndexResponse {
+        request_id: result.request_id,
+        correlation_id: result.correlation_id,
+        status: match result.status {
+            ResultStatus::Ok => "ok".to_string(),
+            ResultStatus::Accepted => "accepted".to_string(),
+            ResultStatus::Denied => "denied".to_string(),
+            ResultStatus::Conflict => "conflict".to_string(),
+            ResultStatus::ValidationError => "validation_error".to_string(),
+            ResultStatus::Failed => "failed".to_string(),
+        },
+        index: FixtureCorpusIndexView::from(index),
+        audit_event_ids: result.audit_event_ids,
+        live_external_action: false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             query_session_capabilities_command,
             query_app_metadata_command,
             query_runtime_environment_command,
-            query_d6_evidence_template_shape_command
+            query_d6_evidence_template_shape_command,
+            query_fixture_corpus_index_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running EduOps desktop application");
