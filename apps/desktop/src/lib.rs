@@ -10,6 +10,7 @@ use eduops_api::{API_VERSION, RequestEnvelope, ResultEnvelope};
 pub const DESKTOP_SHELL_NAME: &str = "eduops_desktop";
 pub const LIVE_EXTERNAL_ACTION_DEFAULT: bool = false;
 pub const UI_SHELL_TARGET: &str = "tauri2-webview2-shell";
+pub const WEBVIEW_RUNTIME_IDENTIFIER_HINT: &str = "tauri2-host-webview";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionCapabilities {
@@ -96,6 +97,44 @@ pub fn default_app_metadata() -> AppMetadata {
 pub fn query_app_metadata(request: RequestEnvelope<()>) -> ResultEnvelope<AppMetadata> {
     let audit_event_id = format!("audit_query_app_metadata_{}", request.request_id);
     ResultEnvelope::ok(&request, default_app_metadata(), vec![audit_event_id])
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeEnvironment {
+    pub os: String,
+    pub arch: String,
+    pub webview_runtime_identifier_hint: String,
+    pub live_actions_enabled: bool,
+    pub filesystem_mutation_enabled: bool,
+    pub git_execution_enabled: bool,
+    pub credential_lookup_enabled: bool,
+    pub network_request_enabled: bool,
+}
+
+#[must_use]
+pub fn default_runtime_environment() -> RuntimeEnvironment {
+    RuntimeEnvironment {
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        webview_runtime_identifier_hint: WEBVIEW_RUNTIME_IDENTIFIER_HINT.to_string(),
+        live_actions_enabled: LIVE_EXTERNAL_ACTION_DEFAULT,
+        filesystem_mutation_enabled: false,
+        git_execution_enabled: false,
+        credential_lookup_enabled: false,
+        network_request_enabled: false,
+    }
+}
+
+#[must_use]
+pub fn query_runtime_environment(
+    request: RequestEnvelope<()>,
+) -> ResultEnvelope<RuntimeEnvironment> {
+    let audit_event_id = format!("audit_query_runtime_environment_{}", request.request_id);
+    ResultEnvelope::ok(
+        &request,
+        default_runtime_environment(),
+        vec![audit_event_id],
+    )
 }
 
 #[cfg(test)]

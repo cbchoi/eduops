@@ -1,5 +1,5 @@
 use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
-use eduops_desktop::{query_app_metadata, AppMetadata};
+use eduops_desktop::{AppMetadata, query_app_metadata};
 
 #[test]
 fn query_app_metadata_returns_deterministic_no_live_metadata() {
