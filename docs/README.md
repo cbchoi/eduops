@@ -75,6 +75,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [Desktop entrypoint dependency adoption authorized decision](02-design-planning/desktop-entrypoint-dependency-adoption-authorized-decision.md)
 - [Desktop D6 user-observed launch evidence shape specification](02-design-planning/desktop-d6-launch-evidence-shape-specification.md)
 - [Desktop IPC expansion specification](02-design-planning/desktop-ipc-expansion-specification.md)
+- [Desktop fixture corpus manifest specification](02-design-planning/desktop-fixture-corpus-manifest-specification.md)
 - [Blocker resolution authority](05-decisions/blocker-resolution-authority-2026-05-20.md)
 - [Module and package layout](02-design-planning/module-and-package-layout.md)
 - [Internal API contract](02-design-planning/internal-api-contract.md)
