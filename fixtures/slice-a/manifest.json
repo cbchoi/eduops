@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "byte_length": 288,
+      "relative_path": "fixtures/slice-a/empty-course.json",
+      "sha256": "7b02f473f2a792060f6d27c8bafa58fc0c0b476d8564dfebbaa2ca242cdc2f12"
+    }
+  ],
+  "fixture_root": "fixtures/slice-a",
+  "generated_by": "ralph-precomputed-manifest",
+  "live_filesystem_scan_permitted": false,
+  "manifest_schema_version": "0.1.0",
+  "source_class": "controlled-precomputed-manifest-committed-to-repo"
+}
