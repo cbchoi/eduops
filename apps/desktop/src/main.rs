@@ -6,7 +6,8 @@
 
 use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
 use eduops_desktop::{
-    AppMetadata, SessionCapabilities, query_app_metadata, query_session_capabilities,
+    AppMetadata, RuntimeEnvironment, SessionCapabilities, query_app_metadata,
+    query_runtime_environment, query_session_capabilities,
 };
 use serde::Serialize;
 
@@ -151,11 +152,83 @@ fn query_app_metadata_command(request_id: String, correlation_id: String) -> App
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+struct RuntimeEnvironmentView {
+    os: String,
+    arch: String,
+    webview_runtime_identifier_hint: String,
+    live_actions_enabled: bool,
+    filesystem_mutation_enabled: bool,
+    git_execution_enabled: bool,
+    credential_lookup_enabled: bool,
+    network_request_enabled: bool,
+}
+
+impl From<RuntimeEnvironment> for RuntimeEnvironmentView {
+    fn from(value: RuntimeEnvironment) -> Self {
+        Self {
+            os: value.os,
+            arch: value.arch,
+            webview_runtime_identifier_hint: value.webview_runtime_identifier_hint,
+            live_actions_enabled: value.live_actions_enabled,
+            filesystem_mutation_enabled: value.filesystem_mutation_enabled,
+            git_execution_enabled: value.git_execution_enabled,
+            credential_lookup_enabled: value.credential_lookup_enabled,
+            network_request_enabled: value.network_request_enabled,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct RuntimeEnvironmentResponse {
+    request_id: String,
+    correlation_id: String,
+    status: String,
+    environment: RuntimeEnvironmentView,
+    audit_event_ids: Vec<String>,
+    live_external_action: bool,
+}
+
+#[tauri::command]
+fn query_runtime_environment_command(
+    request_id: String,
+    correlation_id: String,
+) -> RuntimeEnvironmentResponse {
+    let request = RequestEnvelope::new_command(
+        request_id,
+        correlation_id,
+        Actor::new("desktop-shell", ActorRole::System),
+        "app.queryRuntimeEnvironment",
+        true,
+        (),
+    );
+    let result = query_runtime_environment(request);
+    let environment = result
+        .data
+        .expect("default_runtime_environment always produces environment data");
+    RuntimeEnvironmentResponse {
+        request_id: result.request_id,
+        correlation_id: result.correlation_id,
+        status: match result.status {
+            ResultStatus::Ok => "ok".to_string(),
+            ResultStatus::Accepted => "accepted".to_string(),
+            ResultStatus::Denied => "denied".to_string(),
+            ResultStatus::Conflict => "conflict".to_string(),
+            ResultStatus::ValidationError => "validation_error".to_string(),
+            ResultStatus::Failed => "failed".to_string(),
+        },
+        environment: RuntimeEnvironmentView::from(environment),
+        audit_event_ids: result.audit_event_ids,
+        live_external_action: false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             query_session_capabilities_command,
-            query_app_metadata_command
+            query_app_metadata_command,
+            query_runtime_environment_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running EduOps desktop application");
