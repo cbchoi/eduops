@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 use eduops_api::{API_VERSION, RequestEnvelope, ResultEnvelope};
+use serde::Deserialize;
 
 /// M0/M1A desktop shell scaffold metadata.
 ///
@@ -237,6 +238,112 @@ pub fn query_d6_evidence_template_shape(
     ResultEnvelope::ok(
         &request,
         default_d6_evidence_shape_descriptor(),
+        vec![audit_event_id],
+    )
+}
+
+const FIXTURE_CORPUS_MANIFEST_JSON: &str = include_str!("../../../fixtures/slice-a/manifest.json");
+const FIXTURE_CORPUS_MANIFEST_SCHEMA_VERSION: &str = "0.1.0";
+const FIXTURE_CORPUS_ROOT: &str = "fixtures/slice-a";
+const FIXTURE_CORPUS_GENERATED_BY: &str = "ralph-precomputed-manifest";
+const FIXTURE_CORPUS_SOURCE_CLASS: &str = "controlled-precomputed-manifest-committed-to-repo";
+const FIXTURE_EMPTY_COURSE_PATH: &str = "fixtures/slice-a/empty-course.json";
+const FIXTURE_EMPTY_COURSE_BYTE_LENGTH: u64 = 288;
+const FIXTURE_EMPTY_COURSE_SHA256: &str =
+    "7b02f473f2a792060f6d27c8bafa58fc0c0b476d8564dfebbaa2ca242cdc2f12";
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureCorpusEntry {
+    pub byte_length: u64,
+    pub relative_path: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FixtureCorpusIndex {
+    pub manifest_schema_version: String,
+    pub fixture_root: String,
+    pub generated_by: String,
+    pub source_class: String,
+    pub entries: Vec<FixtureCorpusEntry>,
+    pub live_filesystem_scan_permitted: bool,
+    pub live_actions_enabled: bool,
+    pub filesystem_mutation_enabled: bool,
+    pub git_execution_enabled: bool,
+    pub credential_lookup_enabled: bool,
+    pub network_request_enabled: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureCorpusManifest {
+    entries: Vec<FixtureCorpusEntry>,
+    fixture_root: String,
+    generated_by: String,
+    live_filesystem_scan_permitted: bool,
+    manifest_schema_version: String,
+    source_class: String,
+}
+
+#[must_use]
+pub fn default_fixture_corpus_index() -> FixtureCorpusIndex {
+    let manifest: FixtureCorpusManifest = serde_json::from_str(FIXTURE_CORPUS_MANIFEST_JSON)
+        .expect("committed fixture corpus manifest must be valid JSON");
+
+    assert_eq!(
+        manifest.manifest_schema_version, FIXTURE_CORPUS_MANIFEST_SCHEMA_VERSION,
+        "committed fixture corpus manifest schema version must match the accepted spec"
+    );
+    assert_eq!(
+        manifest.fixture_root, FIXTURE_CORPUS_ROOT,
+        "committed fixture corpus manifest root must match the accepted spec"
+    );
+    assert_eq!(
+        manifest.generated_by, FIXTURE_CORPUS_GENERATED_BY,
+        "committed fixture corpus manifest generator must match the accepted spec"
+    );
+    assert_eq!(
+        manifest.source_class, FIXTURE_CORPUS_SOURCE_CLASS,
+        "committed fixture corpus manifest source class must match the accepted spec"
+    );
+    assert!(
+        !manifest.live_filesystem_scan_permitted,
+        "committed fixture corpus manifest must keep live filesystem scans disabled"
+    );
+    assert_eq!(
+        manifest.entries.len(),
+        1,
+        "committed fixture corpus manifest v0.1.0 must contain the single controlled SLICE-A entry"
+    );
+    let entry = &manifest.entries[0];
+    assert_eq!(entry.relative_path, FIXTURE_EMPTY_COURSE_PATH);
+    assert_eq!(entry.byte_length, FIXTURE_EMPTY_COURSE_BYTE_LENGTH);
+    assert_eq!(entry.sha256, FIXTURE_EMPTY_COURSE_SHA256);
+
+    FixtureCorpusIndex {
+        manifest_schema_version: manifest.manifest_schema_version,
+        fixture_root: manifest.fixture_root,
+        generated_by: manifest.generated_by,
+        source_class: manifest.source_class,
+        entries: manifest.entries,
+        live_filesystem_scan_permitted: manifest.live_filesystem_scan_permitted,
+        live_actions_enabled: LIVE_EXTERNAL_ACTION_DEFAULT,
+        filesystem_mutation_enabled: false,
+        git_execution_enabled: false,
+        credential_lookup_enabled: false,
+        network_request_enabled: false,
+    }
+}
+
+#[must_use]
+pub fn query_fixture_corpus_index(
+    request: RequestEnvelope<()>,
+) -> ResultEnvelope<FixtureCorpusIndex> {
+    let audit_event_id = format!("audit_query_fixture_corpus_index_{}", request.request_id);
+    ResultEnvelope::ok(
+        &request,
+        default_fixture_corpus_index(),
         vec![audit_event_id],
     )
 }

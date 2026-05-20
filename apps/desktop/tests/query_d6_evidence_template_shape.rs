@@ -1,7 +1,7 @@
 use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
 use eduops_desktop::{
-    D6EvidenceShapeDescriptor, D6_EVIDENCE_OPTIONAL_KEYS, D6_EVIDENCE_REQUIRED_KEYS,
-    D6_EVIDENCE_SCHEMA_VERSION, D6_EVIDENCE_STUDENT_ID_HASH_ALLOWED_FORMS,
+    D6_EVIDENCE_OPTIONAL_KEYS, D6_EVIDENCE_REQUIRED_KEYS, D6_EVIDENCE_SCHEMA_VERSION,
+    D6_EVIDENCE_STUDENT_ID_HASH_ALLOWED_FORMS, D6EvidenceShapeDescriptor,
     query_d6_evidence_template_shape,
 };
 
