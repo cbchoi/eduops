@@ -46,7 +46,7 @@ fn desktop_binary_entrypoint_main_rs_preserves_session_capability_only() {
     let content = read_text(manifest_dir().join("src").join("main.rs"));
     assert!(
         content.contains("query_session_capabilities"),
-        "main.rs must reference query_session_capabilities; it is the only authorized IPC command for the first path-B increment"
+        "main.rs must reference query_session_capabilities; it is one of the authorized IPC commands per Desktop IPC Expansion Specification §3"
     );
     let forbidden = [
         "updater",
@@ -64,9 +64,46 @@ fn desktop_binary_entrypoint_main_rs_preserves_session_capability_only() {
     for needle in forbidden {
         assert!(
             !content.contains(needle),
-            "main.rs must not reference {needle}; the first path-B increment forbids updater/publish/shell-write/filesystem-write/credential/remote/network/installer behavior"
+            "main.rs must not reference {needle}; the path-B increments forbid updater/publish/shell-write/filesystem-write/credential/remote/network/installer behavior"
         );
     }
+}
+
+#[test]
+fn desktop_binary_entrypoint_main_rs_wires_query_app_metadata_command() {
+    let content = read_text(manifest_dir().join("src").join("main.rs"));
+    assert!(
+        content.contains("query_app_metadata"),
+        "main.rs must reference the library handler query_app_metadata per Desktop IPC Expansion Specification §3"
+    );
+    assert!(
+        content.contains("query_app_metadata_command"),
+        "main.rs must declare the Tauri wrapper query_app_metadata_command analogous to query_session_capabilities_command"
+    );
+    assert!(
+        content.contains("query_session_capabilities_command"),
+        "main.rs must retain the existing query_session_capabilities_command Tauri wrapper"
+    );
+    assert!(
+        content.contains("generate_handler!"),
+        "main.rs must use tauri::generate_handler! to register IPC commands"
+    );
+    let handler_start = content
+        .find("generate_handler!")
+        .expect("generate_handler! invocation must be present");
+    let handler_tail = &content[handler_start..];
+    let handler_close = handler_tail
+        .find(']')
+        .expect("generate_handler! invocation must close with ]");
+    let handler_block = &handler_tail[..handler_close];
+    assert!(
+        handler_block.contains("query_session_capabilities_command"),
+        "generate_handler! must register query_session_capabilities_command"
+    );
+    assert!(
+        handler_block.contains("query_app_metadata_command"),
+        "generate_handler! must register query_app_metadata_command alongside query_session_capabilities_command"
+    );
 }
 
 #[test]

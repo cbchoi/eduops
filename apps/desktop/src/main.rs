@@ -5,7 +5,9 @@
 )]
 
 use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
-use eduops_desktop::{SessionCapabilities, query_session_capabilities};
+use eduops_desktop::{
+    AppMetadata, SessionCapabilities, query_app_metadata, query_session_capabilities,
+};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,9 +81,85 @@ fn query_session_capabilities_command(
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+struct AppMetadataView {
+    app_name: String,
+    app_version: String,
+    ui_shell: String,
+    build_feature_flags: Vec<String>,
+    live_actions_enabled: bool,
+    filesystem_mutation_enabled: bool,
+    git_execution_enabled: bool,
+    credential_lookup_enabled: bool,
+    network_request_enabled: bool,
+}
+
+impl From<AppMetadata> for AppMetadataView {
+    fn from(value: AppMetadata) -> Self {
+        Self {
+            app_name: value.app_name,
+            app_version: value.app_version,
+            ui_shell: value.ui_shell,
+            build_feature_flags: value.build_feature_flags,
+            live_actions_enabled: value.live_actions_enabled,
+            filesystem_mutation_enabled: value.filesystem_mutation_enabled,
+            git_execution_enabled: value.git_execution_enabled,
+            credential_lookup_enabled: value.credential_lookup_enabled,
+            network_request_enabled: value.network_request_enabled,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct AppMetadataResponse {
+    request_id: String,
+    correlation_id: String,
+    status: String,
+    metadata: AppMetadataView,
+    audit_event_ids: Vec<String>,
+    live_external_action: bool,
+}
+
+#[tauri::command]
+fn query_app_metadata_command(
+    request_id: String,
+    correlation_id: String,
+) -> AppMetadataResponse {
+    let request = RequestEnvelope::new_command(
+        request_id,
+        correlation_id,
+        Actor::new("desktop-shell", ActorRole::System),
+        "app.queryMetadata",
+        true,
+        (),
+    );
+    let result = query_app_metadata(request);
+    let metadata = result
+        .data
+        .expect("default_app_metadata always produces metadata");
+    AppMetadataResponse {
+        request_id: result.request_id,
+        correlation_id: result.correlation_id,
+        status: match result.status {
+            ResultStatus::Ok => "ok".to_string(),
+            ResultStatus::Accepted => "accepted".to_string(),
+            ResultStatus::Denied => "denied".to_string(),
+            ResultStatus::Conflict => "conflict".to_string(),
+            ResultStatus::ValidationError => "validation_error".to_string(),
+            ResultStatus::Failed => "failed".to_string(),
+        },
+        metadata: AppMetadataView::from(metadata),
+        audit_event_ids: result.audit_event_ids,
+        live_external_action: false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![query_session_capabilities_command])
+        .invoke_handler(tauri::generate_handler![
+            query_session_capabilities_command,
+            query_app_metadata_command
+        ])
         .run(tauri::generate_context!())
         .expect("error while running EduOps desktop application");
 }
