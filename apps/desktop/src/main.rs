@@ -121,10 +121,7 @@ struct AppMetadataResponse {
 }
 
 #[tauri::command]
-fn query_app_metadata_command(
-    request_id: String,
-    correlation_id: String,
-) -> AppMetadataResponse {
+fn query_app_metadata_command(request_id: String, correlation_id: String) -> AppMetadataResponse {
     let request = RequestEnvelope::new_command(
         request_id,
         correlation_id,

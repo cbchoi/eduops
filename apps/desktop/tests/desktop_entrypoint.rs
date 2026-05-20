@@ -6,13 +6,8 @@ fn manifest_dir() -> PathBuf {
 }
 
 fn read_text(path: PathBuf) -> String {
-    fs::read_to_string(&path).unwrap_or_else(|err| {
-        panic!(
-            "expected file to exist at {}: {}",
-            path.display(),
-            err
-        )
-    })
+    fs::read_to_string(&path)
+        .unwrap_or_else(|err| panic!("expected file to exist at {}: {}", path.display(), err))
 }
 
 #[test]
