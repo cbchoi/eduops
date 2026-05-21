@@ -1,0 +1,842 @@
+//! Fixture-local editor adapter bridge for the M3 baseline.
+//!
+//! Implements the canonical-node-export direction for `TC-M3-EDITOR-BRIDGE-001`
+//! per [Editor Adapter Bridge TC-001 Fixture Source Contract Specification]
+//! v0.1.0: parses the closed-key toolkit-neutral fixture editor-state JSON and
+//! produces a canonical `BlockDocument` whose `EditorBlock` entries carry stable
+//! `block_id` values, deterministic order, and payload data mapped from the
+//! fixture-level node shapes.
+//!
+//! The bridge is dependency-free: it owns a small JSON value parser to avoid
+//! adopting an external crate. No editor toolkit runtime, no Tauri runtime, no
+//! IME capture, no desktop launch, and no network or credential authority is
+//! introduced by this module per bridge specification §2.2.
+
+use std::collections::BTreeSet;
+
+use crate::{
+    BLOCK_SCHEMA_VERSION, BlockDocument, BlockDocumentError, BlockDocumentMetadata, BlockPayload,
+    ChecklistItem, EditorBlock, OwnerScope, PrivacyClass, TableAlignment, ValidationState,
+};
+
+const EXPECTED_EDITOR_KIND: &str = "fixture-toolkit-neutral";
+const EXPECTED_SCHEMA_VERSION: &str = "0.1.0";
+
+/// Parses the closed-key TC-001 fixture editor-state JSON and projects it into
+/// a canonical `BlockDocument` per spec §6.
+pub fn project_fixture_json(json: &str) -> Result<BlockDocument, BlockDocumentError> {
+    let value = parse_json(json)?;
+    let envelope = expect_object(value, "M3_EDITOR_BRIDGE_ENVELOPE_NOT_OBJECT")?;
+
+    let allowed_keys: &[&str] = &["document_id", "editor_kind", "nodes", "schema_version"];
+    enforce_closed_keys(
+        &envelope,
+        allowed_keys,
+        "M3_EDITOR_BRIDGE_ENVELOPE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_ENVELOPE_MISSING_KEY",
+    )?;
+
+    let document_id = take_string(
+        &envelope,
+        "document_id",
+        "M3_EDITOR_BRIDGE_ENVELOPE_DOCUMENT_ID_NOT_STRING",
+    )?;
+    if document_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_ENVELOPE_DOCUMENT_ID_EMPTY",
+        ));
+    }
+
+    let editor_kind = take_string(
+        &envelope,
+        "editor_kind",
+        "M3_EDITOR_BRIDGE_ENVELOPE_EDITOR_KIND_NOT_STRING",
+    )?;
+    if editor_kind != EXPECTED_EDITOR_KIND {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_ENVELOPE_EDITOR_KIND_UNSUPPORTED",
+        ));
+    }
+
+    let schema_version = take_string(
+        &envelope,
+        "schema_version",
+        "M3_EDITOR_BRIDGE_ENVELOPE_SCHEMA_VERSION_NOT_STRING",
+    )?;
+    if schema_version != EXPECTED_SCHEMA_VERSION {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED",
+        ));
+    }
+
+    let nodes_value = envelope
+        .into_iter()
+        .find(|(k, _)| k == "nodes")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_ENVELOPE_MISSING_KEY"))?;
+    let nodes_array = expect_array(nodes_value, "M3_EDITOR_BRIDGE_ENVELOPE_NODES_NOT_ARRAY")?;
+
+    let mut blocks: Vec<EditorBlock> = Vec::with_capacity(nodes_array.len());
+    let mut keyed_blocks: Vec<(String, EditorBlock)> = Vec::with_capacity(nodes_array.len());
+    let mut seen_block_ids: BTreeSet<String> = BTreeSet::new();
+    let mut seen_order_keys: BTreeSet<String> = BTreeSet::new();
+
+    for node_value in nodes_array {
+        let node_object = expect_object(node_value, "M3_EDITOR_BRIDGE_NODE_NOT_OBJECT")?;
+        let kind = node_object
+            .iter()
+            .find(|(k, _)| k == "kind")
+            .and_then(|(_, v)| match v {
+                JsonValue::String(s) => Some(s.clone()),
+                _ => None,
+            })
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_NODE_KIND_MISSING"))?;
+
+        let block = match kind.as_str() {
+            "heading" => project_heading_node(node_object)?,
+            "paragraph" => project_paragraph_node(node_object)?,
+            "checklist" => project_checklist_node(node_object)?,
+            "code" => project_code_node(node_object)?,
+            "table" => project_table_node(node_object)?,
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_NODE_KIND_UNSUPPORTED",
+                ));
+            }
+        };
+
+        if !seen_block_ids.insert(block.block_id.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_BLOCK_ID_DUPLICATE",
+            ));
+        }
+        if !seen_order_keys.insert(block.order_key.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_ORDER_KEY_DUPLICATE",
+            ));
+        }
+        keyed_blocks.push((block.order_key.clone(), block));
+    }
+    keyed_blocks.sort_by(|left, right| left.0.cmp(&right.0));
+    blocks.extend(keyed_blocks.into_iter().map(|(_, block)| block));
+
+    Ok(BlockDocument {
+        schema_version: BLOCK_SCHEMA_VERSION.to_string(),
+        document_id,
+        assignment_instance_id: None,
+        owner_scope: OwnerScope::Workspace,
+        blocks,
+        metadata: BlockDocumentMetadata {
+            created_by: "fixture-toolkit-neutral-bridge".to_string(),
+            updated_at: "1970-01-01T00:00:00Z".to_string(),
+            source_commit_sha: None,
+            validation_profile: "m3-editor-bridge-fixture-baseline".to_string(),
+        },
+    })
+}
+
+fn project_heading_node(node: Vec<(String, JsonValue)>) -> Result<EditorBlock, BlockDocumentError> {
+    enforce_closed_keys(
+        &node,
+        &["block_id", "kind", "level", "order_key", "text"],
+        "M3_EDITOR_BRIDGE_HEADING_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_HEADING_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &node,
+        "block_id",
+        "M3_EDITOR_BRIDGE_HEADING_BLOCK_ID_NOT_STRING",
+    )?;
+    let order_key = take_string(
+        &node,
+        "order_key",
+        "M3_EDITOR_BRIDGE_HEADING_ORDER_KEY_NOT_STRING",
+    )?;
+    let text = take_string(&node, "text", "M3_EDITOR_BRIDGE_HEADING_TEXT_NOT_STRING")?;
+    let level = take_u64(&node, "level", "M3_EDITOR_BRIDGE_HEADING_LEVEL_NOT_INT")?;
+    if !(1..=6).contains(&level) {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_HEADING_LEVEL_OUT_OF_RANGE",
+        ));
+    }
+    Ok(EditorBlock {
+        block_id,
+        parent_block_id: None,
+        order_key,
+        role: format!("heading-{}", level),
+        payload: BlockPayload::Heading { text },
+        privacy_class: PrivacyClass::Course,
+        validation_state: ValidationState::Unchecked,
+    })
+}
+
+fn project_paragraph_node(
+    node: Vec<(String, JsonValue)>,
+) -> Result<EditorBlock, BlockDocumentError> {
+    enforce_closed_keys(
+        &node,
+        &["block_id", "kind", "order_key", "text"],
+        "M3_EDITOR_BRIDGE_PARAGRAPH_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_PARAGRAPH_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &node,
+        "block_id",
+        "M3_EDITOR_BRIDGE_PARAGRAPH_BLOCK_ID_NOT_STRING",
+    )?;
+    let order_key = take_string(
+        &node,
+        "order_key",
+        "M3_EDITOR_BRIDGE_PARAGRAPH_ORDER_KEY_NOT_STRING",
+    )?;
+    let text = take_string(&node, "text", "M3_EDITOR_BRIDGE_PARAGRAPH_TEXT_NOT_STRING")?;
+    Ok(EditorBlock {
+        block_id,
+        parent_block_id: None,
+        order_key,
+        role: "paragraph".to_string(),
+        payload: BlockPayload::Paragraph { text },
+        privacy_class: PrivacyClass::Course,
+        validation_state: ValidationState::Unchecked,
+    })
+}
+
+fn project_checklist_node(
+    node: Vec<(String, JsonValue)>,
+) -> Result<EditorBlock, BlockDocumentError> {
+    enforce_closed_keys(
+        &node,
+        &["block_id", "items", "kind", "order_key"],
+        "M3_EDITOR_BRIDGE_CHECKLIST_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_CHECKLIST_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &node,
+        "block_id",
+        "M3_EDITOR_BRIDGE_CHECKLIST_BLOCK_ID_NOT_STRING",
+    )?;
+    let order_key = take_string(
+        &node,
+        "order_key",
+        "M3_EDITOR_BRIDGE_CHECKLIST_ORDER_KEY_NOT_STRING",
+    )?;
+    let items_value = node
+        .into_iter()
+        .find(|(k, _)| k == "items")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_CHECKLIST_MISSING_KEY"))?;
+    let items_array = expect_array(items_value, "M3_EDITOR_BRIDGE_CHECKLIST_ITEMS_NOT_ARRAY")?;
+    let mut items: Vec<ChecklistItem> = Vec::with_capacity(items_array.len());
+    let mut keyed_items: Vec<(String, ChecklistItem)> = Vec::with_capacity(items_array.len());
+    let mut seen_item_order_keys: BTreeSet<String> = BTreeSet::new();
+    for item_value in items_array {
+        let item_object = expect_object(item_value, "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_NOT_OBJECT")?;
+        enforce_closed_keys(
+            &item_object,
+            &["checked", "indent", "order_key", "text"],
+            "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_UNKNOWN_KEY",
+            "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_MISSING_KEY",
+        )?;
+        let checked = take_bool(
+            &item_object,
+            "checked",
+            "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_CHECKED_NOT_BOOL",
+        )?;
+        let indent = take_u64(
+            &item_object,
+            "indent",
+            "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_INDENT_NOT_INT",
+        )?;
+        if indent > u8::MAX as u64 {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_INDENT_OUT_OF_RANGE",
+            ));
+        }
+        let item_order_key = take_string(
+            &item_object,
+            "order_key",
+            "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_ORDER_KEY_NOT_STRING",
+        )?;
+        let text = take_string(
+            &item_object,
+            "text",
+            "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_TEXT_NOT_STRING",
+        )?;
+        if !seen_item_order_keys.insert(item_order_key.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_CHECKLIST_ITEM_ORDER_KEY_DUPLICATE",
+            ));
+        }
+        keyed_items.push((item_order_key, ChecklistItem { text, checked }));
+    }
+    keyed_items.sort_by(|left, right| left.0.cmp(&right.0));
+    items.extend(keyed_items.into_iter().map(|(_, item)| item));
+    Ok(EditorBlock {
+        block_id,
+        parent_block_id: None,
+        order_key,
+        role: "checklist".to_string(),
+        payload: BlockPayload::Checklist { items },
+        privacy_class: PrivacyClass::Course,
+        validation_state: ValidationState::Unchecked,
+    })
+}
+
+fn project_code_node(node: Vec<(String, JsonValue)>) -> Result<EditorBlock, BlockDocumentError> {
+    enforce_closed_keys(
+        &node,
+        &["block_id", "kind", "language", "lines", "order_key"],
+        "M3_EDITOR_BRIDGE_CODE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_CODE_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &node,
+        "block_id",
+        "M3_EDITOR_BRIDGE_CODE_BLOCK_ID_NOT_STRING",
+    )?;
+    let order_key = take_string(
+        &node,
+        "order_key",
+        "M3_EDITOR_BRIDGE_CODE_ORDER_KEY_NOT_STRING",
+    )?;
+    let language = take_string(
+        &node,
+        "language",
+        "M3_EDITOR_BRIDGE_CODE_LANGUAGE_NOT_STRING",
+    )?;
+    let lines_value = node
+        .into_iter()
+        .find(|(k, _)| k == "lines")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_CODE_MISSING_KEY"))?;
+    let lines_array = expect_array(lines_value, "M3_EDITOR_BRIDGE_CODE_LINES_NOT_ARRAY")?;
+    let mut lines: Vec<String> = Vec::with_capacity(lines_array.len());
+    for line_value in lines_array {
+        let line = match line_value {
+            JsonValue::String(s) => s,
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_CODE_LINE_NOT_STRING",
+                ));
+            }
+        };
+        if line.contains('\n') || line.contains('\r') {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_CODE_LINE_CONTAINS_NEWLINE",
+            ));
+        }
+        lines.push(line);
+    }
+    Ok(EditorBlock {
+        block_id,
+        parent_block_id: None,
+        order_key,
+        role: "code".to_string(),
+        payload: BlockPayload::Code {
+            language: if language.is_empty() {
+                None
+            } else {
+                Some(language)
+            },
+            source: lines.join("\n"),
+        },
+        privacy_class: PrivacyClass::Course,
+        validation_state: ValidationState::Unchecked,
+    })
+}
+
+fn project_table_node(node: Vec<(String, JsonValue)>) -> Result<EditorBlock, BlockDocumentError> {
+    enforce_closed_keys(
+        &node,
+        &["block_id", "body_rows", "header_row", "kind", "order_key"],
+        "M3_EDITOR_BRIDGE_TABLE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TABLE_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &node,
+        "block_id",
+        "M3_EDITOR_BRIDGE_TABLE_BLOCK_ID_NOT_STRING",
+    )?;
+    let order_key = take_string(
+        &node,
+        "order_key",
+        "M3_EDITOR_BRIDGE_TABLE_ORDER_KEY_NOT_STRING",
+    )?;
+    let header_value = node
+        .iter()
+        .find(|(k, _)| k == "header_row")
+        .map(|(_, v)| v.clone())
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TABLE_MISSING_KEY"))?;
+    let header_array = expect_array(header_value, "M3_EDITOR_BRIDGE_TABLE_HEADER_NOT_ARRAY")?;
+    let mut headers: Vec<String> = Vec::with_capacity(header_array.len());
+    for h in header_array {
+        match h {
+            JsonValue::String(s) => headers.push(s),
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TABLE_HEADER_CELL_NOT_STRING",
+                ));
+            }
+        }
+    }
+    if headers.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TABLE_HEADER_EMPTY",
+        ));
+    }
+    let alignments: Vec<TableAlignment> = vec![TableAlignment::Left; headers.len()];
+
+    let body_value = node
+        .into_iter()
+        .find(|(k, _)| k == "body_rows")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TABLE_MISSING_KEY"))?;
+    let body_array = expect_array(body_value, "M3_EDITOR_BRIDGE_TABLE_BODY_NOT_ARRAY")?;
+    let mut rows: Vec<Vec<String>> = Vec::with_capacity(body_array.len());
+    let mut keyed_rows: Vec<(String, Vec<String>)> = Vec::with_capacity(body_array.len());
+    let mut seen_row_order_keys: BTreeSet<String> = BTreeSet::new();
+    for row_value in body_array {
+        let row_object = expect_object(row_value, "M3_EDITOR_BRIDGE_TABLE_ROW_NOT_OBJECT")?;
+        enforce_closed_keys(
+            &row_object,
+            &["cells", "order_key"],
+            "M3_EDITOR_BRIDGE_TABLE_ROW_UNKNOWN_KEY",
+            "M3_EDITOR_BRIDGE_TABLE_ROW_MISSING_KEY",
+        )?;
+        let row_order_key = take_string(
+            &row_object,
+            "order_key",
+            "M3_EDITOR_BRIDGE_TABLE_ROW_ORDER_KEY_NOT_STRING",
+        )?;
+        let cells_value = row_object
+            .into_iter()
+            .find(|(k, _)| k == "cells")
+            .map(|(_, v)| v)
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TABLE_ROW_MISSING_KEY"))?;
+        let cells_array = expect_array(cells_value, "M3_EDITOR_BRIDGE_TABLE_ROW_CELLS_NOT_ARRAY")?;
+        if cells_array.len() != headers.len() {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TABLE_ROW_WIDTH_MISMATCH",
+            ));
+        }
+        let mut row_cells: Vec<String> = Vec::with_capacity(cells_array.len());
+        for c in cells_array {
+            match c {
+                JsonValue::String(s) => row_cells.push(s),
+                _ => {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TABLE_ROW_CELL_NOT_STRING",
+                    ));
+                }
+            }
+        }
+        if !seen_row_order_keys.insert(row_order_key.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TABLE_ROW_ORDER_KEY_DUPLICATE",
+            ));
+        }
+        keyed_rows.push((row_order_key, row_cells));
+    }
+    keyed_rows.sort_by(|left, right| left.0.cmp(&right.0));
+    rows.extend(keyed_rows.into_iter().map(|(_, row)| row));
+
+    Ok(EditorBlock {
+        block_id,
+        parent_block_id: None,
+        order_key,
+        role: "table".to_string(),
+        payload: BlockPayload::Table {
+            headers,
+            alignments,
+            rows,
+        },
+        privacy_class: PrivacyClass::Course,
+        validation_state: ValidationState::Unchecked,
+    })
+}
+
+fn enforce_closed_keys(
+    obj: &[(String, JsonValue)],
+    allowed: &[&str],
+    unknown_code: &str,
+    missing_code: &str,
+) -> Result<(), BlockDocumentError> {
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    for (k, _) in obj {
+        if !allowed.contains(&k.as_str()) {
+            return Err(BlockDocumentError::new(unknown_code));
+        }
+        if !seen.insert(k.as_str()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_OBJECT_DUPLICATE_KEY",
+            ));
+        }
+    }
+    for &required in allowed {
+        if !obj.iter().any(|(k, _)| k == required) {
+            return Err(BlockDocumentError::new(missing_code));
+        }
+    }
+    Ok(())
+}
+
+fn take_string(
+    obj: &[(String, JsonValue)],
+    key: &str,
+    error_code: &str,
+) -> Result<String, BlockDocumentError> {
+    match obj.iter().find(|(k, _)| k == key).map(|(_, v)| v) {
+        Some(JsonValue::String(s)) => Ok(s.clone()),
+        _ => Err(BlockDocumentError::new(error_code)),
+    }
+}
+
+fn take_bool(
+    obj: &[(String, JsonValue)],
+    key: &str,
+    error_code: &str,
+) -> Result<bool, BlockDocumentError> {
+    match obj.iter().find(|(k, _)| k == key).map(|(_, v)| v) {
+        Some(JsonValue::Bool(b)) => Ok(*b),
+        _ => Err(BlockDocumentError::new(error_code)),
+    }
+}
+
+fn take_u64(
+    obj: &[(String, JsonValue)],
+    key: &str,
+    error_code: &str,
+) -> Result<u64, BlockDocumentError> {
+    match obj.iter().find(|(k, _)| k == key).map(|(_, v)| v) {
+        Some(JsonValue::Number(n)) if *n >= 0.0 && n.fract() == 0.0 => Ok(*n as u64),
+        _ => Err(BlockDocumentError::new(error_code)),
+    }
+}
+
+fn expect_object(
+    value: JsonValue,
+    error_code: &str,
+) -> Result<Vec<(String, JsonValue)>, BlockDocumentError> {
+    match value {
+        JsonValue::Object(items) => Ok(items),
+        _ => Err(BlockDocumentError::new(error_code)),
+    }
+}
+
+fn expect_array(value: JsonValue, error_code: &str) -> Result<Vec<JsonValue>, BlockDocumentError> {
+    match value {
+        JsonValue::Array(items) => Ok(items),
+        _ => Err(BlockDocumentError::new(error_code)),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum JsonValue {
+    Null,
+    Bool(bool),
+    Number(f64),
+    String(String),
+    Array(Vec<JsonValue>),
+    Object(Vec<(String, JsonValue)>),
+}
+
+fn parse_json(text: &str) -> Result<JsonValue, BlockDocumentError> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut pos = 0;
+    skip_ws(&chars, &mut pos);
+    let value = parse_value(&chars, &mut pos)?;
+    skip_ws(&chars, &mut pos);
+    if pos != chars.len() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_JSON_TRAILING_INPUT",
+        ));
+    }
+    Ok(value)
+}
+
+fn parse_value(chars: &[char], pos: &mut usize) -> Result<JsonValue, BlockDocumentError> {
+    skip_ws(chars, pos);
+    let c = *chars
+        .get(*pos)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_UNEXPECTED_END"))?;
+    match c {
+        '{' => parse_object(chars, pos),
+        '[' => parse_array(chars, pos),
+        '"' => parse_string(chars, pos).map(JsonValue::String),
+        't' | 'f' => parse_bool(chars, pos),
+        'n' => parse_null(chars, pos),
+        '-' | '0'..='9' => parse_number(chars, pos),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_JSON_UNEXPECTED_CHARACTER",
+        )),
+    }
+}
+
+fn parse_object(chars: &[char], pos: &mut usize) -> Result<JsonValue, BlockDocumentError> {
+    *pos += 1; // consume '{'
+    let mut items: Vec<(String, JsonValue)> = Vec::new();
+    skip_ws(chars, pos);
+    if chars.get(*pos) == Some(&'}') {
+        *pos += 1;
+        return Ok(JsonValue::Object(items));
+    }
+    loop {
+        skip_ws(chars, pos);
+        if chars.get(*pos) != Some(&'"') {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_OBJECT_KEY_NOT_STRING",
+            ));
+        }
+        let key = parse_string(chars, pos)?;
+        if items.iter().any(|(existing, _)| existing == &key) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_OBJECT_DUPLICATE_KEY",
+            ));
+        }
+        skip_ws(chars, pos);
+        if chars.get(*pos) != Some(&':') {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_OBJECT_MISSING_COLON",
+            ));
+        }
+        *pos += 1;
+        skip_ws(chars, pos);
+        let value = parse_value(chars, pos)?;
+        items.push((key, value));
+        skip_ws(chars, pos);
+        match chars.get(*pos) {
+            Some(',') => {
+                *pos += 1;
+            }
+            Some('}') => {
+                *pos += 1;
+                return Ok(JsonValue::Object(items));
+            }
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_JSON_OBJECT_EXPECTED_COMMA_OR_CLOSE",
+                ));
+            }
+        }
+    }
+}
+
+fn parse_array(chars: &[char], pos: &mut usize) -> Result<JsonValue, BlockDocumentError> {
+    *pos += 1; // consume '['
+    let mut items: Vec<JsonValue> = Vec::new();
+    skip_ws(chars, pos);
+    if chars.get(*pos) == Some(&']') {
+        *pos += 1;
+        return Ok(JsonValue::Array(items));
+    }
+    loop {
+        let value = parse_value(chars, pos)?;
+        items.push(value);
+        skip_ws(chars, pos);
+        match chars.get(*pos) {
+            Some(',') => {
+                *pos += 1;
+            }
+            Some(']') => {
+                *pos += 1;
+                return Ok(JsonValue::Array(items));
+            }
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_JSON_ARRAY_EXPECTED_COMMA_OR_CLOSE",
+                ));
+            }
+        }
+    }
+}
+
+fn parse_string(chars: &[char], pos: &mut usize) -> Result<String, BlockDocumentError> {
+    if chars.get(*pos) != Some(&'"') {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_JSON_STRING_EXPECTED_QUOTE",
+        ));
+    }
+    *pos += 1;
+    let mut s = String::new();
+    while let Some(&c) = chars.get(*pos) {
+        match c {
+            '"' => {
+                *pos += 1;
+                return Ok(s);
+            }
+            '\\' => {
+                *pos += 1;
+                let esc = *chars.get(*pos).ok_or_else(|| {
+                    BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_STRING_BAD_ESCAPE")
+                })?;
+                match esc {
+                    '"' => s.push('"'),
+                    '\\' => s.push('\\'),
+                    '/' => s.push('/'),
+                    'b' => s.push('\u{0008}'),
+                    'f' => s.push('\u{000C}'),
+                    'n' => s.push('\n'),
+                    'r' => s.push('\r'),
+                    't' => s.push('\t'),
+                    'u' => s.push(parse_unicode_escape(chars, pos)?),
+                    _ => {
+                        return Err(BlockDocumentError::new(
+                            "M3_EDITOR_BRIDGE_JSON_STRING_UNKNOWN_ESCAPE",
+                        ));
+                    }
+                }
+                *pos += 1;
+            }
+            _ => {
+                if c <= '\u{001F}' {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_JSON_STRING_CONTROL_CHARACTER",
+                    ));
+                }
+                s.push(c);
+                *pos += 1;
+            }
+        }
+    }
+    Err(BlockDocumentError::new(
+        "M3_EDITOR_BRIDGE_JSON_STRING_UNTERMINATED",
+    ))
+}
+
+fn parse_unicode_escape(chars: &[char], pos: &mut usize) -> Result<char, BlockDocumentError> {
+    let code = parse_hex4_after_u(chars, pos)?;
+    if (0xD800..=0xDBFF).contains(&code) {
+        if chars.get(*pos + 1) != Some(&'\\') || chars.get(*pos + 2) != Some(&'u') {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE",
+            ));
+        }
+        *pos += 2;
+        let low = parse_hex4_after_u(chars, pos)?;
+        if !(0xDC00..=0xDFFF).contains(&low) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE",
+            ));
+        }
+        let scalar = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+        return char::from_u32(scalar)
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE"));
+    }
+    if (0xDC00..=0xDFFF).contains(&code) {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE",
+        ));
+    }
+    char::from_u32(code)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE"))
+}
+
+fn parse_hex4_after_u(chars: &[char], pos: &mut usize) -> Result<u32, BlockDocumentError> {
+    let mut code = 0u32;
+    for _ in 0..4 {
+        *pos += 1;
+        let hex = *chars
+            .get(*pos)
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE"))?;
+        let d = hex
+            .to_digit(16)
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_STRING_BAD_UNICODE"))?;
+        code = code * 16 + d;
+    }
+    Ok(code)
+}
+
+fn parse_bool(chars: &[char], pos: &mut usize) -> Result<JsonValue, BlockDocumentError> {
+    if chars.get(*pos..*pos + 4) == Some(&['t', 'r', 'u', 'e']) {
+        *pos += 4;
+        return Ok(JsonValue::Bool(true));
+    }
+    if chars.get(*pos..*pos + 5) == Some(&['f', 'a', 'l', 's', 'e']) {
+        *pos += 5;
+        return Ok(JsonValue::Bool(false));
+    }
+    Err(BlockDocumentError::new(
+        "M3_EDITOR_BRIDGE_JSON_BOOL_INVALID",
+    ))
+}
+
+fn parse_null(chars: &[char], pos: &mut usize) -> Result<JsonValue, BlockDocumentError> {
+    if chars.get(*pos..*pos + 4) == Some(&['n', 'u', 'l', 'l']) {
+        *pos += 4;
+        return Ok(JsonValue::Null);
+    }
+    Err(BlockDocumentError::new(
+        "M3_EDITOR_BRIDGE_JSON_NULL_INVALID",
+    ))
+}
+
+fn parse_number(chars: &[char], pos: &mut usize) -> Result<JsonValue, BlockDocumentError> {
+    let start = *pos;
+    if chars.get(*pos) == Some(&'-') {
+        *pos += 1;
+    }
+
+    match chars.get(*pos) {
+        Some('0') => {
+            *pos += 1;
+            if matches!(chars.get(*pos), Some('0'..='9')) {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_JSON_NUMBER_INVALID",
+                ));
+            }
+        }
+        Some('1'..='9') => {
+            *pos += 1;
+            while matches!(chars.get(*pos), Some('0'..='9')) {
+                *pos += 1;
+            }
+        }
+        _ => {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_NUMBER_INVALID",
+            ));
+        }
+    }
+
+    if chars.get(*pos) == Some(&'.') {
+        *pos += 1;
+        if !matches!(chars.get(*pos), Some('0'..='9')) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_NUMBER_INVALID",
+            ));
+        }
+        while matches!(chars.get(*pos), Some('0'..='9')) {
+            *pos += 1;
+        }
+    }
+
+    if matches!(chars.get(*pos), Some('e' | 'E')) {
+        *pos += 1;
+        if matches!(chars.get(*pos), Some('+' | '-')) {
+            *pos += 1;
+        }
+        if !matches!(chars.get(*pos), Some('0'..='9')) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_JSON_NUMBER_INVALID",
+            ));
+        }
+        while matches!(chars.get(*pos), Some('0'..='9')) {
+            *pos += 1;
+        }
+    }
+
+    let text: String = chars[start..*pos].iter().collect();
+    let value: f64 = text
+        .parse()
+        .map_err(|_| BlockDocumentError::new("M3_EDITOR_BRIDGE_JSON_NUMBER_INVALID"))?;
+    Ok(JsonValue::Number(value))
+}
+
+fn skip_ws(chars: &[char], pos: &mut usize) {
+    while let Some(&c) = chars.get(*pos) {
+        match c {
+            ' ' | '\t' | '\n' | '\r' => *pos += 1,
+            _ => return,
+        }
+    }
+}

@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod editor_bridge;
+
 use std::collections::BTreeSet;
 
 pub const DOMAIN_SCHEMA_VERSION: &str = "eduops.domain/0.1";

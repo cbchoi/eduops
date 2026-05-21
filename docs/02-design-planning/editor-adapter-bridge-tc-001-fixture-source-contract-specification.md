@@ -122,7 +122,7 @@ Each `nodes[]` element shall contain a `kind` field plus the kind-specific paylo
 | Key | Type | Rule |
 |---|---|---|
 | `checked` | boolean | Initial checked state. |
-| `indent` | integer | Non-negative indent level (0 for top-level items). |
+| `indent` | integer | Non-negative indent level (0 for top-level items). The TC-001 v0.1 canonical `BlockDocument` projection validates this fixture field as input shape but does not persist indentation in `ChecklistItem`; nested checklist rendering semantics remain deferred to a later bridge increment. |
 | `order_key` | string | Deterministic order key inside the checklist. |
 | `text` | string | Item text, NFC-normalized. |
 
@@ -177,7 +177,7 @@ For each `nodes[]` element, the bridge shall produce a canonical `EditorBlock` e
 | `BlockDocument.root_block_ids` | Lists every fixture `block_id` in `order_key` ascending order. |
 | `EditorBlock.block_id` | Equals the fixture `block_id`. |
 | `EditorBlock.kind` | Equals the fixture `kind`. |
-| `EditorBlock.payload` | Canonical payload derived from the kind-specific fields per §4: `heading` → `{level, text}`; `paragraph` → `{text}`; `checklist` → `{items: [{text, checked, indent}]}` ordered by item `order_key`; `code` → `{language, lines}`; `table` → `{header_row, body_rows: [{cells}]}` ordered by row `order_key`. |
+| `EditorBlock.payload` | Canonical payload derived from the kind-specific fields per §4: `heading` → `{level, text}`; `paragraph` → `{text}`; `checklist` → `{items: [{text, checked}]}` ordered by item `order_key` after validating each item `indent` as input-shape data only; `code` → `{language, lines}`; `table` → `{header_row, body_rows: [{cells}]}` ordered by row `order_key`. |
 | `EditorBlock.order_key` | Equals the fixture `order_key`. |
 
 Korean text in `text`/`lines`/cell strings shall round-trip without re-composition. The future GREEN code may NFC-re-normalize defensively per bridge specification §8 even though the fixture already requires NFC.
