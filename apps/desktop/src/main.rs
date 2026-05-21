@@ -7,8 +7,9 @@
 use eduops_api::{Actor, ActorRole, RequestEnvelope, ResultStatus};
 use eduops_desktop::{
     AppMetadata, D6EvidenceShapeDescriptor, FixtureCorpusEntry, FixtureCorpusIndex,
-    RuntimeEnvironment, SessionCapabilities, query_app_metadata, query_d6_evidence_template_shape,
-    query_fixture_corpus_index, query_runtime_environment, query_session_capabilities,
+    RuntimeEnvironment, SessionCapabilities, SliceAEvidenceSummary, query_app_metadata,
+    query_d6_evidence_template_shape, query_fixture_corpus_index, query_runtime_environment,
+    query_session_capabilities, query_slice_a_evidence_summary,
 };
 use serde::Serialize;
 
@@ -395,6 +396,77 @@ fn query_fixture_corpus_index_command(
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+struct SliceAEvidenceSummaryView {
+    availability: String,
+    gate: Option<String>,
+    live_external_action: bool,
+    external_call_made: bool,
+    github_mutation_made: bool,
+    course_id: Option<String>,
+    artifacts: Vec<String>,
+}
+
+impl From<SliceAEvidenceSummary> for SliceAEvidenceSummaryView {
+    fn from(value: SliceAEvidenceSummary) -> Self {
+        Self {
+            availability: value.availability,
+            gate: value.gate,
+            live_external_action: value.live_external_action,
+            external_call_made: value.external_call_made,
+            github_mutation_made: value.github_mutation_made,
+            course_id: value.course_id,
+            artifacts: value.artifacts,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct SliceAEvidenceSummaryResponse {
+    request_id: String,
+    correlation_id: String,
+    status: String,
+    summary: Option<SliceAEvidenceSummaryView>,
+    error_code: Option<String>,
+    error_message: Option<String>,
+    audit_event_ids: Vec<String>,
+    live_external_action: bool,
+}
+
+#[tauri::command]
+fn query_slice_a_evidence_summary_command(
+    request_id: String,
+    correlation_id: String,
+) -> SliceAEvidenceSummaryResponse {
+    let request = RequestEnvelope::new_command(
+        request_id,
+        correlation_id,
+        Actor::new("desktop-shell", ActorRole::System),
+        "app.querySliceAEvidenceSummary",
+        true,
+        (),
+    );
+    let result = query_slice_a_evidence_summary(request);
+    let status_str = match result.status {
+        ResultStatus::Ok => "ok".to_string(),
+        ResultStatus::Accepted => "accepted".to_string(),
+        ResultStatus::Denied => "denied".to_string(),
+        ResultStatus::Conflict => "conflict".to_string(),
+        ResultStatus::ValidationError => "validation_error".to_string(),
+        ResultStatus::Failed => "failed".to_string(),
+    };
+    SliceAEvidenceSummaryResponse {
+        request_id: result.request_id,
+        correlation_id: result.correlation_id,
+        status: status_str,
+        summary: result.data.map(SliceAEvidenceSummaryView::from),
+        error_code: result.error.as_ref().map(|e| e.code.clone()),
+        error_message: result.error.map(|e| e.message),
+        audit_event_ids: result.audit_event_ids,
+        live_external_action: false,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -402,7 +474,8 @@ fn main() {
             query_app_metadata_command,
             query_runtime_environment_command,
             query_d6_evidence_template_shape_command,
-            query_fixture_corpus_index_command
+            query_fixture_corpus_index_command,
+            query_slice_a_evidence_summary_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running EduOps desktop application");

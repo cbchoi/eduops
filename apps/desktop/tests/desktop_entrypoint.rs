@@ -261,6 +261,75 @@ fn desktop_binary_entrypoint_main_rs_wires_query_fixture_corpus_index_command() 
 }
 
 #[test]
+fn desktop_binary_entrypoint_main_rs_wires_query_slice_a_evidence_summary_command() {
+    let content = read_text(manifest_dir().join("src").join("main.rs"));
+    assert!(
+        content.contains("query_slice_a_evidence_summary"),
+        "main.rs must reference the library handler query_slice_a_evidence_summary per Desktop IPC Expansion Specification §3"
+    );
+    assert!(
+        content.contains("query_slice_a_evidence_summary_command"),
+        "main.rs must declare the Tauri wrapper query_slice_a_evidence_summary_command analogous to query_fixture_corpus_index_command"
+    );
+    assert!(
+        content.contains("query_session_capabilities_command"),
+        "main.rs must retain the existing query_session_capabilities_command Tauri wrapper"
+    );
+    assert!(
+        content.contains("query_app_metadata_command"),
+        "main.rs must retain the existing query_app_metadata_command Tauri wrapper"
+    );
+    assert!(
+        content.contains("query_runtime_environment_command"),
+        "main.rs must retain the existing query_runtime_environment_command Tauri wrapper"
+    );
+    assert!(
+        content.contains("query_d6_evidence_template_shape_command"),
+        "main.rs must retain the existing query_d6_evidence_template_shape_command Tauri wrapper"
+    );
+    assert!(
+        content.contains("query_fixture_corpus_index_command"),
+        "main.rs must retain the existing query_fixture_corpus_index_command Tauri wrapper"
+    );
+    assert!(
+        content.contains("generate_handler!"),
+        "main.rs must use tauri::generate_handler! to register IPC commands"
+    );
+    let handler_start = content
+        .find("generate_handler!")
+        .expect("generate_handler! invocation must be present");
+    let handler_tail = &content[handler_start..];
+    let handler_close = handler_tail
+        .find(']')
+        .expect("generate_handler! invocation must close with ]");
+    let handler_block = &handler_tail[..handler_close];
+    assert!(
+        handler_block.contains("query_session_capabilities_command"),
+        "generate_handler! must register query_session_capabilities_command"
+    );
+    assert!(
+        handler_block.contains("query_app_metadata_command"),
+        "generate_handler! must register query_app_metadata_command"
+    );
+    assert!(
+        handler_block.contains("query_runtime_environment_command"),
+        "generate_handler! must register query_runtime_environment_command"
+    );
+    assert!(
+        handler_block.contains("query_d6_evidence_template_shape_command"),
+        "generate_handler! must register query_d6_evidence_template_shape_command"
+    );
+    assert!(
+        handler_block.contains("query_fixture_corpus_index_command"),
+        "generate_handler! must register query_fixture_corpus_index_command"
+    );
+    assert!(
+        handler_block.contains("query_slice_a_evidence_summary_command"),
+        "generate_handler! must register query_slice_a_evidence_summary_command alongside the other five commands"
+    );
+}
+
+#[test]
 fn desktop_cargo_toml_declares_minimal_tauri_dependency_set() {
     let cargo = read_text(manifest_dir().join("Cargo.toml"));
     assert!(
