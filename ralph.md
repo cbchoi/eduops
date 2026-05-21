@@ -8153,7 +8153,7 @@ Reflection result:
 Resume checkpoint:
 - Current HEAD before this commit: `5833b2a docs: reconcile post-TC-003-derivation-T1 checkpoint hash`.
 - Working tree before this commit: clean.
-- Current in-progress task: TC-003 implementation STD+RTM refinement PREP done; inline GATE acceptance recorded; commit pending.
+- Current in-progress task: TC-003 implementation STD+RTM refinement PREP done; inline GATE acceptance recorded; committed at `9677782`.
 - RED observed: N/A (docs/control increment).
 - GREEN observed: `git diff --check` clean; `npm run m0:check` clean; link/hash spot checks pass.
 - Quality gate status: pass.
