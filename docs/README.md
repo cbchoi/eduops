@@ -81,6 +81,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M3 editor adapter bridge local-safe specification authority](05-decisions/m3-editor-bridge-local-safe-spec-authority-2026-05-21.md)
 - [Editor adapter bridge specification](02-design-planning/editor-adapter-bridge-specification.md)
 - [Editor adapter bridge TC-001 fixture source contract specification](02-design-planning/editor-adapter-bridge-tc-001-fixture-source-contract-specification.md)
+- [Editor adapter bridge TC-002 fixture source contract specification](02-design-planning/editor-adapter-bridge-tc-002-fixture-source-contract-specification.md)
 - [Module and package layout](02-design-planning/module-and-package-layout.md)
 - [Internal API contract](02-design-planning/internal-api-contract.md)
 - [State machine implementation tables](02-design-planning/state-machine-implementation-tables.md)
