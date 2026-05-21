@@ -79,6 +79,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [Desktop SLICE-A evidence summary source specification](02-design-planning/desktop-slice-a-evidence-summary-source-specification.md)
 - [Blocker resolution authority](05-decisions/blocker-resolution-authority-2026-05-20.md)
 - [M3 editor adapter bridge local-safe specification authority](05-decisions/m3-editor-bridge-local-safe-spec-authority-2026-05-21.md)
+- [Editor adapter bridge specification](02-design-planning/editor-adapter-bridge-specification.md)
 - [Module and package layout](02-design-planning/module-and-package-layout.md)
 - [Internal API contract](02-design-planning/internal-api-contract.md)
 - [State machine implementation tables](02-design-planning/state-machine-implementation-tables.md)
