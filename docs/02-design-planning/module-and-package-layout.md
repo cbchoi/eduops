@@ -93,7 +93,18 @@ Generated code or schema files must identify their source document/schema and ge
 [GitHub Adapter Software Design Description](github-adapter-software-design-description.md) refines `crates/eduops_git/` into these future modules: `github/mod.rs`, `github/mode_gate.rs`, `github/clone_planner.rs`, `github/privacy_naming.rs`, `github/fake_local.rs`, `github/mock_http.rs`, `github/retry.rs`, and `github/evidence.rs`. Contract fixtures belong under `tests/contract/github_adapter/`, and privacy-safe fixture data belongs under `fixtures/github/`.
 
 
-## 7. SLICE-A file enumeration
+## 7. Editor adapter bridge package refinement
+
+[Editor Adapter Bridge Specification](editor-adapter-bridge-specification.md) v0.1.0 closes its §4 forward reference to this layout document by adopting `crates/eduops_domain/` as the home for a future fixture-local `editor_bridge` sub-module. The placement is the natural fit because `eduops_domain` already owns the canonical `BlockDocument`, `EditorBlock`, operation journal, deterministic projection, and Korean text handling types that the bridge translates between an editor runtime document and EduOps-owned canonical structures.
+
+The bridge module shall be reachable from the desktop UI shell but shall not depend on a specific editor runtime crate or any external editor package. The expected future internal layout is `crates/eduops_domain/src/editor_bridge/mod.rs` plus sub-modules for canonical-block ⇄ editor-node mapping, journal entry derivation, Korean IME composition handling, validation hooks, and error/rollback behavior; the exact sub-module split is determined per-PREP by the corresponding `STD-M3-EDITOR-BRIDGE-001..006` test bucket. Contract fixtures for the bridge belong under `tests/contract/editor_adapter_bridge/` (analogous to the existing `tests/contract/github_adapter/` precedent for the GitHub adapter), and fixture editor-state JSON data belongs under `fixtures/editor_adapter_bridge/`.
+
+This placement note preserves every bridge specification §2.2 non-claim and the existing §2 / §3 dependency direction rules in this layout document: the `eduops_domain` crate does not depend on any UI / editor / IPC / Tauri / desktop crate, no editor runtime crate (Tiptap, ProseMirror, Lexical, Markdown-first, Monaco, or custom) is adopted by this note, no source file is modified, no Cargo dependency is added, and no `eduops_domain` API surface change is authorized. The future `editor_bridge` sub-module is a fixture-local target for later PREP/T/GATE cycles; each future cycle that adds the sub-module must preserve every bridge specification §2.2 non-claim.
+
+Cross-references: [Editor Adapter Bridge Specification](editor-adapter-bridge-specification.md) at `e8d8235`; M3 editor adapter bridge STD addendum at `3a41653` introducing `STD-M3-EDITOR-BRIDGE-001..006`; M3 editor adapter bridge RTM addendum at `8fe258b`; [M3 editor bridge local-safe specification authority](../05-decisions/m3-editor-bridge-local-safe-spec-authority-2026-05-21.md) (`EDUOPS-DEC-067`) at `6f855ac`.
+
+
+## 8. SLICE-A file enumeration
 
 The first product-code Ralph loop may create only these implementation paths unless Hermes approves a scope change:
 
