@@ -1,0 +1,75 @@
+{
+  "document_id": "doc-tc-001-canonical-node-export-baseline",
+  "editor_kind": "fixture-toolkit-neutral",
+  "nodes": [
+    {
+      "block_id": "blk-heading-1",
+      "kind": "heading",
+      "level": 2,
+      "order_key": "0001",
+      "text": "TC-M3-EDITOR-BRIDGE-001 fixture document"
+    },
+    {
+      "block_id": "blk-para-1",
+      "kind": "paragraph",
+      "order_key": "0002",
+      "text": "이 문서는 캐노니컬 노드 익스포트 (canonical node export) 테스트를 위한 fixture입니다."
+    },
+    {
+      "block_id": "blk-checklist-1",
+      "items": [
+        {
+          "checked": false,
+          "indent": 0,
+          "order_key": "0001",
+          "text": "최상위 항목 (top-level item)"
+        },
+        {
+          "checked": true,
+          "indent": 1,
+          "order_key": "0002",
+          "text": "Nested sub-item already checked"
+        }
+      ],
+      "kind": "checklist",
+      "order_key": "0003"
+    },
+    {
+      "block_id": "blk-code-1",
+      "kind": "code",
+      "language": "rust",
+      "lines": [
+        "fn main() {",
+        "    println!(\"안녕하세요, EduOps!\");",
+        "}"
+      ],
+      "order_key": "0004"
+    },
+    {
+      "block_id": "blk-table-1",
+      "body_rows": [
+        {
+          "cells": [
+            "헤딩 (heading)",
+            "Stable block id"
+          ],
+          "order_key": "0001"
+        },
+        {
+          "cells": [
+            "체크리스트 (checklist)",
+            "Items sorted by order_key"
+          ],
+          "order_key": "0002"
+        }
+      ],
+      "header_row": [
+        "Block kind",
+        "Notes"
+      ],
+      "kind": "table",
+      "order_key": "0005"
+    }
+  ],
+  "schema_version": "0.1.0"
+}
