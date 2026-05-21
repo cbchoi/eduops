@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use eduops_api::{API_VERSION, RequestEnvelope, ResultEnvelope};
+use eduops_api::{API_VERSION, EduOpsError, RequestEnvelope, ResultEnvelope, ResultStatus};
 use serde::Deserialize;
 
 /// M0/M1A desktop shell scaffold metadata.
@@ -346,6 +346,150 @@ pub fn query_fixture_corpus_index(
         default_fixture_corpus_index(),
         vec![audit_event_id],
     )
+}
+
+pub const RUN_SUMMARY_PATH: &str = "build/evidence/slice-a/local-skeleton/run-summary.json";
+pub const SLICE_A_GATE_LITERAL: &str = "GATE-SLICE-A-LOCAL-SKELETON";
+pub const SLICE_A_AVAILABILITY_PRESENT: &str = "<present>";
+pub const SLICE_A_AVAILABILITY_NOT_FOUND: &str = "<not-found>";
+pub const SLICE_A_RESPONSE_SIZE_LIMIT_BYTES: usize = 64 * 1024;
+pub const SLICE_A_DENIAL_CODE_INTERNAL_ERROR: &str = "DESKTOP_IPC_INTERNAL_ERROR";
+pub const SLICE_A_DENIAL_CODE_RESPONSE_TOO_LARGE: &str = "DESKTOP_IPC_RESPONSE_TOO_LARGE";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SliceAEvidenceSummary {
+    pub availability: String,
+    pub gate: Option<String>,
+    pub live_external_action: bool,
+    pub external_call_made: bool,
+    pub github_mutation_made: bool,
+    pub course_id: Option<String>,
+    pub artifacts: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SliceAEvidenceSummaryError {
+    pub code: &'static str,
+    pub message: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OnDiskRunSummary {
+    gate: String,
+    live_external_action: bool,
+    external_call_made: bool,
+    github_mutation_made: bool,
+    course_id: String,
+    artifacts: Vec<String>,
+}
+
+#[must_use]
+fn not_found_slice_a_evidence_summary() -> SliceAEvidenceSummary {
+    SliceAEvidenceSummary {
+        availability: SLICE_A_AVAILABILITY_NOT_FOUND.to_string(),
+        gate: None,
+        live_external_action: false,
+        external_call_made: false,
+        github_mutation_made: false,
+        course_id: None,
+        artifacts: Vec::new(),
+    }
+}
+
+fn validate_artifact_entry(artifact: &str) -> bool {
+    !artifact.is_empty()
+        && !artifact.contains("..")
+        && !artifact.starts_with('/')
+        && !artifact.contains('\\')
+        && !artifact.contains('\0')
+}
+
+fn parse_slice_a_evidence_summary(
+    text: &str,
+) -> Result<SliceAEvidenceSummary, SliceAEvidenceSummaryError> {
+    let parsed: OnDiskRunSummary =
+        serde_json::from_str(text).map_err(|e| SliceAEvidenceSummaryError {
+            code: SLICE_A_DENIAL_CODE_INTERNAL_ERROR,
+            message: format!("slice-a evidence parse failed: {e}"),
+        })?;
+    if parsed.live_external_action || parsed.external_call_made || parsed.github_mutation_made {
+        return Err(SliceAEvidenceSummaryError {
+            code: SLICE_A_DENIAL_CODE_INTERNAL_ERROR,
+            message: "slice-a evidence asserts a live posture boolean as true".to_string(),
+        });
+    }
+    if parsed.gate != SLICE_A_GATE_LITERAL {
+        return Err(SliceAEvidenceSummaryError {
+            code: SLICE_A_DENIAL_CODE_INTERNAL_ERROR,
+            message: "slice-a evidence gate does not match the local-skeleton literal".to_string(),
+        });
+    }
+    for artifact in &parsed.artifacts {
+        if !validate_artifact_entry(artifact) {
+            return Err(SliceAEvidenceSummaryError {
+                code: SLICE_A_DENIAL_CODE_INTERNAL_ERROR,
+                message: "slice-a evidence artifact entry violates path-safety rules".to_string(),
+            });
+        }
+    }
+    Ok(SliceAEvidenceSummary {
+        availability: SLICE_A_AVAILABILITY_PRESENT.to_string(),
+        gate: Some(parsed.gate),
+        live_external_action: false,
+        external_call_made: false,
+        github_mutation_made: false,
+        course_id: Some(parsed.course_id),
+        artifacts: parsed.artifacts,
+    })
+}
+
+pub fn load_slice_a_evidence_summary_at(
+    path: &std::path::Path,
+) -> Result<SliceAEvidenceSummary, SliceAEvidenceSummaryError> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => parse_slice_a_evidence_summary(&text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            Ok(not_found_slice_a_evidence_summary())
+        }
+        Err(e) => Err(SliceAEvidenceSummaryError {
+            code: SLICE_A_DENIAL_CODE_INTERNAL_ERROR,
+            message: format!("slice-a evidence read failed: {kind:?}", kind = e.kind()),
+        }),
+    }
+}
+
+pub fn default_slice_a_evidence_summary()
+-> Result<SliceAEvidenceSummary, SliceAEvidenceSummaryError> {
+    load_slice_a_evidence_summary_at(std::path::Path::new(RUN_SUMMARY_PATH))
+}
+
+#[must_use]
+pub fn query_slice_a_evidence_summary(
+    request: RequestEnvelope<()>,
+) -> ResultEnvelope<SliceAEvidenceSummary> {
+    let audit_event_id = format!(
+        "audit_query_slice_a_evidence_summary_{}",
+        request.request_id
+    );
+    match default_slice_a_evidence_summary() {
+        Ok(data) => ResultEnvelope::ok(&request, data, vec![audit_event_id]),
+        Err(e) => ResultEnvelope {
+            request_id: request.request_id.clone(),
+            correlation_id: request.correlation_id.clone(),
+            status: ResultStatus::Failed,
+            data: None,
+            error: Some(EduOpsError {
+                code: e.code.to_string(),
+                message: e.message,
+                retriable: false,
+                user_visible: true,
+                diagnostic_ref: None,
+            }),
+            audit_event_ids: vec![audit_event_id],
+            job_id: None,
+        },
+    }
 }
 
 #[cfg(test)]
