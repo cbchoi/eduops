@@ -16,7 +16,8 @@ use std::collections::BTreeSet;
 
 use crate::{
     BLOCK_SCHEMA_VERSION, BlockDocument, BlockDocumentError, BlockDocumentMetadata, BlockPayload,
-    ChecklistItem, EditorBlock, OwnerScope, PrivacyClass, TableAlignment, ValidationState,
+    ChecklistItem, EditOperation, EditOperationKind, EditorBlock, OwnerScope, PrivacyClass,
+    TableAlignment, ValidationState,
 };
 
 const EXPECTED_EDITOR_KIND: &str = "fixture-toolkit-neutral";
@@ -678,6 +679,635 @@ fn project_table_node(node: Vec<(String, JsonValue)>) -> Result<EditorBlock, Blo
         privacy_class: PrivacyClass::Course,
         validation_state: ValidationState::Unchecked,
     })
+}
+
+/// Derives canonical `EditOperation` candidates from a toolkit-neutral fixture
+/// editor-transaction JSON per [Editor Adapter Bridge TC-003 Fixture Source
+/// Contract Specification] v0.1.0.
+///
+/// The derivation is a pure function of the input JSON: no clock read, no
+/// random generation, no environment lookup, no filesystem read, no network
+/// call, no IPC. The constrained derivation subset admits `insert` / `update`
+/// / `delete` only; `move` / `attach_asset` / `validate_block` / `bind_export`
+/// are explicitly deferred per spec §5.2 and fail closed with a
+/// `M3_EDITOR_BRIDGE_TC003_TRANSACTION_KIND_DEFERRED` rejection.
+pub fn derive_journal_operations_from_fixture_json(
+    json: &str,
+) -> Result<Vec<EditOperation>, BlockDocumentError> {
+    let value = parse_json(json)?;
+    let envelope = expect_object(value, "M3_EDITOR_BRIDGE_TC003_ENVELOPE_NOT_OBJECT")?;
+
+    enforce_closed_keys(
+        &envelope,
+        &[
+            "actor_id",
+            "base_revision_id",
+            "document_id",
+            "editor_kind",
+            "path_scope",
+            "schema_version",
+            "transactions",
+        ],
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_MISSING_KEY",
+    )?;
+
+    let actor_id = take_string(
+        &envelope,
+        "actor_id",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_ACTOR_ID_NOT_STRING",
+    )?;
+    if actor_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_ENVELOPE_ACTOR_ID_EMPTY",
+        ));
+    }
+    let envelope_base_revision_id = take_string(
+        &envelope,
+        "base_revision_id",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_BASE_REVISION_ID_NOT_STRING",
+    )?;
+    let document_id = take_string(
+        &envelope,
+        "document_id",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_DOCUMENT_ID_NOT_STRING",
+    )?;
+    if document_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_ENVELOPE_DOCUMENT_ID_EMPTY",
+        ));
+    }
+    let editor_kind = take_string(
+        &envelope,
+        "editor_kind",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_EDITOR_KIND_NOT_STRING",
+    )?;
+    if editor_kind != EXPECTED_EDITOR_KIND {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_ENVELOPE_EDITOR_KIND_UNSUPPORTED",
+        ));
+    }
+    let path_scope_text = take_string(
+        &envelope,
+        "path_scope",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_PATH_SCOPE_NOT_STRING",
+    )?;
+    let path_scope = parse_tc003_path_scope(&path_scope_text)?;
+    let schema_version = take_string(
+        &envelope,
+        "schema_version",
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_SCHEMA_VERSION_NOT_STRING",
+    )?;
+    if schema_version != EXPECTED_SCHEMA_VERSION {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED",
+        ));
+    }
+
+    let transactions_value = envelope
+        .into_iter()
+        .find(|(k, _)| k == "transactions")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_ENVELOPE_MISSING_KEY"))?;
+    let transactions_array = expect_array(
+        transactions_value,
+        "M3_EDITOR_BRIDGE_TC003_ENVELOPE_TRANSACTIONS_NOT_ARRAY",
+    )?;
+
+    let mut derived: Vec<EditOperation> = Vec::with_capacity(transactions_array.len());
+    let mut seen_op_ids: BTreeSet<String> = BTreeSet::new();
+    let mut current_base_revision = envelope_base_revision_id;
+
+    for (index, transaction_value) in transactions_array.into_iter().enumerate() {
+        let transaction = expect_object(
+            transaction_value,
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_NOT_OBJECT",
+        )?;
+        enforce_closed_keys(
+            &transaction,
+            &[
+                "kind",
+                "op_id",
+                "payload",
+                "resulting_revision_id",
+                "sequence_index",
+                "timestamp",
+            ],
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_UNKNOWN_KEY",
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_MISSING_KEY",
+        )?;
+
+        let kind = take_string(
+            &transaction,
+            "kind",
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_KIND_NOT_STRING",
+        )?;
+        let op_id = take_string(
+            &transaction,
+            "op_id",
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_OP_ID_NOT_STRING",
+        )?;
+        if op_id.is_empty() {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC003_TRANSACTION_OP_ID_EMPTY",
+            ));
+        }
+        if !seen_op_ids.insert(op_id.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC003_TRANSACTION_OP_ID_DUPLICATE",
+            ));
+        }
+        let resulting_revision_id = take_string(
+            &transaction,
+            "resulting_revision_id",
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_RESULTING_REVISION_ID_NOT_STRING",
+        )?;
+        let sequence_index = take_u64(
+            &transaction,
+            "sequence_index",
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_SEQUENCE_INDEX_NOT_INT",
+        )?;
+        if sequence_index as usize != index {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC003_TRANSACTION_SEQUENCE_INDEX_GAP_OR_OUT_OF_ORDER",
+            ));
+        }
+        let timestamp = take_string(
+            &transaction,
+            "timestamp",
+            "M3_EDITOR_BRIDGE_TC003_TRANSACTION_TIMESTAMP_NOT_STRING",
+        )?;
+
+        let operation_kind = match kind.as_str() {
+            "insert" => {
+                let payload_value = transaction
+                    .iter()
+                    .find(|(k, _)| k == "payload")
+                    .map(|(_, v)| v.clone())
+                    .ok_or_else(|| {
+                        BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_TRANSACTION_MISSING_KEY")
+                    })?;
+                let payload_object = expect_object(
+                    payload_value,
+                    "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_NOT_OBJECT",
+                )?;
+                let block = parse_canonical_editor_block(payload_object)?;
+                EditOperationKind::InsertBlock { block }
+            }
+            "update" => {
+                let payload_value = transaction
+                    .iter()
+                    .find(|(k, _)| k == "payload")
+                    .map(|(_, v)| v.clone())
+                    .ok_or_else(|| {
+                        BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_TRANSACTION_MISSING_KEY")
+                    })?;
+                let payload_object = expect_object(
+                    payload_value,
+                    "M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_NOT_OBJECT",
+                )?;
+                enforce_closed_keys(
+                    &payload_object,
+                    &["block_id", "payload"],
+                    "M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_UNKNOWN_KEY",
+                    "M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_MISSING_KEY",
+                )?;
+                let block_id = take_string(
+                    &payload_object,
+                    "block_id",
+                    "M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_BLOCK_ID_NOT_STRING",
+                )?;
+                if block_id.is_empty() {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_BLOCK_ID_EMPTY",
+                    ));
+                }
+                let inner_payload_value = payload_object
+                    .into_iter()
+                    .find(|(k, _)| k == "payload")
+                    .map(|(_, v)| v)
+                    .ok_or_else(|| {
+                        BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_MISSING_KEY")
+                    })?;
+                let inner_payload_object = expect_object(
+                    inner_payload_value,
+                    "M3_EDITOR_BRIDGE_TC003_UPDATE_PAYLOAD_INNER_NOT_OBJECT",
+                )?;
+                let payload = parse_canonical_block_payload(inner_payload_object)?;
+                EditOperationKind::UpdateBlock { block_id, payload }
+            }
+            "delete" => {
+                let payload_value = transaction
+                    .iter()
+                    .find(|(k, _)| k == "payload")
+                    .map(|(_, v)| v.clone())
+                    .ok_or_else(|| {
+                        BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_TRANSACTION_MISSING_KEY")
+                    })?;
+                let payload_object = expect_object(
+                    payload_value,
+                    "M3_EDITOR_BRIDGE_TC003_DELETE_PAYLOAD_NOT_OBJECT",
+                )?;
+                enforce_closed_keys(
+                    &payload_object,
+                    &["block_id"],
+                    "M3_EDITOR_BRIDGE_TC003_DELETE_PAYLOAD_UNKNOWN_KEY",
+                    "M3_EDITOR_BRIDGE_TC003_DELETE_PAYLOAD_MISSING_KEY",
+                )?;
+                let block_id = take_string(
+                    &payload_object,
+                    "block_id",
+                    "M3_EDITOR_BRIDGE_TC003_DELETE_PAYLOAD_BLOCK_ID_NOT_STRING",
+                )?;
+                if block_id.is_empty() {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC003_DELETE_PAYLOAD_BLOCK_ID_EMPTY",
+                    ));
+                }
+                EditOperationKind::DeleteBlock { block_id }
+            }
+            "move" | "attach_asset" | "validate_block" | "bind_export" => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC003_TRANSACTION_KIND_DEFERRED",
+                ));
+            }
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC003_TRANSACTION_KIND_UNSUPPORTED",
+                ));
+            }
+        };
+
+        derived.push(EditOperation {
+            op_id,
+            document_id: document_id.clone(),
+            base_revision_id: current_base_revision.clone(),
+            actor_id: actor_id.clone(),
+            timestamp,
+            path_scope,
+            kind: operation_kind,
+            resulting_revision_id: resulting_revision_id.clone(),
+        });
+        current_base_revision = resulting_revision_id;
+    }
+
+    Ok(derived)
+}
+
+fn parse_tc003_path_scope(text: &str) -> Result<OwnerScope, BlockDocumentError> {
+    match text {
+        "workspace" => Ok(OwnerScope::Workspace),
+        "assignment" => Ok(OwnerScope::Assignment),
+        "knowledge" => Ok(OwnerScope::Knowledge),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_ENVELOPE_PATH_SCOPE_UNSUPPORTED",
+        )),
+    }
+}
+
+fn parse_canonical_editor_block(
+    object: Vec<(String, JsonValue)>,
+) -> Result<EditorBlock, BlockDocumentError> {
+    enforce_closed_keys(
+        &object,
+        &[
+            "block_id",
+            "order_key",
+            "parent_block_id",
+            "payload",
+            "privacy_class",
+            "role",
+            "validation_state",
+        ],
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &object,
+        "block_id",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_BLOCK_ID_NOT_STRING",
+    )?;
+    if block_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_BLOCK_ID_EMPTY",
+        ));
+    }
+    let order_key = take_string(
+        &object,
+        "order_key",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_ORDER_KEY_NOT_STRING",
+    )?;
+    let parent_block_id = take_optional_string(
+        &object,
+        "parent_block_id",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_PARENT_BLOCK_ID_NOT_STRING_OR_NULL",
+    )?;
+    let role = take_string(
+        &object,
+        "role",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_ROLE_NOT_STRING",
+    )?;
+    let privacy_class_text = take_string(
+        &object,
+        "privacy_class",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_PRIVACY_CLASS_NOT_STRING",
+    )?;
+    let privacy_class = parse_canonical_privacy_class(&privacy_class_text)?;
+    let validation_state_text = take_string(
+        &object,
+        "validation_state",
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_VALIDATION_STATE_NOT_STRING",
+    )?;
+    let validation_state = parse_canonical_validation_state(&validation_state_text)?;
+    let payload_value = object
+        .into_iter()
+        .find(|(k, _)| k == "payload")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_MISSING_KEY"))?;
+    let payload_object = expect_object(
+        payload_value,
+        "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_INNER_NOT_OBJECT",
+    )?;
+    let payload = parse_canonical_block_payload(payload_object)?;
+    Ok(EditorBlock {
+        block_id,
+        parent_block_id,
+        order_key,
+        role,
+        payload,
+        privacy_class,
+        validation_state,
+    })
+}
+
+fn parse_canonical_block_payload(
+    object: Vec<(String, JsonValue)>,
+) -> Result<BlockPayload, BlockDocumentError> {
+    let kind = object
+        .iter()
+        .find(|(k, _)| k == "kind")
+        .and_then(|(_, v)| match v {
+            JsonValue::String(s) => Some(s.clone()),
+            _ => None,
+        })
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_KIND_MISSING"))?;
+    match kind.as_str() {
+        "heading" => {
+            enforce_closed_keys(
+                &object,
+                &["kind", "text"],
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_HEADING_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_HEADING_MISSING_KEY",
+            )?;
+            let text = take_string(
+                &object,
+                "text",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_HEADING_TEXT_NOT_STRING",
+            )?;
+            Ok(BlockPayload::Heading { text })
+        }
+        "paragraph" => {
+            enforce_closed_keys(
+                &object,
+                &["kind", "text"],
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_PARAGRAPH_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_PARAGRAPH_MISSING_KEY",
+            )?;
+            let text = take_string(
+                &object,
+                "text",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_PARAGRAPH_TEXT_NOT_STRING",
+            )?;
+            Ok(BlockPayload::Paragraph { text })
+        }
+        "checklist" => {
+            enforce_closed_keys(
+                &object,
+                &["items", "kind"],
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_MISSING_KEY",
+            )?;
+            let items_value = object
+                .into_iter()
+                .find(|(k, _)| k == "items")
+                .map(|(_, v)| v)
+                .ok_or_else(|| {
+                    BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_MISSING_KEY",
+                    )
+                })?;
+            let items_array = expect_array(
+                items_value,
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_ITEMS_NOT_ARRAY",
+            )?;
+            let mut items: Vec<ChecklistItem> = Vec::with_capacity(items_array.len());
+            for item_value in items_array {
+                let item_object = expect_object(
+                    item_value,
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_ITEM_NOT_OBJECT",
+                )?;
+                enforce_closed_keys(
+                    &item_object,
+                    &["checked", "text"],
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_ITEM_UNKNOWN_KEY",
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_ITEM_MISSING_KEY",
+                )?;
+                let text = take_string(
+                    &item_object,
+                    "text",
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_ITEM_TEXT_NOT_STRING",
+                )?;
+                let checked = take_bool(
+                    &item_object,
+                    "checked",
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CHECKLIST_ITEM_CHECKED_NOT_BOOL",
+                )?;
+                items.push(ChecklistItem { text, checked });
+            }
+            Ok(BlockPayload::Checklist { items })
+        }
+        "code" => {
+            enforce_closed_keys(
+                &object,
+                &["kind", "language", "source"],
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CODE_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CODE_MISSING_KEY",
+            )?;
+            let language = take_optional_string(
+                &object,
+                "language",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CODE_LANGUAGE_NOT_STRING_OR_NULL",
+            )?;
+            let source = take_string(
+                &object,
+                "source",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_CODE_SOURCE_NOT_STRING",
+            )?;
+            Ok(BlockPayload::Code { language, source })
+        }
+        "table" => {
+            enforce_closed_keys(
+                &object,
+                &["alignments", "headers", "kind", "rows"],
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
+            )?;
+            let mut headers: Option<Vec<String>> = None;
+            let mut alignments: Option<Vec<TableAlignment>> = None;
+            let mut rows: Option<Vec<Vec<String>>> = None;
+            for (k, v) in object {
+                match k.as_str() {
+                    "headers" => {
+                        let array = expect_array(
+                            v,
+                            "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_HEADERS_NOT_ARRAY",
+                        )?;
+                        let mut parsed: Vec<String> = Vec::with_capacity(array.len());
+                        for header_value in array {
+                            match header_value {
+                                JsonValue::String(s) => parsed.push(s),
+                                _ => {
+                                    return Err(BlockDocumentError::new(
+                                        "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_HEADER_NOT_STRING",
+                                    ));
+                                }
+                            }
+                        }
+                        headers = Some(parsed);
+                    }
+                    "alignments" => {
+                        let array = expect_array(
+                            v,
+                            "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_ALIGNMENTS_NOT_ARRAY",
+                        )?;
+                        let mut parsed: Vec<TableAlignment> = Vec::with_capacity(array.len());
+                        for align_value in array {
+                            match align_value {
+                                JsonValue::String(s) => {
+                                    parsed.push(parse_canonical_table_alignment(&s)?);
+                                }
+                                _ => {
+                                    return Err(BlockDocumentError::new(
+                                        "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_ALIGNMENT_NOT_STRING",
+                                    ));
+                                }
+                            }
+                        }
+                        alignments = Some(parsed);
+                    }
+                    "rows" => {
+                        let array = expect_array(
+                            v,
+                            "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_ROWS_NOT_ARRAY",
+                        )?;
+                        let mut parsed: Vec<Vec<String>> = Vec::with_capacity(array.len());
+                        for row_value in array {
+                            let row_array = expect_array(
+                                row_value,
+                                "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_ROW_NOT_ARRAY",
+                            )?;
+                            let mut row_parsed: Vec<String> = Vec::with_capacity(row_array.len());
+                            for cell_value in row_array {
+                                match cell_value {
+                                    JsonValue::String(s) => row_parsed.push(s),
+                                    _ => {
+                                        return Err(BlockDocumentError::new(
+                                            "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_CELL_NOT_STRING",
+                                        ));
+                                    }
+                                }
+                            }
+                            parsed.push(row_parsed);
+                        }
+                        rows = Some(parsed);
+                    }
+                    _ => {}
+                }
+            }
+            let headers = headers.ok_or_else(|| {
+                BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
+                )
+            })?;
+            let alignments = alignments.ok_or_else(|| {
+                BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
+                )
+            })?;
+            let rows = rows.ok_or_else(|| {
+                BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
+                )
+            })?;
+            if alignments.len() != headers.len() {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_ALIGNMENT_WIDTH_MISMATCH",
+                ));
+            }
+            for row in &rows {
+                if row.len() != headers.len() {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_ROW_WIDTH_MISMATCH",
+                    ));
+                }
+            }
+            Ok(BlockPayload::Table {
+                headers,
+                alignments,
+                rows,
+            })
+        }
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_KIND_UNSUPPORTED",
+        )),
+    }
+}
+
+fn parse_canonical_privacy_class(text: &str) -> Result<PrivacyClass, BlockDocumentError> {
+    match text {
+        "course" => Ok(PrivacyClass::Course),
+        "student_private" => Ok(PrivacyClass::StudentPrivate),
+        "submission" => Ok(PrivacyClass::Submission),
+        "public_example_candidate" => Ok(PrivacyClass::PublicExampleCandidate),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_PRIVACY_CLASS_UNSUPPORTED",
+        )),
+    }
+}
+
+fn parse_canonical_validation_state(text: &str) -> Result<ValidationState, BlockDocumentError> {
+    match text {
+        "unchecked" => Ok(ValidationState::Unchecked),
+        "pass" => Ok(ValidationState::Pass),
+        "warning" => Ok(ValidationState::Warning),
+        "fail" => Ok(ValidationState::Fail),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_VALIDATION_STATE_UNSUPPORTED",
+        )),
+    }
+}
+
+fn parse_canonical_table_alignment(text: &str) -> Result<TableAlignment, BlockDocumentError> {
+    match text {
+        "left" => Ok(TableAlignment::Left),
+        "center" => Ok(TableAlignment::Center),
+        "right" => Ok(TableAlignment::Right),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC003_TABLE_ALIGNMENT_UNSUPPORTED",
+        )),
+    }
+}
+
+fn take_optional_string(
+    obj: &[(String, JsonValue)],
+    key: &str,
+    error_code: &str,
+) -> Result<Option<String>, BlockDocumentError> {
+    match obj.iter().find(|(k, _)| k == key).map(|(_, v)| v) {
+        Some(JsonValue::String(s)) => Ok(Some(s.clone())),
+        Some(JsonValue::Null) => Ok(None),
+        _ => Err(BlockDocumentError::new(error_code)),
+    }
 }
 
 fn enforce_closed_keys(
