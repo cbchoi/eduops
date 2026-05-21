@@ -631,7 +631,7 @@ QUEUE-REFILL-PREP-POST-M3-EDITOR-ADAPTER-BRIDGE-TC-001-FIXTURE-SOURCE-SPEC class
 
 NEXT: M3-EDITOR-ADAPTER-BRIDGE-TC-001-FIXTURE-SOURCE-SPEC-STD-RTM-REFINEMENT-PREP
 
-DOWNSTREAM-EXPANSION-POST-TC-001-FIXTURE-SOURCE-SPEC complete at `pending commit`: user requested expansion. Added downstream pending rows after the existing STD/RTM refinement queue: TC-001 fixture JSON artifact PREP/GATE, TC-001 canonical node export RED/GREEN T1/GATE, and post-TC-001 queue-refill. The active NEXT remains the prerequisite STD/RTM refinement PREP; fixture JSON and Rust RED/GREEN rows remain pending until the trace refinement gate passes. Boundaries preserved: no editor runtime adoption, no package install, no real IME/Tauri/desktop launch, no credential/network/remote/GitHub action, and no DEMO-1 claim.
+DOWNSTREAM-EXPANSION-POST-TC-001-FIXTURE-SOURCE-SPEC complete at `280ff4e`: user requested expansion. Added downstream pending rows after the existing STD/RTM refinement queue: TC-001 fixture JSON artifact PREP/GATE, TC-001 canonical node export RED/GREEN T1/GATE, and post-TC-001 queue-refill. The active NEXT remains the prerequisite STD/RTM refinement PREP; fixture JSON and Rust RED/GREEN rows remain pending until the trace refinement gate passes. Boundaries preserved: no editor runtime adoption, no package install, no real IME/Tauri/desktop launch, no credential/network/remote/GitHub action, and no DEMO-1 claim.
 ```
 
 Ralph shall not begin M1A until M1 gate passes. Ralph shall not begin M2 until M1A gate passes or the user explicitly authorizes proceeding with the M1A full gate still open. M7 may begin only after M2 credential-reference behavior is accepted and remains clone-only unless a later live gate is explicitly approved.
