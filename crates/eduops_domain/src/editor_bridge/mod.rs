@@ -135,6 +135,231 @@ pub fn project_fixture_json(json: &str) -> Result<BlockDocument, BlockDocumentEr
     })
 }
 
+/// Exports a canonical `BlockDocument` into the closed-key toolkit-neutral
+/// fixture editor-state JSON shape for `TC-M3-EDITOR-BRIDGE-002`.
+pub fn export_block_document_to_fixture_json(
+    document: &BlockDocument,
+) -> Result<String, BlockDocumentError> {
+    let mut keyed_blocks: Vec<(&str, &EditorBlock)> = document
+        .blocks
+        .iter()
+        .map(|block| (block.order_key.as_str(), block))
+        .collect();
+    keyed_blocks.sort_by(|left, right| left.0.cmp(right.0));
+
+    let mut out = String::new();
+    out.push_str("{\n");
+    out.push_str("  \"document_id\": ");
+    push_json_string(&mut out, &document.document_id);
+    out.push_str(",\n");
+    out.push_str("  \"editor_kind\": \"fixture-toolkit-neutral\",\n");
+    out.push_str("  \"nodes\": [\n");
+    for (index, (_, block)) in keyed_blocks.iter().enumerate() {
+        push_exported_block(&mut out, block)?;
+        if index + 1 != keyed_blocks.len() {
+            out.push(',');
+        }
+        out.push('\n');
+    }
+    out.push_str("  ],\n");
+    out.push_str("  \"schema_version\": \"0.1.0\"\n");
+    out.push_str("}\n");
+    Ok(out)
+}
+
+fn push_exported_block(out: &mut String, block: &EditorBlock) -> Result<(), BlockDocumentError> {
+    match &block.payload {
+        BlockPayload::Heading { text } => {
+            let level = heading_level(&block.role)?;
+            out.push_str("    {\n");
+            push_named_string(out, 6, "block_id", &block.block_id, true);
+            push_named_literal(out, 6, "kind", "\"heading\"", true);
+            push_named_literal(out, 6, "level", &level.to_string(), true);
+            push_named_string(out, 6, "order_key", &block.order_key, true);
+            push_named_string(out, 6, "text", text, false);
+            out.push_str("\n    }");
+        }
+        BlockPayload::Paragraph { text } => {
+            out.push_str("    {\n");
+            push_named_string(out, 6, "block_id", &block.block_id, true);
+            push_named_literal(out, 6, "kind", "\"paragraph\"", true);
+            push_named_string(out, 6, "order_key", &block.order_key, true);
+            push_named_string(out, 6, "text", text, false);
+            out.push_str("\n    }");
+        }
+        BlockPayload::Checklist { items } => {
+            out.push_str("    {\n");
+            push_named_string(out, 6, "block_id", &block.block_id, true);
+            out.push_str("      \"items\": [\n");
+            for (index, item) in items.iter().enumerate() {
+                out.push_str("        {\n");
+                push_named_literal(out, 10, "checked", bool_literal(item.checked), true);
+                // TC-002 v0.1 exports canonical fields only; checklist indentation
+                // is not persisted by `ChecklistItem`, so the fixture shape is
+                // deterministically normalized to top-level items.
+                push_named_literal(out, 10, "indent", "0", true);
+                push_named_string(out, 10, "order_key", &zero_padded_order_key(index), true);
+                push_named_string(out, 10, "text", &item.text, false);
+                out.push_str("\n        }");
+                if index + 1 != items.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str("      ],\n");
+            push_named_literal(out, 6, "kind", "\"checklist\"", true);
+            push_named_string(out, 6, "order_key", &block.order_key, false);
+            out.push_str("\n    }");
+        }
+        BlockPayload::Code { language, source } => {
+            if source.contains('\r') {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_EXPORT_CODE_SOURCE_CONTAINS_CR",
+                ));
+            }
+            out.push_str("    {\n");
+            push_named_string(out, 6, "block_id", &block.block_id, true);
+            push_named_literal(out, 6, "kind", "\"code\"", true);
+            push_named_string(
+                out,
+                6,
+                "language",
+                language.as_deref().unwrap_or("text"),
+                true,
+            );
+            out.push_str("      \"lines\": [\n");
+            let lines: Vec<&str> = source.split('\n').collect();
+            for (index, line) in lines.iter().enumerate() {
+                out.push_str("        ");
+                push_json_string(out, line);
+                if index + 1 != lines.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str("      ],\n");
+            push_named_string(out, 6, "order_key", &block.order_key, false);
+            out.push_str("\n    }");
+        }
+        BlockPayload::Table { headers, rows, .. } => {
+            out.push_str("    {\n");
+            push_named_string(out, 6, "block_id", &block.block_id, true);
+            out.push_str("      \"body_rows\": [\n");
+            for (row_index, row) in rows.iter().enumerate() {
+                if row.len() != headers.len() {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_EXPORT_TABLE_ROW_WIDTH_MISMATCH",
+                    ));
+                }
+                out.push_str("        {\n");
+                out.push_str("          \"cells\": [\n");
+                for (cell_index, cell) in row.iter().enumerate() {
+                    out.push_str("            ");
+                    push_json_string(out, cell);
+                    if cell_index + 1 != row.len() {
+                        out.push(',');
+                    }
+                    out.push('\n');
+                }
+                out.push_str("          ],\n");
+                push_named_string(
+                    out,
+                    10,
+                    "order_key",
+                    &zero_padded_order_key(row_index),
+                    false,
+                );
+                out.push_str("\n        }");
+                if row_index + 1 != rows.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str("      ],\n");
+            out.push_str("      \"header_row\": [\n");
+            for (index, header) in headers.iter().enumerate() {
+                out.push_str("        ");
+                push_json_string(out, header);
+                if index + 1 != headers.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            out.push_str("      ],\n");
+            push_named_literal(out, 6, "kind", "\"table\"", true);
+            push_named_string(out, 6, "order_key", &block.order_key, false);
+            out.push_str("\n    }");
+        }
+    }
+    Ok(())
+}
+
+fn heading_level(role: &str) -> Result<u8, BlockDocumentError> {
+    let raw = role
+        .strip_prefix("heading-")
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_EXPORT_HEADING_ROLE_INVALID"))?;
+    let level = raw
+        .parse::<u8>()
+        .map_err(|_| BlockDocumentError::new("M3_EDITOR_BRIDGE_EXPORT_HEADING_ROLE_INVALID"))?;
+    if !(1..=6).contains(&level) {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_EXPORT_HEADING_ROLE_OUT_OF_RANGE",
+        ));
+    }
+    Ok(level)
+}
+
+fn zero_padded_order_key(index: usize) -> String {
+    format!("{:04}", index + 1)
+}
+
+fn bool_literal(value: bool) -> &'static str {
+    if value { "true" } else { "false" }
+}
+
+fn push_named_string(out: &mut String, indent: usize, key: &str, value: &str, comma: bool) {
+    out.push_str(&" ".repeat(indent));
+    push_json_string(out, key);
+    out.push_str(": ");
+    push_json_string(out, value);
+    if comma {
+        out.push(',');
+    }
+    out.push('\n');
+}
+
+fn push_named_literal(out: &mut String, indent: usize, key: &str, value: &str, comma: bool) {
+    out.push_str(&" ".repeat(indent));
+    push_json_string(out, key);
+    out.push_str(": ");
+    out.push_str(value);
+    if comma {
+        out.push(',');
+    }
+    out.push('\n');
+}
+
+fn push_json_string(out: &mut String, value: &str) {
+    out.push('"');
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0C}' => out.push_str("\\f"),
+            c if c <= '\u{1F}' => {
+                out.push_str("\\u");
+                out.push_str(&format!("{:04X}", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
 fn project_heading_node(node: Vec<(String, JsonValue)>) -> Result<EditorBlock, BlockDocumentError> {
     enforce_closed_keys(
         &node,
