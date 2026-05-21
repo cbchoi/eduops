@@ -193,6 +193,12 @@ Human approval is required only for authority-boundary crossings:
 9. success likelihood below the configured threshold after local-safe recovery;
 10. no safe next task can be derived from existing controlled anchors.
 
+### Approval minimization rule
+
+Do not ask for human approval merely because the next step is a GREEN implementation after an accepted RED test, documentation/control work, queue-refill PREP, milestone PREP/GATE bookkeeping, local validation, local commit, or a normal push that the repository policy already permits. Treat an explicit user request to run, continue, execute RLOO/Ralph, resolve blockers, or proceed with the current milestone as authorization for the local-safe envelope above unless the user states a narrower limit. If controlled anchors already define the behavior and the action stays inside local files, fixture/local-only implementation, local tests, local commits, and permitted repository synchronization, continue without another approval prompt.
+
+When scope is uncertain, first narrow the work to the safest local documentation/control or fixture-local PREP/RED/GREEN slice and continue. Ask the user only when the next required action actually crosses one of the authority boundaries listed above, when controlled anchors conflict, when unrelated dirty state would be overwritten, when required human-only evidence/attestation is needed, or when queue-refill finds no safe local continuation.
+
 Queue-end is not sufficient reason to stop. If the current queue is empty, RLOO must run a queue-refill checkpoint before stopping. The refill checkpoint must inspect milestones, requirements, RTM, STD, design docs, blockers, evidence summaries, current code/tests, Git state, and reflection log, then either add the next safe PREP/RED/GREEN/GATE rows or record why no safe local continuation exists.
 
 
