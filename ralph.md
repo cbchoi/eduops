@@ -8123,7 +8123,7 @@ Reflection result:
 Resume checkpoint:
 - Current HEAD before this commit: `47586c6 docs: reconcile post-TC-003-STD-RTM-refinement checkpoint hash`.
 - Working tree before this commit: clean.
-- Current in-progress task: TC-003 derivation T1 RED→GREEN complete; GATE acceptance recorded inline; commit pending.
+- Current in-progress task: TC-003 derivation T1 RED→GREEN complete; GATE acceptance recorded inline; committed at `e58b238`.
 - RED observed: `unresolved import derive_journal_operations_from_fixture_json` (E0432) on first focused-test run.
 - GREEN observed: 5/5 focused cases pass; full eduops_domain regression clean; workspace tests clean; `npm run m0:check` clean; security scan clean.
 - Quality gate status: pass.
