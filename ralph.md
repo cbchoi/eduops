@@ -8084,7 +8084,7 @@ Reflection result:
 Resume checkpoint:
 - Current HEAD before this commit: `1c0ba75 docs: reconcile post-TC-003-fixture-source-spec queue-refill checkpoint hash`.
 - Working tree before this commit: clean.
-- Current in-progress task: STD-RTM-REFINEMENT-PREP done; inline GATE acceptance recorded; commit pending.
+- Current in-progress task: STD-RTM-REFINEMENT-PREP done; inline GATE acceptance recorded; committed at `de48e53`.
 - RED observed: N/A (docs/control increment).
 - GREEN observed: `npm run m0:check` clean; `git diff --check` clean; link/hash spot checks pass.
 - Quality gate status: pass.
