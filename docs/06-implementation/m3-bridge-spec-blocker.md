@@ -2,7 +2,7 @@
 title: M3 Editor Adapter Bridge Specification Gap Closure
 document_id: EDUOPS-M3-BRIDGE-SPEC-BLOCKER
 version: 0.1.0
-status: blocker-recorded
+status: superseded-for-local-safe-spec-authoring
 date: 2026-05-15
 owner: develop
 quality_context: ISO 9001 draft documented information
@@ -99,6 +99,10 @@ Recording the gap as a controlled blocker preserves traceability without overcla
 | Editor stack candidates | [Editor stack trade study](../02-design-planning/editor-stack-trade-study.md) |
 | Korean IME contract | [Korean text handling profile](../02-design-planning/korean-text-handling-profile.md) |
 
-## 7. Non-claims
+## 7. Supersession notice
+
+`EDUOPS-DEC-067` supersedes this blocker only for local-safe authoring of `docs/02-design-planning/editor-adapter-bridge-specification.md`. The original non-claim boundary remains active for editor runtime adoption, dependency installation, live UI integration, desktop launch evidence, DEMO-1 claims, and any non-fixture/user-data mutation.
+
+## 8. Non-claims
 
 This document does not author the editor adapter bridge specification, select an editor toolkit, accept any Korean IME composition contract, or close the editor adapter bridge gap. It records the deferral and constrains the M3 gate scope so the canonical document path can be accepted on its own merits.
