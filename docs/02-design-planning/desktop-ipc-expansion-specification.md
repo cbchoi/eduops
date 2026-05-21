@@ -1,9 +1,9 @@
 ---
 title: Desktop IPC Expansion Specification
 document_id: EDUOPS-DESKTOP-IPC-EXPANSION-SPECIFICATION
-version: 0.1.0
+version: 0.2.0
 status: accepted
-date: 2026-05-20
+date: 2026-05-21
 owner: develop
 quality_context: ISO 9001 draft documented information
 traceability:
@@ -311,3 +311,31 @@ Acceptance of this specification means:
   four-class closed source-data set, §7 non-claim block, §8
   authorized future rows, §9 cross-references, §10 acceptance
   boundary.
+- **v0.2.0 (2026-05-21):** controlled `version` bump per §8 row 4
+  documenting completion of §8 row 1 (fixture-local handler
+  implementation), row 2 (Tauri wiring), and row 3 (STD/RTM addenda)
+  for all five §3 commands. `query_app_metadata` library handler at
+  `ef9fe0f` plus Tauri wiring at `3770706`; `query_runtime_environment`
+  library handler at `1dc9999` plus Tauri wiring at `6f5b17c`;
+  `query_d6_evidence_template_shape` library handler at `3cba516` plus
+  Tauri wiring at `a910439`; `query_fixture_corpus_index` library
+  handler at `722f15f` plus Tauri wiring at `23fd157` (sourced from
+  the controlled precomputed manifest at `de537ab` per the Desktop
+  Fixture Corpus Manifest Specification v0.1.0 at `ebf9df1`);
+  `query_slice_a_evidence_summary` library handler at `1bea58b` plus
+  Tauri wiring at `5d1032a` (sourced from the working-copy single
+  fixed-path read per the Desktop SLICE-A Evidence Summary Source
+  Specification v0.1.0 at `e531721`). STD addendum rows
+  `STD-MB-DESKTOP-IPC-QUERY-APP-METADATA-001`,
+  `STD-MB-DESKTOP-IPC-QUERY-RUNTIME-ENVIRONMENT-001`,
+  `STD-MB-DESKTOP-IPC-QUERY-D6-EVIDENCE-TEMPLATE-SHAPE-001`,
+  `STD-MB-DESKTOP-IPC-QUERY-FIXTURE-CORPUS-INDEX-001`, and
+  `STD-MB-DESKTOP-IPC-QUERY-SLICE-A-EVIDENCE-SUMMARY-001` plus the
+  corresponding MB-DESKTOP RTM addendum paragraphs trace every command
+  pair to `EDUOPS-FR-002` / `EDUOPS-NFR-004` / `EDUOPS-NFR-013` /
+  `EDUOPS-NFR-035`. The §3 closed surface, §4 envelope contract, §5
+  fail-closed denial-code set, §6 closed source-data set, and §7
+  non-claim block remain unchanged from v0.1.0; no source file
+  modified by this version bump; no Cargo dependency added; no host
+  runtime install authorized; no real Tauri runtime invocation; no
+  real desktop launch; no installer publication; no DEMO-1 claim.
