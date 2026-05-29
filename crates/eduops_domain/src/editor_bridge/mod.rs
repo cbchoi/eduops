@@ -2389,3 +2389,352 @@ fn parse_tc005_owner_scope(text: &str) -> Result<OwnerScope, BlockDocumentError>
         )),
     }
 }
+
+/// A single rejected operation candidate recorded during rollback derivation
+/// per the TC-006 fixture source contract §4.2. Rejected candidates are never
+/// applied to the rendered revision and never journal-appended (bridge §10).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RejectedOperation {
+    pub op_id: String,
+    pub rejection_rule_id: String,
+    pub severity: ValidationSeverity,
+}
+
+/// The deterministic outcome of a fixture-local rollback scenario per the TC-006
+/// fixture source contract §4. `rendered_revision` is the canonical block
+/// snapshot of the last accepted revision (the base blocks plus exactly the
+/// accepted candidates applied in order); rejected candidates appear in
+/// `rejected_operations` only and never in `rendered_revision` or
+/// `journal_appended_op_ids`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RollbackOutcome {
+    pub document_id: String,
+    pub base_revision_id: String,
+    pub rendered_revision: Vec<EditorBlock>,
+    pub rejected_operations: Vec<RejectedOperation>,
+    pub transient_state_discarded: bool,
+    pub journal_appended_op_ids: Vec<String>,
+}
+
+/// Derives a rollback outcome from a toolkit-neutral fixture rollback-scenario
+/// document per the bridge specification §10 error/rollback model and the §12
+/// anchor `TC-M3-EDITOR-BRIDGE-006`: a rejected operation re-renders from the
+/// last accepted canonical revision, the rejected candidate is never appended
+/// to the journal, and the canonical snapshot is not mutated for it.
+///
+/// Accepted candidates are applied in order to the base block snapshot; a
+/// rejected candidate is recorded but not applied. Structural fixture-authoring
+/// problems (unknown/missing keys, wrong verdict token, accept/reject vs
+/// rejection_rule_id inconsistency, duplicate ids) return `Err`. The function is
+/// pure and dependency-free and does not modify any canonical type.
+pub fn derive_rollback_outcome_from_fixture_json(
+    json: &str,
+) -> Result<RollbackOutcome, BlockDocumentError> {
+    let value = parse_json(json)?;
+    let envelope = expect_object(value, "M3_EDITOR_BRIDGE_TC006_ENVELOPE_NOT_OBJECT")?;
+
+    enforce_closed_keys(
+        &envelope,
+        &[
+            "base_blocks",
+            "base_revision_id",
+            "document_id",
+            "editor_kind",
+            "operations",
+            "owner_scope",
+            "schema_version",
+        ],
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_MISSING_KEY",
+    )?;
+
+    let base_revision_id = take_string(
+        &envelope,
+        "base_revision_id",
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_BASE_REVISION_ID_NOT_STRING",
+    )?;
+    if base_revision_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC006_ENVELOPE_BASE_REVISION_ID_EMPTY",
+        ));
+    }
+    let document_id = take_string(
+        &envelope,
+        "document_id",
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_DOCUMENT_ID_NOT_STRING",
+    )?;
+    if document_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC006_ENVELOPE_DOCUMENT_ID_EMPTY",
+        ));
+    }
+    let editor_kind = take_string(
+        &envelope,
+        "editor_kind",
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_EDITOR_KIND_NOT_STRING",
+    )?;
+    if editor_kind != EXPECTED_EDITOR_KIND {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC006_ENVELOPE_EDITOR_KIND_UNSUPPORTED",
+        ));
+    }
+    let owner_scope_text = take_string(
+        &envelope,
+        "owner_scope",
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_OWNER_SCOPE_NOT_STRING",
+    )?;
+    parse_tc006_owner_scope(&owner_scope_text)?;
+    let schema_version = take_string(
+        &envelope,
+        "schema_version",
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_SCHEMA_VERSION_NOT_STRING",
+    )?;
+    if schema_version != BLOCK_SCHEMA_VERSION {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC006_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED",
+        ));
+    }
+
+    // Build the base canonical block snapshot (the last persisted accepted
+    // revision) from `base_blocks`.
+    let base_blocks_value = envelope
+        .iter()
+        .find(|(k, _)| k == "base_blocks")
+        .map(|(_, v)| v.clone())
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_ENVELOPE_MISSING_KEY"))?;
+    let base_blocks_array = expect_array(
+        base_blocks_value,
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_BASE_BLOCKS_NOT_ARRAY",
+    )?;
+    let mut rendered: Vec<EditorBlock> = Vec::with_capacity(base_blocks_array.len());
+    let mut base_block_ids: BTreeSet<String> = BTreeSet::new();
+    for block_value in base_blocks_array.into_iter() {
+        let block_object = expect_object(block_value, "M3_EDITOR_BRIDGE_TC006_BASE_BLOCK_NOT_OBJECT")?;
+        let block = parse_canonical_editor_block(block_object)?;
+        if !base_block_ids.insert(block.block_id.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC006_BASE_BLOCK_ID_DUPLICATE",
+            ));
+        }
+        rendered.push(block);
+    }
+
+    let operations_value = envelope
+        .into_iter()
+        .find(|(k, _)| k == "operations")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_ENVELOPE_MISSING_KEY"))?;
+    let operations_array = expect_array(
+        operations_value,
+        "M3_EDITOR_BRIDGE_TC006_ENVELOPE_OPERATIONS_NOT_ARRAY",
+    )?;
+
+    let mut rejected_operations: Vec<RejectedOperation> = Vec::new();
+    let mut journal_appended_op_ids: Vec<String> = Vec::new();
+    let mut seen_op_ids: BTreeSet<String> = BTreeSet::new();
+
+    for op_value in operations_array.into_iter() {
+        let op_object = expect_object(op_value, "M3_EDITOR_BRIDGE_TC006_OPERATION_NOT_OBJECT")?;
+        enforce_closed_keys(
+            &op_object,
+            &["expected_verdict", "op_id", "operation", "rejection_rule_id"],
+            "M3_EDITOR_BRIDGE_TC006_OPERATION_UNKNOWN_KEY",
+            "M3_EDITOR_BRIDGE_TC006_OPERATION_MISSING_KEY",
+        )?;
+        let op_id = take_string(
+            &op_object,
+            "op_id",
+            "M3_EDITOR_BRIDGE_TC006_OPERATION_OP_ID_NOT_STRING",
+        )?;
+        if op_id.is_empty() {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC006_OPERATION_OP_ID_EMPTY",
+            ));
+        }
+        if !seen_op_ids.insert(op_id.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC006_OPERATION_OP_ID_DUPLICATE",
+            ));
+        }
+        let expected_verdict = take_string(
+            &op_object,
+            "expected_verdict",
+            "M3_EDITOR_BRIDGE_TC006_OPERATION_EXPECTED_VERDICT_NOT_STRING",
+        )?;
+        let rejection_rule_id = take_optional_string(
+            &op_object,
+            "rejection_rule_id",
+            "M3_EDITOR_BRIDGE_TC006_OPERATION_REJECTION_RULE_ID_NOT_STRING_OR_NULL",
+        )?;
+        let operation_value = op_object
+            .into_iter()
+            .find(|(k, _)| k == "operation")
+            .map(|(_, v)| v)
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_OPERATION_MISSING_KEY"))?;
+
+        match expected_verdict.as_str() {
+            "accept" => {
+                if rejection_rule_id.is_some() {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC006_OPERATION_ACCEPT_HAS_REJECTION_RULE_ID",
+                    ));
+                }
+                let kind = parse_tc006_operation(operation_value)?;
+                apply_accepted_operation(&mut rendered, kind)?;
+                journal_appended_op_ids.push(op_id);
+            }
+            "reject" => {
+                let rule = rejection_rule_id.ok_or_else(|| {
+                    BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_OPERATION_REJECT_MISSING_RULE_ID")
+                })?;
+                if rule.is_empty() {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC006_OPERATION_REJECT_RULE_ID_EMPTY",
+                    ));
+                }
+                // The candidate must still be a structurally known operation so the
+                // fixture is well-formed, but it is not applied and not journal-appended.
+                parse_tc006_operation(operation_value)?;
+                rejected_operations.push(RejectedOperation {
+                    op_id,
+                    rejection_rule_id: rule,
+                    severity: ValidationSeverity::Error,
+                });
+            }
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC006_OPERATION_EXPECTED_VERDICT_UNSUPPORTED",
+                ));
+            }
+        }
+    }
+
+    let transient_state_discarded = !rejected_operations.is_empty();
+
+    Ok(RollbackOutcome {
+        document_id,
+        base_revision_id,
+        rendered_revision: rendered,
+        rejected_operations,
+        transient_state_discarded,
+        journal_appended_op_ids,
+    })
+}
+
+fn parse_tc006_owner_scope(text: &str) -> Result<OwnerScope, BlockDocumentError> {
+    match text {
+        "workspace" => Ok(OwnerScope::Workspace),
+        "assignment" => Ok(OwnerScope::Assignment),
+        "knowledge" => Ok(OwnerScope::Knowledge),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC006_ENVELOPE_OWNER_SCOPE_UNSUPPORTED",
+        )),
+    }
+}
+
+fn parse_tc006_operation(value: JsonValue) -> Result<EditOperationKind, BlockDocumentError> {
+    let object = expect_object(value, "M3_EDITOR_BRIDGE_TC006_OPERATION_OPERATION_NOT_OBJECT")?;
+    let kind = take_string(&object, "kind", "M3_EDITOR_BRIDGE_TC006_OPERATION_KIND_NOT_STRING")?;
+    match kind.as_str() {
+        "insert_block" => {
+            enforce_closed_keys(
+                &object,
+                &["block", "kind"],
+                "M3_EDITOR_BRIDGE_TC006_INSERT_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC006_INSERT_MISSING_KEY",
+            )?;
+            let block_value = object
+                .into_iter()
+                .find(|(k, _)| k == "block")
+                .map(|(_, v)| v)
+                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_INSERT_MISSING_KEY"))?;
+            let block_object =
+                expect_object(block_value, "M3_EDITOR_BRIDGE_TC006_INSERT_BLOCK_NOT_OBJECT")?;
+            let block = parse_canonical_editor_block(block_object)?;
+            Ok(EditOperationKind::InsertBlock { block })
+        }
+        "update_block" => {
+            enforce_closed_keys(
+                &object,
+                &["block_id", "kind", "payload"],
+                "M3_EDITOR_BRIDGE_TC006_UPDATE_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC006_UPDATE_MISSING_KEY",
+            )?;
+            let block_id = take_string(
+                &object,
+                "block_id",
+                "M3_EDITOR_BRIDGE_TC006_UPDATE_BLOCK_ID_NOT_STRING",
+            )?;
+            if block_id.is_empty() {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC006_UPDATE_BLOCK_ID_EMPTY",
+                ));
+            }
+            let payload_value = object
+                .into_iter()
+                .find(|(k, _)| k == "payload")
+                .map(|(_, v)| v)
+                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_UPDATE_MISSING_KEY"))?;
+            let payload_object =
+                expect_object(payload_value, "M3_EDITOR_BRIDGE_TC006_UPDATE_PAYLOAD_NOT_OBJECT")?;
+            let payload = parse_canonical_block_payload(payload_object)?;
+            Ok(EditOperationKind::UpdateBlock { block_id, payload })
+        }
+        "delete_block" => {
+            enforce_closed_keys(
+                &object,
+                &["block_id", "kind"],
+                "M3_EDITOR_BRIDGE_TC006_DELETE_UNKNOWN_KEY",
+                "M3_EDITOR_BRIDGE_TC006_DELETE_MISSING_KEY",
+            )?;
+            let block_id = take_string(
+                &object,
+                "block_id",
+                "M3_EDITOR_BRIDGE_TC006_DELETE_BLOCK_ID_NOT_STRING",
+            )?;
+            if block_id.is_empty() {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC006_DELETE_BLOCK_ID_EMPTY",
+                ));
+            }
+            Ok(EditOperationKind::DeleteBlock { block_id })
+        }
+        "move_block" | "attach_asset" | "validate_block" | "bind_export" => Err(
+            BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_OPERATION_KIND_DEFERRED"),
+        ),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC006_OPERATION_KIND_UNSUPPORTED",
+        )),
+    }
+}
+
+fn apply_accepted_operation(
+    blocks: &mut Vec<EditorBlock>,
+    kind: EditOperationKind,
+) -> Result<(), BlockDocumentError> {
+    match kind {
+        EditOperationKind::InsertBlock { block } => {
+            if blocks.iter().any(|b| b.block_id == block.block_id) {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC006_APPLY_DUPLICATE_INSERT",
+                ));
+            }
+            blocks.push(block);
+        }
+        EditOperationKind::UpdateBlock { block_id, payload } => {
+            let target = blocks
+                .iter_mut()
+                .find(|b| b.block_id == block_id)
+                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_APPLY_UNKNOWN_BLOCK"))?;
+            target.payload = payload;
+        }
+        EditOperationKind::DeleteBlock { block_id } => {
+            let position = blocks
+                .iter()
+                .position(|b| b.block_id == block_id)
+                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_APPLY_UNKNOWN_BLOCK"))?;
+            blocks.remove(position);
+        }
+    }
+    Ok(())
+}
