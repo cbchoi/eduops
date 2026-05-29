@@ -965,6 +965,449 @@ fn parse_tc003_path_scope(text: &str) -> Result<OwnerScope, BlockDocumentError> 
     }
 }
 
+/// One semantic undo boundary tied to a committed composition update per
+/// [Editor Adapter Bridge TC-004 Fixture Source Contract Specification] §5.4.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UndoGroupObservation {
+    /// The `event_id` of the `undo_request` event that triggered the grouping.
+    pub undo_event_id: String,
+    /// The `op_id` of the committed update operation this undo collapses.
+    pub target_op_id: String,
+}
+
+/// Deterministic fixture-local outcome of a toolkit-neutral Korean IME
+/// composition session per
+/// [Editor Adapter Bridge TC-004 Fixture Source Contract Specification] §5.
+///
+/// This is a pure data summary: no canonical materialization, no journal write,
+/// no `.eduops.json`/Markdown/manifest output, no OS IME capture, and no editor
+/// runtime is involved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KoreanCompositionOutcome {
+    /// The target document identifier from the envelope.
+    pub document_id: String,
+    /// The composing block identifier from `initial_block`.
+    pub block_id: String,
+    /// `event_id`s of `autosave_tick` events suppressed because they occurred
+    /// inside an open composition window per §5.3.
+    pub suppressed_autosave_event_ids: Vec<String>,
+    /// At most one canonical `EditOperationKind::UpdateBlock` candidate per
+    /// text-changing `composition_end` per §5.2.
+    pub operation_candidates: Vec<EditOperation>,
+    /// `event_id`s of `composition_end` events whose final NFC text matched the
+    /// current canonical text and therefore emitted no candidate per §5.2.
+    pub no_op_composition_end_event_ids: Vec<String>,
+    /// Undo groupings, one per `undo_request` following a committed composition
+    /// per §5.4.
+    pub undo_groups: Vec<UndoGroupObservation>,
+}
+
+/// Derives the fixture-local Korean composition suppression outcome from a
+/// toolkit-neutral composition-session JSON fixture per
+/// [Editor Adapter Bridge TC-004 Fixture Source Contract Specification] §5.
+///
+/// Composition-start/update events and in-window autosave ticks emit no
+/// candidate; a text-changing composition-end emits exactly one canonical
+/// `UpdateBlock` candidate; an undo-request after a committed composition is
+/// modeled as one semantic undo boundary. The function is pure and
+/// dependency-free; it does not modify the canonical journal contract.
+pub fn derive_korean_composition_outcome_from_fixture_json(
+    json: &str,
+) -> Result<KoreanCompositionOutcome, BlockDocumentError> {
+    let value = parse_json(json)?;
+    let envelope = expect_object(value, "M3_EDITOR_BRIDGE_TC004_ENVELOPE_NOT_OBJECT")?;
+
+    enforce_closed_keys(
+        &envelope,
+        &[
+            "actor_id",
+            "base_revision_id",
+            "document_id",
+            "editor_kind",
+            "events",
+            "initial_block",
+            "path_scope",
+            "schema_version",
+        ],
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_MISSING_KEY",
+    )?;
+
+    let actor_id = take_string(
+        &envelope,
+        "actor_id",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_ACTOR_ID_NOT_STRING",
+    )?;
+    if actor_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_ENVELOPE_ACTOR_ID_EMPTY",
+        ));
+    }
+    let base_revision_id = take_string(
+        &envelope,
+        "base_revision_id",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_BASE_REVISION_ID_NOT_STRING",
+    )?;
+    let document_id = take_string(
+        &envelope,
+        "document_id",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_DOCUMENT_ID_NOT_STRING",
+    )?;
+    if document_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_ENVELOPE_DOCUMENT_ID_EMPTY",
+        ));
+    }
+    let editor_kind = take_string(
+        &envelope,
+        "editor_kind",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_EDITOR_KIND_NOT_STRING",
+    )?;
+    if editor_kind != EXPECTED_EDITOR_KIND {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_ENVELOPE_EDITOR_KIND_UNSUPPORTED",
+        ));
+    }
+    let path_scope_text = take_string(
+        &envelope,
+        "path_scope",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_PATH_SCOPE_NOT_STRING",
+    )?;
+    let path_scope = parse_tc004_path_scope(&path_scope_text)?;
+    let schema_version = take_string(
+        &envelope,
+        "schema_version",
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_SCHEMA_VERSION_NOT_STRING",
+    )?;
+    if schema_version != EXPECTED_SCHEMA_VERSION {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED",
+        ));
+    }
+
+    let initial_block_value = envelope
+        .iter()
+        .find(|(k, _)| k == "initial_block")
+        .map(|(_, v)| v.clone())
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC004_ENVELOPE_MISSING_KEY"))?;
+    let initial_block_object = expect_object(
+        initial_block_value,
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_NOT_OBJECT",
+    )?;
+    let (block_id, initial_text) = parse_tc004_initial_block(initial_block_object)?;
+
+    let events_value = envelope
+        .into_iter()
+        .find(|(k, _)| k == "events")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC004_ENVELOPE_MISSING_KEY"))?;
+    let events_array = expect_array(events_value, "M3_EDITOR_BRIDGE_TC004_ENVELOPE_EVENTS_NOT_ARRAY")?;
+
+    let mut composing = false;
+    let mut current_canonical_text = initial_text;
+    let mut current_base_revision = base_revision_id;
+    let mut suppressed_autosave_event_ids: Vec<String> = Vec::new();
+    let mut operation_candidates: Vec<EditOperation> = Vec::new();
+    let mut no_op_composition_end_event_ids: Vec<String> = Vec::new();
+    let mut undo_groups: Vec<UndoGroupObservation> = Vec::new();
+    let mut last_committed_op_id: Option<String> = None;
+    let mut seen_event_ids: BTreeSet<String> = BTreeSet::new();
+
+    for (index, event_value) in events_array.into_iter().enumerate() {
+        let event = expect_object(event_value, "M3_EDITOR_BRIDGE_TC004_EVENT_NOT_OBJECT")?;
+        enforce_closed_keys(
+            &event,
+            &[
+                "event_id",
+                "kind",
+                "partial_text",
+                "selection_anchor",
+                "selection_focus",
+                "sequence_index",
+                "timestamp",
+            ],
+            "M3_EDITOR_BRIDGE_TC004_EVENT_UNKNOWN_KEY",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_MISSING_KEY",
+        )?;
+
+        let event_id = take_string(
+            &event,
+            "event_id",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_EVENT_ID_NOT_STRING",
+        )?;
+        if event_id.is_empty() {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC004_EVENT_EVENT_ID_EMPTY",
+            ));
+        }
+        if !seen_event_ids.insert(event_id.clone()) {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC004_EVENT_EVENT_ID_DUPLICATE",
+            ));
+        }
+        let kind = take_string(&event, "kind", "M3_EDITOR_BRIDGE_TC004_EVENT_KIND_NOT_STRING")?;
+        let partial_text = take_optional_string(
+            &event,
+            "partial_text",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_PARTIAL_TEXT_NOT_STRING_OR_NULL",
+        )?;
+        let selection_anchor = take_u64(
+            &event,
+            "selection_anchor",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_SELECTION_ANCHOR_NOT_INT",
+        )?;
+        let selection_focus = take_u64(
+            &event,
+            "selection_focus",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_SELECTION_FOCUS_NOT_INT",
+        )?;
+        if selection_focus < selection_anchor {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC004_EVENT_SELECTION_RANGE_INVALID",
+            ));
+        }
+        let sequence_index = take_u64(
+            &event,
+            "sequence_index",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_SEQUENCE_INDEX_NOT_INT",
+        )?;
+        if sequence_index as usize != index {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC004_EVENT_SEQUENCE_INDEX_GAP_OR_OUT_OF_ORDER",
+            ));
+        }
+        let timestamp = take_string(
+            &event,
+            "timestamp",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_TIMESTAMP_NOT_STRING",
+        )?;
+
+        match kind.as_str() {
+            "composition_start" => {
+                let _final = require_composition_partial_text(&partial_text)?;
+                if composing {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC004_NESTED_COMPOSITION",
+                    ));
+                }
+                composing = true;
+            }
+            "composition_update" => {
+                let _partial = require_composition_partial_text(&partial_text)?;
+                if !composing {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC004_UPDATE_BEFORE_START",
+                    ));
+                }
+            }
+            "composition_end" => {
+                let final_text = require_composition_partial_text(&partial_text)?;
+                if !composing {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC004_END_WITHOUT_OPEN_COMPOSITION",
+                    ));
+                }
+                composing = false;
+                if final_text != current_canonical_text {
+                    let resulting_revision_id = next_revision_id(&current_base_revision)?;
+                    operation_candidates.push(EditOperation {
+                        op_id: event_id.clone(),
+                        document_id: document_id.clone(),
+                        base_revision_id: current_base_revision.clone(),
+                        actor_id: actor_id.clone(),
+                        timestamp,
+                        path_scope,
+                        kind: EditOperationKind::UpdateBlock {
+                            block_id: block_id.clone(),
+                            payload: BlockPayload::Paragraph {
+                                text: final_text.clone(),
+                            },
+                        },
+                        resulting_revision_id: resulting_revision_id.clone(),
+                    });
+                    last_committed_op_id = Some(event_id.clone());
+                    current_canonical_text = final_text;
+                    current_base_revision = resulting_revision_id;
+                } else {
+                    no_op_composition_end_event_ids.push(event_id.clone());
+                }
+            }
+            "autosave_tick" => {
+                require_null_partial_text(&partial_text)?;
+                if composing {
+                    suppressed_autosave_event_ids.push(event_id.clone());
+                }
+                // Post-composition autosave observes the committed update but
+                // emits no second journal entry per §5.3.
+            }
+            "undo_request" => {
+                require_null_partial_text(&partial_text)?;
+                match last_committed_op_id.take() {
+                    Some(target_op_id) => undo_groups.push(UndoGroupObservation {
+                        undo_event_id: event_id.clone(),
+                        target_op_id,
+                    }),
+                    None => {
+                        return Err(BlockDocumentError::new(
+                            "M3_EDITOR_BRIDGE_TC004_UNDO_WITHOUT_COMMITTED_COMPOSITION",
+                        ));
+                    }
+                }
+            }
+            "block_split_request" | "block_merge_request" => {
+                require_null_partial_text(&partial_text)?;
+                if composing {
+                    return Err(BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC004_BLOCK_STRUCTURE_REQUEST_DURING_COMPOSITION",
+                    ));
+                }
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC004_BLOCK_STRUCTURE_REQUEST_DEFERRED",
+                ));
+            }
+            _ => {
+                return Err(BlockDocumentError::new(
+                    "M3_EDITOR_BRIDGE_TC004_EVENT_KIND_UNSUPPORTED",
+                ));
+            }
+        }
+    }
+
+    if composing {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_DANGLING_OPEN_COMPOSITION",
+        ));
+    }
+
+    Ok(KoreanCompositionOutcome {
+        document_id,
+        block_id,
+        suppressed_autosave_event_ids,
+        operation_candidates,
+        no_op_composition_end_event_ids,
+        undo_groups,
+    })
+}
+
+fn require_composition_partial_text(
+    partial_text: &Option<String>,
+) -> Result<String, BlockDocumentError> {
+    match partial_text {
+        Some(text) => Ok(text.clone()),
+        None => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_EVENT_PARTIAL_TEXT_REQUIRED",
+        )),
+    }
+}
+
+fn require_null_partial_text(partial_text: &Option<String>) -> Result<(), BlockDocumentError> {
+    if partial_text.is_some() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_EVENT_PARTIAL_TEXT_NOT_NULL",
+        ));
+    }
+    Ok(())
+}
+
+fn parse_tc004_path_scope(text: &str) -> Result<OwnerScope, BlockDocumentError> {
+    match text {
+        "workspace" => Ok(OwnerScope::Workspace),
+        "assignment" => Ok(OwnerScope::Assignment),
+        "knowledge" => Ok(OwnerScope::Knowledge),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_ENVELOPE_PATH_SCOPE_UNSUPPORTED",
+        )),
+    }
+}
+
+/// Parses the flat paragraph-style `initial_block` object per spec §3 and
+/// returns its `block_id` and current paragraph text. The remaining canonical
+/// fields are validated (closed-key shape, role, privacy class, validation
+/// state) but only `block_id` and `text` drive the suppression outcome.
+fn parse_tc004_initial_block(
+    object: Vec<(String, JsonValue)>,
+) -> Result<(String, String), BlockDocumentError> {
+    enforce_closed_keys(
+        &object,
+        &[
+            "block_id",
+            "order_key",
+            "parent_block_id",
+            "privacy_class",
+            "role",
+            "text",
+            "validation_state",
+        ],
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_MISSING_KEY",
+    )?;
+    let block_id = take_string(
+        &object,
+        "block_id",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_BLOCK_ID_NOT_STRING",
+    )?;
+    if block_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_BLOCK_ID_EMPTY",
+        ));
+    }
+    let _order_key = take_string(
+        &object,
+        "order_key",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_ORDER_KEY_NOT_STRING",
+    )?;
+    let _parent_block_id = take_optional_string(
+        &object,
+        "parent_block_id",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_PARENT_BLOCK_ID_NOT_STRING_OR_NULL",
+    )?;
+    let role = take_string(
+        &object,
+        "role",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_ROLE_NOT_STRING",
+    )?;
+    if role != "paragraph" {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_ROLE_UNSUPPORTED",
+        ));
+    }
+    let privacy_class_text = take_string(
+        &object,
+        "privacy_class",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_PRIVACY_CLASS_NOT_STRING",
+    )?;
+    let _privacy_class = parse_canonical_privacy_class(&privacy_class_text)?;
+    let validation_state_text = take_string(
+        &object,
+        "validation_state",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_VALIDATION_STATE_NOT_STRING",
+    )?;
+    let _validation_state = parse_canonical_validation_state(&validation_state_text)?;
+    let text = take_string(
+        &object,
+        "text",
+        "M3_EDITOR_BRIDGE_TC004_INITIAL_BLOCK_TEXT_NOT_STRING",
+    )?;
+    Ok((block_id, text))
+}
+
+/// Computes the next `rev_NNN` revision id, preserving the zero-padding width.
+fn next_revision_id(base: &str) -> Result<String, BlockDocumentError> {
+    let digits = base.strip_prefix("rev_").ok_or_else(|| {
+        BlockDocumentError::new("M3_EDITOR_BRIDGE_TC004_ENVELOPE_BASE_REVISION_ID_FORMAT")
+    })?;
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC004_ENVELOPE_BASE_REVISION_ID_FORMAT",
+        ));
+    }
+    let width = digits.len();
+    let n: u64 = digits.parse().map_err(|_| {
+        BlockDocumentError::new("M3_EDITOR_BRIDGE_TC004_ENVELOPE_BASE_REVISION_ID_FORMAT")
+    })?;
+    Ok(format!("rev_{:0width$}", n + 1, width = width))
+}
+
 fn parse_canonical_editor_block(
     object: Vec<(String, JsonValue)>,
 ) -> Result<EditorBlock, BlockDocumentError> {
