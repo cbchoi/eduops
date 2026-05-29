@@ -106,3 +106,30 @@ Recording the gap as a controlled blocker preserves traceability without overcla
 ## 8. Non-claims
 
 This document does not author the editor adapter bridge specification, select an editor toolkit, accept any Korean IME composition contract, or close the editor adapter bridge gap. It records the deferral and constrains the M3 gate scope so the canonical document path can be accepted on its own merits.
+
+## 9. Local-safe fixture implementation completion addendum (2026-05-29)
+
+§1's statement that "the specification document has not been authored yet" and §4 item 1 reflect the original 2026-05-15 blocker state. They are superseded for the local-safe scope by the following completion record. The historical §1–§8 text is retained unchanged for traceability.
+
+Under the `EDUOPS-DEC-067` local-safe specification authority (see §7), the editor adapter bridge specification [editor-adapter-bridge-specification.md](../02-design-planning/editor-adapter-bridge-specification.md) v0.1.0 was authored at `e8d8235`, and all six §12 fixture-local verification anchors are now specified, implemented in `crates/eduops_domain/src/editor_bridge/mod.rs`, and traced end-to-end through `STD-M3-EDITOR-BRIDGE-001..006` in the [software test description](../03-verification-validation/software-test-description.md) and the M3 editor adapter bridge traceability addendum in the [requirements traceability matrix](../01-requirements/requirements-traceability-matrix.md):
+
+| Anchor | Fixture source contract spec | Implementation |
+|---|---|---|
+| `TC-M3-EDITOR-BRIDGE-001` canonical node export | `a561ae3` | `fdc62d0` |
+| `TC-M3-EDITOR-BRIDGE-002` canonical state import | `d80de64` | `076ecb9` |
+| `TC-M3-EDITOR-BRIDGE-003` journal operation derivation | `b9ab89b` | `e58b238` |
+| `TC-M3-EDITOR-BRIDGE-004` Korean composition suppression | `dfb63f3` | `e10d5aa` |
+| `TC-M3-EDITOR-BRIDGE-005` validation fail-closed | `47d3763` | `cb7f5ce` |
+| `TC-M3-EDITOR-BRIDGE-006` rollback | `a2a8f68` | `3bf3c99` |
+
+These anchors are fixture-local, in-process, dependency-free derivations over toolkit-neutral fixture JSON; they adopt no editor toolkit runtime and add no Cargo dependency.
+
+This completion record does **not** close the blocker or the gate-scope constraint. The following items remain non-delegable and out of Ralph scope, exactly as recorded in §2, §4 (items 2–3), §5, §7, and §8:
+
+- editor toolkit selection authority and the team-level cost/time and Korean IME risk acceptance it depends on;
+- design-owner sign-off through the [decision log](../05-decisions/decision-log.md);
+- the §4 milestone-gated gap-table closure (open → closed);
+- closure of `IMPL-GAP-P1-003` and `EDUOPS-CIR-004` to `closed`;
+- editor runtime adoption, dependency installation, live editor UI integration with the desktop shell, desktop launch evidence, DEMO-1 claims, and any non-fixture / user-data mutation.
+
+The M3 gate scope constraint in §3 stands: M3 acceptance remains limited to the canonical document path and does not claim editor integration. Live editor integration may be claimed only after the human-gated follow-up in §4 is completed by an authorized owner.
