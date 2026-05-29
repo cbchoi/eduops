@@ -2138,3 +2138,254 @@ fn skip_ws(chars: &[char], pos: &mut usize) {
         }
     }
 }
+
+/// Severity of a validation finding per
+/// [Editor Adapter Bridge TC-005 Fixture Source Contract Specification] §4.2.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ValidationSeverity {
+    Error,
+    Warning,
+}
+
+/// Overall disposition of a fixture-local validation request per spec §4.2.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ValidationDisposition {
+    Accepted,
+    AcceptedWithWarnings,
+    Rejected,
+}
+
+/// A single deterministic validation finding per spec §4.2. The `diagnostic`
+/// is a fixed description and never echoes offending fixture bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValidationFinding {
+    pub rule_id: String,
+    pub severity: ValidationSeverity,
+    pub target_block_id: Option<String>,
+    pub diagnostic: String,
+}
+
+/// The deterministic outcome of a fixture-local validation request per spec §4.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValidationOutcome {
+    pub document_id: String,
+    pub disposition: ValidationDisposition,
+    pub findings: Vec<ValidationFinding>,
+}
+
+const SUPPORTED_BLOCK_KINDS: [&str; 5] = ["heading", "paragraph", "checklist", "code", "table"];
+
+/// Validates a toolkit-neutral fixture validation-request document per the
+/// bridge specification §9 validation hooks and §10 error/rollback model,
+/// scoped to the §12 anchor's four named categories: duplicate block IDs,
+/// unsupported schema, unsupported-node loss (strict error vs lossy-warn
+/// warning), and privacy-class visibility.
+///
+/// Structural fixture-authoring problems (unknown/missing keys, wrong types,
+/// unsupported envelope tokens) return `Err`. Semantic validation violations
+/// are returned as findings on `Ok(ValidationOutcome)`; any `Error`-severity
+/// finding forces a `Rejected` disposition per §10. The function is pure and
+/// dependency-free and does not modify any canonical type.
+pub fn validate_block_document_from_fixture_json(
+    json: &str,
+) -> Result<ValidationOutcome, BlockDocumentError> {
+    let value = parse_json(json)?;
+    let envelope = expect_object(value, "M3_EDITOR_BRIDGE_TC005_ENVELOPE_NOT_OBJECT")?;
+
+    enforce_closed_keys(
+        &envelope,
+        &[
+            "blocks",
+            "document_id",
+            "editor_kind",
+            "owner_scope",
+            "schema_version",
+            "validation_profile",
+        ],
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_UNKNOWN_KEY",
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_MISSING_KEY",
+    )?;
+
+    let document_id = take_string(
+        &envelope,
+        "document_id",
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_DOCUMENT_ID_NOT_STRING",
+    )?;
+    if document_id.is_empty() {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC005_ENVELOPE_DOCUMENT_ID_EMPTY",
+        ));
+    }
+    let editor_kind = take_string(
+        &envelope,
+        "editor_kind",
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_EDITOR_KIND_NOT_STRING",
+    )?;
+    if editor_kind != EXPECTED_EDITOR_KIND {
+        return Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC005_ENVELOPE_EDITOR_KIND_UNSUPPORTED",
+        ));
+    }
+    let owner_scope_text = take_string(
+        &envelope,
+        "owner_scope",
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_OWNER_SCOPE_NOT_STRING",
+    )?;
+    let owner_scope = parse_tc005_owner_scope(&owner_scope_text)?;
+    let schema_version = take_string(
+        &envelope,
+        "schema_version",
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_SCHEMA_VERSION_NOT_STRING",
+    )?;
+    let validation_profile_text = take_string(
+        &envelope,
+        "validation_profile",
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_VALIDATION_PROFILE_NOT_STRING",
+    )?;
+    let lossy_warn = match validation_profile_text.as_str() {
+        "strict" => false,
+        "lossy-warn" => true,
+        _ => {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC005_ENVELOPE_VALIDATION_PROFILE_UNSUPPORTED",
+            ));
+        }
+    };
+
+    let blocks_value = envelope
+        .into_iter()
+        .find(|(k, _)| k == "blocks")
+        .map(|(_, v)| v)
+        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC005_ENVELOPE_MISSING_KEY"))?;
+    let blocks_array = expect_array(blocks_value, "M3_EDITOR_BRIDGE_TC005_ENVELOPE_BLOCKS_NOT_ARRAY")?;
+
+    let mut findings: Vec<ValidationFinding> = Vec::new();
+
+    // Document-level hook: schema-version validation (§9 / §10).
+    if schema_version != BLOCK_SCHEMA_VERSION {
+        findings.push(ValidationFinding {
+            rule_id: "TC005_SCHEMA_VERSION_UNSUPPORTED".to_string(),
+            severity: ValidationSeverity::Error,
+            target_block_id: None,
+            diagnostic: "schema_version is not the supported canonical block schema version"
+                .to_string(),
+        });
+    }
+
+    let mut seen_block_ids: BTreeSet<String> = BTreeSet::new();
+    for block_value in blocks_array.into_iter() {
+        let block = expect_object(block_value, "M3_EDITOR_BRIDGE_TC005_BLOCK_NOT_OBJECT")?;
+        enforce_closed_keys(
+            &block,
+            &[
+                "block_id",
+                "order_key",
+                "parent_block_id",
+                "payload",
+                "privacy_class",
+                "role",
+                "validation_state",
+            ],
+            "M3_EDITOR_BRIDGE_TC005_BLOCK_UNKNOWN_KEY",
+            "M3_EDITOR_BRIDGE_TC005_BLOCK_MISSING_KEY",
+        )?;
+        let block_id = take_string(
+            &block,
+            "block_id",
+            "M3_EDITOR_BRIDGE_TC005_BLOCK_BLOCK_ID_NOT_STRING",
+        )?;
+        if block_id.is_empty() {
+            return Err(BlockDocumentError::new(
+                "M3_EDITOR_BRIDGE_TC005_BLOCK_BLOCK_ID_EMPTY",
+            ));
+        }
+        let privacy_class_text = take_string(
+            &block,
+            "privacy_class",
+            "M3_EDITOR_BRIDGE_TC005_BLOCK_PRIVACY_CLASS_NOT_STRING",
+        )?;
+        let privacy_class = parse_canonical_privacy_class(&privacy_class_text)?;
+        let payload_value = block
+            .iter()
+            .find(|(k, _)| k == "payload")
+            .map(|(_, v)| v.clone())
+            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC005_BLOCK_MISSING_KEY"))?;
+        let payload_object =
+            expect_object(payload_value, "M3_EDITOR_BRIDGE_TC005_BLOCK_PAYLOAD_NOT_OBJECT")?;
+        let payload_kind = take_string(
+            &payload_object,
+            "kind",
+            "M3_EDITOR_BRIDGE_TC005_BLOCK_PAYLOAD_KIND_NOT_STRING",
+        )?;
+
+        // Hook: block-id uniqueness (§9 / §10).
+        if !seen_block_ids.insert(block_id.clone()) {
+            findings.push(ValidationFinding {
+                rule_id: "TC005_BLOCK_ID_UNIQUENESS".to_string(),
+                severity: ValidationSeverity::Error,
+                target_block_id: Some(block_id.clone()),
+                diagnostic: "duplicate block_id within the document".to_string(),
+            });
+        }
+
+        // Hook: unsupported-node loss (§9 / §10) with strict vs lossy-warn disposition.
+        if !SUPPORTED_BLOCK_KINDS.contains(&payload_kind.as_str()) {
+            findings.push(ValidationFinding {
+                rule_id: "TC005_UNSUPPORTED_BLOCK".to_string(),
+                severity: if lossy_warn {
+                    ValidationSeverity::Warning
+                } else {
+                    ValidationSeverity::Error
+                },
+                target_block_id: Some(block_id.clone()),
+                diagnostic: "block payload kind is not a supported M3 baseline kind".to_string(),
+            });
+        }
+
+        // Hook: privacy-class visibility (§9). Private/submission content is not
+        // permitted in a knowledge (course-public) owner scope.
+        if owner_scope == OwnerScope::Knowledge
+            && matches!(
+                privacy_class,
+                PrivacyClass::StudentPrivate | PrivacyClass::Submission
+            )
+        {
+            findings.push(ValidationFinding {
+                rule_id: "TC005_PRIVACY_CLASS_VISIBILITY".to_string(),
+                severity: ValidationSeverity::Error,
+                target_block_id: Some(block_id.clone()),
+                diagnostic:
+                    "private/submission privacy class is not permitted in a knowledge-scope document"
+                        .to_string(),
+            });
+        }
+    }
+
+    let disposition = if findings.iter().any(|f| f.severity == ValidationSeverity::Error) {
+        ValidationDisposition::Rejected
+    } else if findings
+        .iter()
+        .any(|f| f.severity == ValidationSeverity::Warning)
+    {
+        ValidationDisposition::AcceptedWithWarnings
+    } else {
+        ValidationDisposition::Accepted
+    };
+
+    Ok(ValidationOutcome {
+        document_id,
+        disposition,
+        findings,
+    })
+}
+
+fn parse_tc005_owner_scope(text: &str) -> Result<OwnerScope, BlockDocumentError> {
+    match text {
+        "workspace" => Ok(OwnerScope::Workspace),
+        "assignment" => Ok(OwnerScope::Assignment),
+        "knowledge" => Ok(OwnerScope::Knowledge),
+        _ => Err(BlockDocumentError::new(
+            "M3_EDITOR_BRIDGE_TC005_ENVELOPE_OWNER_SCOPE_UNSUPPORTED",
+        )),
+    }
+}
