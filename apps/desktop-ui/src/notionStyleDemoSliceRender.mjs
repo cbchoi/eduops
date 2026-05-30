@@ -13,6 +13,18 @@ const BLOCK_KIND_TOKENS = new Set([
   'checklist',
   'code',
   'table',
+  'mermaid',
+  'decision',
+  'reflection',
+  'report-placeholder',
+  'reference',
+]);
+
+const DECISION_STATUS_TOKENS = new Set([
+  'proposed',
+  'accepted',
+  'rejected',
+  'superseded',
 ]);
 
 const MODEL_REQUIRED_KEYS = [
@@ -39,6 +51,11 @@ const PAYLOAD_KEYS_BY_KIND = {
   checklist: ['items'],
   code: ['language', 'lines'],
   table: ['header', 'rows'],
+  mermaid: ['source'],
+  decision: ['title', 'status', 'summary'],
+  reflection: ['prompt', 'body'],
+  'report-placeholder': ['label', 'placeholder'],
+  reference: ['label', 'target'],
 };
 
 const CHECKLIST_ITEM_KEYS = new Set(['checked', 'text']);
@@ -161,6 +178,43 @@ function validatePayload(block) {
           scanForRawSecret(cell);
         }
       }
+      break;
+    }
+    case 'mermaid': {
+      assertString(payload.source);
+      scanForRawSecret(payload.source);
+      break;
+    }
+    case 'decision': {
+      assertString(payload.title);
+      scanForRawSecret(payload.title);
+      assertString(payload.status);
+      if (!DECISION_STATUS_TOKENS.has(payload.status)) {
+        fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
+      }
+      assertString(payload.summary);
+      scanForRawSecret(payload.summary);
+      break;
+    }
+    case 'reflection': {
+      assertString(payload.prompt);
+      scanForRawSecret(payload.prompt);
+      assertString(payload.body);
+      scanForRawSecret(payload.body);
+      break;
+    }
+    case 'report-placeholder': {
+      assertString(payload.label);
+      scanForRawSecret(payload.label);
+      assertString(payload.placeholder);
+      scanForRawSecret(payload.placeholder);
+      break;
+    }
+    case 'reference': {
+      assertString(payload.label);
+      scanForRawSecret(payload.label);
+      assertString(payload.target);
+      scanForRawSecret(payload.target);
       break;
     }
     default:
@@ -323,6 +377,57 @@ function renderTableBlock(block) {
   ].join('\n');
 }
 
+function renderMermaidBlock(block) {
+  return [
+    `<section data-block-kind="mermaid" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}">`,
+    '  <pre data-block-kind="mermaid" data-inert="true">',
+    `    <code>${htmlEscape(block.payload.source)}</code>`,
+    '  </pre>',
+    '</section>',
+  ].join('\n');
+}
+
+function renderDecisionBlock(block) {
+  const { title, status, summary } = block.payload;
+  return [
+    `<section data-block-kind="decision" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}">`,
+    `  <h2 data-decision-title>${htmlEscape(title)}</h2>`,
+    `  <p data-decision-status>decision_status=${htmlEscape(status)}</p>`,
+    `  <p data-decision-summary>${htmlEscape(summary)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
+function renderReflectionBlock(block) {
+  const { prompt, body } = block.payload;
+  return [
+    `<section data-block-kind="reflection" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}">`,
+    `  <p data-reflection-prompt>${htmlEscape(prompt)}</p>`,
+    `  <p data-reflection-body>${htmlEscape(body)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
+function renderReportPlaceholderBlock(block) {
+  const { label, placeholder } = block.payload;
+  return [
+    `<section data-block-kind="report-placeholder" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}">`,
+    `  <p data-report-placeholder-label>${htmlEscape(label)}</p>`,
+    `  <p data-report-placeholder-text>${htmlEscape(placeholder)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
+function renderReferenceBlock(block) {
+  const { label, target } = block.payload;
+  return [
+    `<section data-block-kind="reference" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}">`,
+    `  <p data-reference-label>${htmlEscape(label)}</p>`,
+    `  <p data-reference-target>reference_target=${htmlEscape(target)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
 function renderBlock(block) {
   switch (block.kind) {
     case 'heading':
@@ -335,6 +440,16 @@ function renderBlock(block) {
       return renderCodeBlock(block);
     case 'table':
       return renderTableBlock(block);
+    case 'mermaid':
+      return renderMermaidBlock(block);
+    case 'decision':
+      return renderDecisionBlock(block);
+    case 'reflection':
+      return renderReflectionBlock(block);
+    case 'report-placeholder':
+      return renderReportPlaceholderBlock(block);
+    case 'reference':
+      return renderReferenceBlock(block);
     default:
       return fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
   }

@@ -1,0 +1,59 @@
+{
+  "auditEventId": "audit_notion_demo_slice_r2_extended_001",
+  "blocks": [
+    {
+      "blockId": "blk_mermaid_r2_001",
+      "kind": "mermaid",
+      "orderKey": "0000000010",
+      "payload": {
+        "source": "flowchart TD\n  A[fixture-local] --> B[inert text-only]\n  B --> C[no Mermaid runtime]"
+      }
+    },
+    {
+      "blockId": "blk_decision_r2_001",
+      "kind": "decision",
+      "orderKey": "0000000020",
+      "payload": {
+        "title": "R2 결정 데모",
+        "status": "accepted",
+        "summary": "v0.2.0/R2 확장 블록 종류 5종을 fixture-local inert 텍스트 렌더로 채택"
+      }
+    },
+    {
+      "blockId": "blk_reflection_r2_001",
+      "kind": "reflection",
+      "orderKey": "0000000030",
+      "payload": {
+        "prompt": "오늘 학습한 내용을 자유롭게 정리하세요.",
+        "body": "fixture-local 렌더 계약은 외부 라이브러리 없이 inert 텍스트 출력만 보장합니다."
+      }
+    },
+    {
+      "blockId": "blk_report_placeholder_r2_001",
+      "kind": "report-placeholder",
+      "orderKey": "0000000040",
+      "payload": {
+        "label": "주간 보고 자리표시자",
+        "placeholder": "보고서 본문은 별도의 보고서 생성 단계에서 채워집니다."
+      }
+    },
+    {
+      "blockId": "blk_reference_r2_001",
+      "kind": "reference",
+      "orderKey": "0000000050",
+      "payload": {
+        "label": "관련 블록",
+        "target": "blk_heading_baseline_001"
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_r2_extended_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "이 화면은 v0.2.0/R2 확장 블록 종류를 보여주는 fixture-local 데모 슬라이스이며 외부 작업을 수행하지 않습니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Desktop Demo Slice — R2 Extended Kinds"
+}
