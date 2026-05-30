@@ -87,6 +87,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [Editor adapter bridge TC-005 fixture source contract specification](02-design-planning/editor-adapter-bridge-tc-005-fixture-source-contract-specification.md)
 - [Editor adapter bridge TC-006 fixture source contract specification](02-design-planning/editor-adapter-bridge-tc-006-fixture-source-contract-specification.md)
 - [Notion-style desktop demo slice specification](02-design-planning/notion-style-desktop-demo-slice-specification.md)
+- [Notion-style demo slice user-executable live-action readiness runbook](06-implementation/notion-style-demo-slice-live-action-readiness.md)
 - [Module and package layout](02-design-planning/module-and-package-layout.md)
 - [Internal API contract](02-design-planning/internal-api-contract.md)
 - [State machine implementation tables](02-design-planning/state-machine-implementation-tables.md)
