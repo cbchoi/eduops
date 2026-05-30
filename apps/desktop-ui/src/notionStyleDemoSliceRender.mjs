@@ -18,6 +18,9 @@ const BLOCK_KIND_TOKENS = new Set([
   'reflection',
   'report-placeholder',
   'reference',
+  'image',
+  'asset',
+  'experiment',
 ]);
 
 const DECISION_STATUS_TOKENS = new Set([
@@ -26,6 +29,29 @@ const DECISION_STATUS_TOKENS = new Set([
   'rejected',
   'superseded',
 ]);
+
+const MEDIA_STATUS_TOKENS = new Set([
+  'placeholder',
+  'pending-asset-authority',
+  'redacted',
+]);
+
+const ASSET_MEDIA_KIND_TOKENS = new Set([
+  'pdf',
+  'document',
+  'spreadsheet',
+  'archive',
+  'other',
+]);
+
+const EXPERIMENT_STATUS_TOKENS = new Set([
+  'planned',
+  'running',
+  'completed',
+  'abandoned',
+]);
+
+const INERT_KIND_TOKENS = new Set(['image', 'asset', 'experiment']);
 
 const MODEL_REQUIRED_KEYS = [
   'auditEventId',
@@ -56,6 +82,9 @@ const PAYLOAD_KEYS_BY_KIND = {
   reflection: ['prompt', 'body'],
   'report-placeholder': ['label', 'placeholder'],
   reference: ['label', 'target'],
+  image: ['assetId', 'alt', 'caption', 'status'],
+  asset: ['assetId', 'label', 'mediaKind', 'status'],
+  experiment: ['experimentId', 'title', 'status', 'summary'],
 };
 
 const CHECKLIST_ITEM_KEYS = new Set(['checked', 'text']);
@@ -215,6 +244,47 @@ function validatePayload(block) {
       scanForRawSecret(payload.label);
       assertString(payload.target);
       scanForRawSecret(payload.target);
+      break;
+    }
+    case 'image': {
+      assertString(payload.assetId);
+      scanForRawSecret(payload.assetId);
+      assertString(payload.alt);
+      scanForRawSecret(payload.alt);
+      assertString(payload.caption);
+      scanForRawSecret(payload.caption);
+      assertString(payload.status);
+      if (!MEDIA_STATUS_TOKENS.has(payload.status)) {
+        fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
+      }
+      break;
+    }
+    case 'asset': {
+      assertString(payload.assetId);
+      scanForRawSecret(payload.assetId);
+      assertString(payload.label);
+      scanForRawSecret(payload.label);
+      assertString(payload.mediaKind);
+      if (!ASSET_MEDIA_KIND_TOKENS.has(payload.mediaKind)) {
+        fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
+      }
+      assertString(payload.status);
+      if (!MEDIA_STATUS_TOKENS.has(payload.status)) {
+        fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
+      }
+      break;
+    }
+    case 'experiment': {
+      assertString(payload.experimentId);
+      scanForRawSecret(payload.experimentId);
+      assertString(payload.title);
+      scanForRawSecret(payload.title);
+      assertString(payload.status);
+      if (!EXPERIMENT_STATUS_TOKENS.has(payload.status)) {
+        fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
+      }
+      assertString(payload.summary);
+      scanForRawSecret(payload.summary);
       break;
     }
     default:
@@ -428,6 +498,42 @@ function renderReferenceBlock(block) {
   ].join('\n');
 }
 
+function renderImageBlock(block) {
+  const { assetId, alt, caption, status } = block.payload;
+  return [
+    `<section data-block-kind="image" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}" data-inert="true">`,
+    `  <p data-image-asset-id>image_asset_id=${htmlEscape(assetId)}</p>`,
+    `  <p data-image-alt>${htmlEscape(alt)}</p>`,
+    `  <p data-image-caption>${htmlEscape(caption)}</p>`,
+    `  <p data-image-status>image_status=${htmlEscape(status)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
+function renderAssetBlock(block) {
+  const { assetId, label, mediaKind, status } = block.payload;
+  return [
+    `<section data-block-kind="asset" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}" data-inert="true">`,
+    `  <p data-asset-id>asset_id=${htmlEscape(assetId)}</p>`,
+    `  <p data-asset-label>${htmlEscape(label)}</p>`,
+    `  <p data-asset-media-kind>asset_media_kind=${htmlEscape(mediaKind)}</p>`,
+    `  <p data-asset-status>asset_status=${htmlEscape(status)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
+function renderExperimentBlock(block) {
+  const { experimentId, title, status, summary } = block.payload;
+  return [
+    `<section data-block-kind="experiment" data-block-id="${htmlEscape(block.blockId)}" data-order-key="${htmlEscape(block.orderKey)}" data-inert="true">`,
+    `  <h2 data-experiment-title>${htmlEscape(title)}</h2>`,
+    `  <p data-experiment-id>experiment_id=${htmlEscape(experimentId)}</p>`,
+    `  <p data-experiment-status>experiment_status=${htmlEscape(status)}</p>`,
+    `  <p data-experiment-summary>${htmlEscape(summary)}</p>`,
+    '</section>',
+  ].join('\n');
+}
+
 function renderBlock(block) {
   switch (block.kind) {
     case 'heading':
@@ -450,6 +556,12 @@ function renderBlock(block) {
       return renderReportPlaceholderBlock(block);
     case 'reference':
       return renderReferenceBlock(block);
+    case 'image':
+      return renderImageBlock(block);
+    case 'asset':
+      return renderAssetBlock(block);
+    case 'experiment':
+      return renderExperimentBlock(block);
     default:
       return fail('NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN');
   }

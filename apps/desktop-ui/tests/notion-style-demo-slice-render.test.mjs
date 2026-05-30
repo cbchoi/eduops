@@ -204,7 +204,9 @@ assert.throws(
   /NOTION_DEMO_SLICE_UNSUPPORTED_TOKEN/,
 );
 
-// §5 validation: unsupported token (kind)
+// §5 validation: unsupported token (kind) — use a token never admitted by any
+// `EDUOPS-DEC-NOTION-STYLE-DEMO-SLICE-R*` cycle (R1 baseline / R2 extended text-only /
+// R3 inert metadata-only are all enumerated by name in the spec; this token is not).
 assert.throws(
   () =>
     renderNotionStyleDemoSliceScreen({
@@ -212,7 +214,7 @@ assert.throws(
       blocks: [
         {
           blockId: 'blk_bad',
-          kind: 'image',
+          kind: 'definitely_unsupported_kind_for_test',
           orderKey: '0000000010',
           payload: { text: 'x' },
         },

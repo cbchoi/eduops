@@ -1,0 +1,47 @@
+{
+  "auditEventId": "audit_notion_demo_slice_r3_inert_media_metadata_001",
+  "blocks": [
+    {
+      "blockId": "blk_image_r3_001",
+      "kind": "image",
+      "orderKey": "0000000010",
+      "payload": {
+        "assetId": "asset_image_r3_placeholder_001",
+        "alt": "실험 결과 그래프 자리표시자 (이미지 로드 없음)",
+        "caption": "이미지는 fixture-local 메타데이터만 보여줍니다. 실제 이미지 로드는 별도 R4 권한에서 다룹니다.",
+        "status": "placeholder"
+      }
+    },
+    {
+      "blockId": "blk_asset_r3_001",
+      "kind": "asset",
+      "orderKey": "0000000020",
+      "payload": {
+        "assetId": "asset_doc_r3_placeholder_001",
+        "label": "주간 보고서 PDF 자리표시자",
+        "mediaKind": "pdf",
+        "status": "pending-asset-authority"
+      }
+    },
+    {
+      "blockId": "blk_experiment_r3_001",
+      "kind": "experiment",
+      "orderKey": "0000000030",
+      "payload": {
+        "experimentId": "exp_r3_inert_metadata_demo_001",
+        "title": "R3 비활성 실험 메타데이터 데모",
+        "status": "planned",
+        "summary": "fixture-local inert 메타데이터 실험: 실제 실험은 실행되지 않으며 외부 attestation도 사용하지 않습니다."
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_r3_inert_media_metadata_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "이 화면은 v0.3.0/R3 inert 메타데이터 전용 블록 종류를 보여주는 fixture-local 데모 슬라이스이며 외부 작업을 수행하지 않습니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Desktop Demo Slice — R3 Inert Metadata Kinds"
+}
