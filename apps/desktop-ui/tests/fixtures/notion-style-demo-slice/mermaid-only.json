@@ -1,0 +1,38 @@
+{
+  "auditEventId": "audit_notion_demo_slice_mermaid_only_001",
+  "blocks": [
+    {
+      "blockId": "blk_mermaid_only_001",
+      "kind": "mermaid",
+      "orderKey": "0000000010",
+      "payload": {
+        "source": "flowchart TD\n  Start --> Author\n  Author --> Review"
+      }
+    },
+    {
+      "blockId": "blk_mermaid_only_002",
+      "kind": "mermaid",
+      "orderKey": "0000000020",
+      "payload": {
+        "source": "sequenceDiagram\n  participant Student\n  participant System\n  Student->>System: submit\n  System-->>Student: ack"
+      }
+    },
+    {
+      "blockId": "blk_mermaid_only_003",
+      "kind": "mermaid",
+      "orderKey": "0000000030",
+      "payload": {
+        "source": "classDiagram\n  class Document\n  class Block\n  Document --> Block"
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_mermaid_only_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "kind-uniform R2 fixture: 모든 블록이 mermaid 종류이며 inert 텍스트로만 렌더됩니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Demo Slice — Mermaid Only"
+}

@@ -1,0 +1,22 @@
+{
+  "auditEventId": "audit_notion_demo_slice_minimal_r2_001",
+  "blocks": [
+    {
+      "blockId": "blk_mermaid_minimal_r2_001",
+      "kind": "mermaid",
+      "orderKey": "0000000010",
+      "payload": {
+        "source": "flowchart LR\n  A[start] --> B[end]"
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_minimal_r2_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "최소 R2 fixture: 단일 mermaid 블록만 포함합니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Demo Slice — Minimal R2"
+}
