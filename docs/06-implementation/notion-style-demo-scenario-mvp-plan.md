@@ -2,9 +2,9 @@
 
 **Status:** approved for local-safe RLOO execution by user request on 2026-05-30 KST.
 
-**Goal:** make the EduOps Notion-style demo scenario visibly demonstrable as a fixture-local MVP screen, with a reproducible execution/screenshot artifact that can be shown during a demo.
+**Goal:** make the EduOps Notion-style demo scenario visibly demonstrable as a fixture-local MVP screen, with a reproducible execution/screenshot artifact that can be shown during a demo. The current local-safe extension adds a fixture-local inline/block editing preview so the demo can show direct text mutation without adopting a real editor runtime.
 
-**Architecture:** keep the existing pure renderer `apps/desktop-ui/src/notionStyleDemoSliceRender.mjs` as the public seam. Add a small demo-scenario presentation layer that wraps the renderer output with Notion-like CSS and a deterministic fixture selection path. Keep all output local and inert: no editor runtime adoption, no Tauri runtime invocation, no network, no credential lookup, no filesystem mutation outside controlled generated preview/evidence paths.
+**Architecture:** keep the existing pure renderer `apps/desktop-ui/src/notionStyleDemoSliceRender.mjs` as the public seam. Add a small demo-scenario presentation layer that wraps the renderer output with Notion-like CSS, a deterministic fixture selection path, and an opt-in `fixture-local-inline-block` editor mode. The editor mode uses built-in browser `contenteditable` on heading/paragraph blocks, block-level control buttons, an in-page dirty marker, and a JSON operation preview textarea; it does not persist, sync, call external services, or replace the future toolkit-governed editor bridge. Keep all output local and inert: no editor toolkit dependency adoption, no Tauri runtime invocation, no network, no credential lookup, no filesystem mutation outside controlled generated preview/evidence paths.
 
 **Tech Stack:** Node ESM scripts, existing desktop-ui renderer/tests, committed JSON fixtures, local static HTML preview, optional headless/browser screenshot evidence generated from the local preview.
 
@@ -29,7 +29,8 @@ Included:
 1. **Scenario page:** a Notion-like document screen generated from committed fixtures.
 2. **Demo narrative:** visible title, no-live-action banner, content blocks, checklist, code/table, diagnostics, and fixture boundary labels.
 3. **Execution artifact:** deterministic local preview HTML and a screenshot/media path generated during RLOO or immediately after RLOO starts.
-4. **Traceability:** plan and Ralph reflection record link the scenario to existing Notion-style spec and tests.
+4. **Fixture-local inline/block editing preview:** opt-in local browser mode with `contenteditable` heading/paragraph fields, block action buttons, dirty-state display, and JSON operation preview evidence.
+5. **Traceability:** plan and Ralph reflection record link the scenario to existing Notion-style spec and tests.
 
 Explicitly deferred:
 - real rich-text editor runtime;
@@ -84,6 +85,21 @@ Explicitly deferred:
 **GREEN:** implement the minimal generator using committed fixtures and the existing `renderNotionStyleDemoSliceScreen(model)` function.
 
 **Validation:** focused test, related Notion-style tests, `npm run m0:check`, `git diff --check`.
+
+### MVP-DEMO-SCENARIO-EDITABLE-PREVIEW-T1
+
+**Objective:** add an opt-in fixture-local inline/block editor preview to the demo scenario generator without adopting a real editor toolkit or Tauri runtime.
+
+**Candidate files:**
+- Modify: `apps/desktop-ui/scripts/render-notion-style-demo-scenario.mjs`
+- Create: `apps/desktop-ui/tests/notion-style-demo-scenario-editable-preview.test.mjs`
+- Generated evidence only: `build/evidence/notion-style-demo-scenario/<run-id>/index.baseline.html`
+
+**RED:** a focused test requests `{ editorMode: "fixture-local-inline-block" }` or CLI `--editable` and expects `data-editor-mode="fixture-local-inline-block"`, editable heading/paragraph textboxes, block control buttons, a visible `editor_dirty=false` status line, a JSON operation preview textarea, and no raw URL/credential tokens.
+
+**GREEN:** implement the minimal generator-side wrapper that decorates the existing renderer output with `contenteditable` fields, fixture-local action buttons, a dirty-state panel, and a small inline script that records local-only edit operations in `window.__eduopsNotionStyleEditableState`.
+
+**Validation:** focused editable-preview test, existing static preview and fixture-selection tests, local browser DOM/input verification, `npm run m0:check`, `git diff --check`.
 
 ### MVP-DEMO-SCENARIO-GATE
 
