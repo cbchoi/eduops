@@ -7,16 +7,28 @@ const here = dirname(fileURLToPath(import.meta.url));
 const desktopUiRoot = dirname(here);
 const repoRoot = dirname(dirname(desktopUiRoot));
 
-const BASELINE_FIXTURE_PATH = join(
+const FIXTURES_DIR = join(
   desktopUiRoot,
   'tests',
   'fixtures',
   'notion-style-demo-slice',
-  'baseline.json',
 );
 
+export const NOTION_STYLE_DEMO_SCENARIO_FIXTURE_NAMES = Object.freeze([
+  'baseline',
+  'extended-kinds',
+  'minimal-r2',
+  'mermaid-only',
+  'r3-inert-media-metadata',
+  'image-only-r3',
+  'asset-media-kind-r3',
+  'experiment-status-r3',
+]);
+
+const FIXTURE_NAME_SET = new Set(NOTION_STYLE_DEMO_SCENARIO_FIXTURE_NAMES);
+const DEFAULT_FIXTURE_NAME = 'baseline';
+
 const PAGE_TITLE = 'Notion-Style Desktop Demo Slice — EduOps MVP Preview';
-const PREVIEW_SOURCE_FIXTURE = 'baseline.json';
 
 const NOTION_LIKE_STYLE = [
   ':root { color-scheme: light; }',
@@ -79,16 +91,23 @@ const NOTION_LIKE_STYLE = [
   'header[data-section="mvp-preview-header"] p { margin: 2px 0; }',
 ].join('\n  ');
 
-export function loadNotionStyleDemoScenarioModel() {
-  const fixtureText = readFileSync(BASELINE_FIXTURE_PATH, 'utf8');
+export function loadNotionStyleDemoScenarioModel(fixtureName = DEFAULT_FIXTURE_NAME) {
+  if (typeof fixtureName !== 'string' || !FIXTURE_NAME_SET.has(fixtureName)) {
+    throw new Error('NOTION_DEMO_SCENARIO_UNKNOWN_FIXTURE');
+  }
+  const fixtureText = readFileSync(join(FIXTURES_DIR, `${fixtureName}.json`), 'utf8');
   return JSON.parse(fixtureText);
 }
 
-export function buildNotionStyleDemoScenarioPreview(model) {
+export function buildNotionStyleDemoScenarioPreview(model, options = {}) {
+  const sourceFixture = options.sourceFixture ?? DEFAULT_FIXTURE_NAME;
+  if (typeof sourceFixture !== 'string' || !FIXTURE_NAME_SET.has(sourceFixture)) {
+    throw new Error('NOTION_DEMO_SCENARIO_UNKNOWN_FIXTURE');
+  }
   const innerHtml = renderNotionStyleDemoSliceScreen(model);
   const previewHeader = [
     '<header data-section="mvp-preview-header" aria-label="MVP demo scenario preview header">',
-    `  <p data-line="mvp-preview-source">source_fixture=${PREVIEW_SOURCE_FIXTURE}</p>`,
+    `  <p data-line="mvp-preview-source">source_fixture=${sourceFixture}.json</p>`,
     '  <p data-line="mvp-preview-boundary">preview_runtime_boundary=fixture-local</p>',
     '</header>',
   ].join('\n');
@@ -118,11 +137,13 @@ function isMain() {
 }
 
 function parseArgs(argv) {
-  const out = { runId: null, outDir: null };
+  const out = { runId: null, outDir: null, fixture: null, allFixtures: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--run-id' && argv[i + 1]) { out.runId = argv[i + 1]; i += 1; }
     else if (a === '--out-dir' && argv[i + 1]) { out.outDir = argv[i + 1]; i += 1; }
+    else if (a === '--fixture' && argv[i + 1]) { out.fixture = argv[i + 1]; i += 1; }
+    else if (a === '--all-fixtures') { out.allFixtures = true; }
   }
   return out;
 }
@@ -130,10 +151,18 @@ function parseArgs(argv) {
 if (isMain()) {
   const args = parseArgs(process.argv.slice(2));
   const runId = args.runId ?? 'local';
-  const outDir = args.outDir ?? join(repoRoot, 'build', 'evidence', 'notion-style-demo-scenario', runId);
-  const previewPath = join(outDir, 'index.html');
-  const html = buildNotionStyleDemoScenarioPreview(loadNotionStyleDemoScenarioModel());
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(previewPath, html);
-  console.log(`notion-style-demo-scenario-preview=ok path=${previewPath}`);
+  const baseDir = args.outDir ?? join(repoRoot, 'build', 'evidence', 'notion-style-demo-scenario', runId);
+  const targets = args.allFixtures
+    ? [...NOTION_STYLE_DEMO_SCENARIO_FIXTURE_NAMES]
+    : [args.fixture ?? DEFAULT_FIXTURE_NAME];
+  mkdirSync(baseDir, { recursive: true });
+  for (const fixtureName of targets) {
+    const model = loadNotionStyleDemoScenarioModel(fixtureName);
+    const html = buildNotionStyleDemoScenarioPreview(model, { sourceFixture: fixtureName });
+    const previewPath = args.allFixtures
+      ? join(baseDir, `index.${fixtureName}.html`)
+      : (args.fixture ? join(baseDir, `index.${fixtureName}.html`) : join(baseDir, 'index.html'));
+    writeFileSync(previewPath, html);
+    console.log(`notion-style-demo-scenario-preview=ok fixture=${fixtureName} path=${previewPath}`);
+  }
 }
