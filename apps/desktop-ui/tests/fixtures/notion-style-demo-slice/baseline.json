@@ -1,0 +1,68 @@
+{
+  "auditEventId": "audit_notion_demo_slice_baseline_001",
+  "blocks": [
+    {
+      "blockId": "blk_heading_baseline_001",
+      "kind": "heading",
+      "orderKey": "0000000010",
+      "payload": {
+        "level": 1,
+        "text": "실험 보고서 데모 (baseline fixture)"
+      }
+    },
+    {
+      "blockId": "blk_paragraph_baseline_001",
+      "kind": "paragraph",
+      "orderKey": "0000000020",
+      "payload": {
+        "text": "이 문서는 committed JSON fixture를 통해 로드되는 Notion-style demo slice baseline 입니다."
+      }
+    },
+    {
+      "blockId": "blk_checklist_baseline_001",
+      "kind": "checklist",
+      "orderKey": "0000000030",
+      "payload": {
+        "items": [
+          { "checked": true, "text": "fixture-local 렌더 계약 채택" },
+          { "checked": false, "text": "추가 블록 종류 owner authority 대기" }
+        ]
+      }
+    },
+    {
+      "blockId": "blk_code_baseline_001",
+      "kind": "code",
+      "orderKey": "0000000040",
+      "payload": {
+        "language": "rust",
+        "lines": [
+          "fn main() {",
+          "    println!(\"hello, eduops baseline fixture\");",
+          "}"
+        ]
+      }
+    },
+    {
+      "blockId": "blk_table_baseline_001",
+      "kind": "table",
+      "orderKey": "0000000050",
+      "payload": {
+        "header": ["항목", "값"],
+        "rows": [
+          ["runtime_boundary", "fixture-local"],
+          ["live_external_action", "false"],
+          ["network_request_enabled", "false"]
+        ]
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_baseline_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "이 화면은 fixture-local 데모 슬라이스 baseline 이며 외부 작업을 수행하지 않습니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Desktop Demo Slice Baseline"
+}
