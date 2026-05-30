@@ -1,0 +1,47 @@
+{
+  "auditEventId": "audit_notion_demo_slice_image_only_r3_001",
+  "blocks": [
+    {
+      "blockId": "blk_image_only_placeholder_001",
+      "kind": "image",
+      "orderKey": "0000000010",
+      "payload": {
+        "assetId": "asset_image_only_placeholder_001",
+        "alt": "이미지 자리표시자 (placeholder)",
+        "caption": "fixture-local 이미지 메타데이터 — 실제 이미지 로드 없음.",
+        "status": "placeholder"
+      }
+    },
+    {
+      "blockId": "blk_image_only_pending_001",
+      "kind": "image",
+      "orderKey": "0000000020",
+      "payload": {
+        "assetId": "asset_image_only_pending_001",
+        "alt": "이미지 자리표시자 (pending-asset-authority)",
+        "caption": "이미지 권한 대기 중 — 외부 자산 로더 없음.",
+        "status": "pending-asset-authority"
+      }
+    },
+    {
+      "blockId": "blk_image_only_redacted_001",
+      "kind": "image",
+      "orderKey": "0000000030",
+      "payload": {
+        "assetId": "asset_image_only_redacted_001",
+        "alt": "이미지 자리표시자 (redacted)",
+        "caption": "이미지 메타데이터가 정책에 따라 가려졌습니다.",
+        "status": "redacted"
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_image_only_r3_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "이 화면은 v0.3.0/R3 image kind status 토큰 전수 검증을 위한 fixture-local 변형이며 외부 작업을 수행하지 않습니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Demo Slice — R3 image-only status enum variant"
+}

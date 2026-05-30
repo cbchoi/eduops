@@ -1,0 +1,69 @@
+{
+  "auditEventId": "audit_notion_demo_slice_asset_media_kind_r3_001",
+  "blocks": [
+    {
+      "blockId": "blk_asset_media_kind_pdf_001",
+      "kind": "asset",
+      "orderKey": "0000000010",
+      "payload": {
+        "assetId": "asset_media_kind_pdf_001",
+        "label": "주간 보고서 PDF 자리표시자",
+        "mediaKind": "pdf",
+        "status": "placeholder"
+      }
+    },
+    {
+      "blockId": "blk_asset_media_kind_document_001",
+      "kind": "asset",
+      "orderKey": "0000000020",
+      "payload": {
+        "assetId": "asset_media_kind_document_001",
+        "label": "기획 문서 자리표시자",
+        "mediaKind": "document",
+        "status": "placeholder"
+      }
+    },
+    {
+      "blockId": "blk_asset_media_kind_spreadsheet_001",
+      "kind": "asset",
+      "orderKey": "0000000030",
+      "payload": {
+        "assetId": "asset_media_kind_spreadsheet_001",
+        "label": "성적 스프레드시트 자리표시자",
+        "mediaKind": "spreadsheet",
+        "status": "pending-asset-authority"
+      }
+    },
+    {
+      "blockId": "blk_asset_media_kind_archive_001",
+      "kind": "asset",
+      "orderKey": "0000000040",
+      "payload": {
+        "assetId": "asset_media_kind_archive_001",
+        "label": "압축 아카이브 자리표시자",
+        "mediaKind": "archive",
+        "status": "pending-asset-authority"
+      }
+    },
+    {
+      "blockId": "blk_asset_media_kind_other_001",
+      "kind": "asset",
+      "orderKey": "0000000050",
+      "payload": {
+        "assetId": "asset_media_kind_other_001",
+        "label": "기타 자산 자리표시자",
+        "mediaKind": "other",
+        "status": "redacted"
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_asset_media_kind_r3_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "이 화면은 v0.3.0/R3 asset kind mediaKind 토큰 전수 검증을 위한 fixture-local 변형이며 외부 작업을 수행하지 않습니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Demo Slice — R3 asset-only mediaKind enum variant"
+}

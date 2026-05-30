@@ -1,0 +1,58 @@
+{
+  "auditEventId": "audit_notion_demo_slice_experiment_status_r3_001",
+  "blocks": [
+    {
+      "blockId": "blk_experiment_status_planned_001",
+      "kind": "experiment",
+      "orderKey": "0000000010",
+      "payload": {
+        "experimentId": "exp_status_planned_001",
+        "title": "예정된 실험 메타데이터",
+        "status": "planned",
+        "summary": "fixture-local inert 실험 메타데이터 — 실제 실행 없음."
+      }
+    },
+    {
+      "blockId": "blk_experiment_status_running_001",
+      "kind": "experiment",
+      "orderKey": "0000000020",
+      "payload": {
+        "experimentId": "exp_status_running_001",
+        "title": "진행 중 실험 메타데이터",
+        "status": "running",
+        "summary": "실행 중 상태 토큰을 표현하지만 실제 실행기는 호출되지 않습니다."
+      }
+    },
+    {
+      "blockId": "blk_experiment_status_completed_001",
+      "kind": "experiment",
+      "orderKey": "0000000030",
+      "payload": {
+        "experimentId": "exp_status_completed_001",
+        "title": "완료된 실험 메타데이터",
+        "status": "completed",
+        "summary": "완료 상태 메타데이터 표시 — 외부 attestation 사용 없음."
+      }
+    },
+    {
+      "blockId": "blk_experiment_status_abandoned_001",
+      "kind": "experiment",
+      "orderKey": "0000000040",
+      "payload": {
+        "experimentId": "exp_status_abandoned_001",
+        "title": "중단된 실험 메타데이터",
+        "status": "abandoned",
+        "summary": "중단된 실험을 비활성 메타데이터로만 보존합니다."
+      }
+    }
+  ],
+  "documentId": "doc_notion_demo_slice_experiment_status_r3_001",
+  "liveExternalAction": false,
+  "networkRequestEnabled": false,
+  "noLiveActionBannerText": "이 화면은 v0.3.0/R3 experiment kind status 토큰 전수 검증을 위한 fixture-local 변형이며 외부 작업을 수행하지 않습니다.",
+  "ownerScope": "report_templates",
+  "productName": "EduOps Desktop",
+  "runtimeBoundary": "fixture-local",
+  "schemaVersion": "0.1.0",
+  "screenTitle": "Notion-Style Demo Slice — R3 experiment-only status enum variant"
+}
