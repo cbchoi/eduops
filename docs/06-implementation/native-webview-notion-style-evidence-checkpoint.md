@@ -1,8 +1,8 @@
 ---
 title: Native WebView Notion-Style Evidence Checkpoint
 document_id: EDUOPS-NATIVE-WEBVIEW-NOTION-STYLE-EVIDENCE-CHECKPOINT
-version: 0.1.0
-status: candidate-for-review
+version: 0.1.1
+status: accepted-constrained
 date: 2026-05-31
 owner: develop
 quality_context: ISO 9001 draft documented information
@@ -21,7 +21,7 @@ This checkpoint records a local native Tauri/WebView window screenshot for the N
 
 ```text
 checkpoint=WEBVIEW-NOTION-STYLE-CONNECTION-EVIDENCE-CHECKPOINT
-status=candidate-for-review
+status=accepted-constrained
 platform=linux
 detected_host_platform=linux
 live_external_action=false
@@ -30,7 +30,7 @@ github_mutation_made=false
 network_request_enabled=false
 ```
 
-This record is evidence that the native `EduOps Desktop` Tauri/WebView window rendered the editable Notion-style fixture-local preview from the built frontend. It is not DEMO-1 acceptance, not installer/release evidence, not live GitHub/editor integration, and not user-data mutation evidence.
+This record is evidence that the native `EduOps Desktop` Tauri/WebView window rendered the editable Notion-style fixture-local preview from the built frontend. After Discord visual review, Professor Choi approved this record for the constrained native WebView screenshot evidence claim on 2026-05-31. It is not DEMO-1 acceptance, not installer/release evidence, not live GitHub/editor integration, and not user-data mutation evidence.
 
 ## 2. Evidence package
 
@@ -90,7 +90,20 @@ cargo check -p eduops_desktop --no-default-features --features tauri-app --bin e
 python3 -m json.tool build/evidence/native-webview-notion-style/desktop-local-linux-20260531-131009/run-summary.json: PASS
 ```
 
-## 5. Claim boundary
+## 5. Human review and constrained acceptance
+
+```text
+review_channel=Discord eduops develop thread
+reviewer=Professor Choi Changbeom
+review_decision=approved
+accepted_scope=native Tauri/WebView local Linux window screenshot evidence for the editable fixture-local Notion-style baseline preview
+accepted_at=2026-05-31 KST
+source_message=검토할 수 있게 보여줘 → screenshot delivered → 승인 rloo 진행
+```
+
+The approval accepts the retained window-only screenshot evidence as a constrained local native WebView evidence checkpoint. The approval does not widen runtime, credential, network, repository, release, installer, editor-toolkit, DEMO-1, OS-IME, or user-data authority.
+
+## 6. Claim boundary
 
 This checkpoint supports the narrow claim that the current native Tauri/WebView app can display the built editable Notion-style baseline preview in a local Linux desktop session. It does not claim:
 
