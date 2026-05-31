@@ -107,6 +107,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [M4 SLICE-C roster, identity, and workspace gate evidence](06-implementation/m4-slice-c-roster-identity-workspace-evidence.md)
 - [M5 scoped submission and review authorization specification gap closure](06-implementation/m5-auth-spec-blocker.md)
 - [M5 SLICE-D assignment publication, submission, and repository conflict gate evidence](06-implementation/m5-slice-d-assignment-submission-evidence.md)
+- [Server-backed submission roadmap](06-implementation/server-backed-submission-roadmap.md)
 - [M6 evaluation runner I/O contract specification gap closure](06-implementation/m6-runner-io-spec-blocker.md)
 - [M6 evaluation runner I/O contract](02-design-planning/evaluation-runner-io-contract.md)
 - [M6 SLICE-E advisory C/C++ runner gate evidence](06-implementation/m6-slice-e-advisory-cpp-runner-evidence.md)
