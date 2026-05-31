@@ -1,6 +1,13 @@
 #![forbid(unsafe_code)]
 
 pub mod editor_bridge;
+pub mod fake_receipt;
+
+pub use fake_receipt::{
+    FakeBackendReceipt, FakeBackendReceiptStatus, FakeReceiptCandidateEvidence,
+    FakeReceiptDecision, FakeReceiptHoldReason, FakeSubmissionReceiptManifest,
+    SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, evaluate_fake_submission_receipt,
+};
 
 use std::collections::BTreeSet;
 
