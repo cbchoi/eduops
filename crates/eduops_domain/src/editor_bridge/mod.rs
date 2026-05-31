@@ -1101,7 +1101,10 @@ pub fn derive_korean_composition_outcome_from_fixture_json(
         .find(|(k, _)| k == "events")
         .map(|(_, v)| v)
         .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC004_ENVELOPE_MISSING_KEY"))?;
-    let events_array = expect_array(events_value, "M3_EDITOR_BRIDGE_TC004_ENVELOPE_EVENTS_NOT_ARRAY")?;
+    let events_array = expect_array(
+        events_value,
+        "M3_EDITOR_BRIDGE_TC004_ENVELOPE_EVENTS_NOT_ARRAY",
+    )?;
 
     let mut composing = false;
     let mut current_canonical_text = initial_text;
@@ -1145,7 +1148,11 @@ pub fn derive_korean_composition_outcome_from_fixture_json(
                 "M3_EDITOR_BRIDGE_TC004_EVENT_EVENT_ID_DUPLICATE",
             ));
         }
-        let kind = take_string(&event, "kind", "M3_EDITOR_BRIDGE_TC004_EVENT_KIND_NOT_STRING")?;
+        let kind = take_string(
+            &event,
+            "kind",
+            "M3_EDITOR_BRIDGE_TC004_EVENT_KIND_NOT_STRING",
+        )?;
         let partial_text = take_optional_string(
             &event,
             "partial_text",
@@ -1466,7 +1473,9 @@ fn parse_canonical_editor_block(
         .into_iter()
         .find(|(k, _)| k == "payload")
         .map(|(_, v)| v)
-        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_MISSING_KEY"))?;
+        .ok_or_else(|| {
+            BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_MISSING_KEY")
+        })?;
     let payload_object = expect_object(
         payload_value,
         "M3_EDITOR_BRIDGE_TC003_INSERT_PAYLOAD_INNER_NOT_OBJECT",
@@ -1493,7 +1502,9 @@ fn parse_canonical_block_payload(
             JsonValue::String(s) => Some(s.clone()),
             _ => None,
         })
-        .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_KIND_MISSING"))?;
+        .ok_or_else(|| {
+            BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_KIND_MISSING")
+        })?;
     match kind.as_str() {
         "heading" => {
             enforce_closed_keys(
@@ -1668,19 +1679,13 @@ fn parse_canonical_block_payload(
                 }
             }
             let headers = headers.ok_or_else(|| {
-                BlockDocumentError::new(
-                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
-                )
+                BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY")
             })?;
             let alignments = alignments.ok_or_else(|| {
-                BlockDocumentError::new(
-                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
-                )
+                BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY")
             })?;
             let rows = rows.ok_or_else(|| {
-                BlockDocumentError::new(
-                    "M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY",
-                )
+                BlockDocumentError::new("M3_EDITOR_BRIDGE_TC003_BLOCK_PAYLOAD_TABLE_MISSING_KEY")
             })?;
             if alignments.len() != headers.len() {
                 return Err(BlockDocumentError::new(
@@ -2257,7 +2262,10 @@ pub fn validate_block_document_from_fixture_json(
         .find(|(k, _)| k == "blocks")
         .map(|(_, v)| v)
         .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC005_ENVELOPE_MISSING_KEY"))?;
-    let blocks_array = expect_array(blocks_value, "M3_EDITOR_BRIDGE_TC005_ENVELOPE_BLOCKS_NOT_ARRAY")?;
+    let blocks_array = expect_array(
+        blocks_value,
+        "M3_EDITOR_BRIDGE_TC005_ENVELOPE_BLOCKS_NOT_ARRAY",
+    )?;
 
     let mut findings: Vec<ValidationFinding> = Vec::new();
 
@@ -2310,8 +2318,10 @@ pub fn validate_block_document_from_fixture_json(
             .find(|(k, _)| k == "payload")
             .map(|(_, v)| v.clone())
             .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC005_BLOCK_MISSING_KEY"))?;
-        let payload_object =
-            expect_object(payload_value, "M3_EDITOR_BRIDGE_TC005_BLOCK_PAYLOAD_NOT_OBJECT")?;
+        let payload_object = expect_object(
+            payload_value,
+            "M3_EDITOR_BRIDGE_TC005_BLOCK_PAYLOAD_NOT_OBJECT",
+        )?;
         let payload_kind = take_string(
             &payload_object,
             "kind",
@@ -2361,7 +2371,10 @@ pub fn validate_block_document_from_fixture_json(
         }
     }
 
-    let disposition = if findings.iter().any(|f| f.severity == ValidationSeverity::Error) {
+    let disposition = if findings
+        .iter()
+        .any(|f| f.severity == ValidationSeverity::Error)
+    {
         ValidationDisposition::Rejected
     } else if findings
         .iter()
@@ -2509,7 +2522,8 @@ pub fn derive_rollback_outcome_from_fixture_json(
     let mut rendered: Vec<EditorBlock> = Vec::with_capacity(base_blocks_array.len());
     let mut base_block_ids: BTreeSet<String> = BTreeSet::new();
     for block_value in base_blocks_array.into_iter() {
-        let block_object = expect_object(block_value, "M3_EDITOR_BRIDGE_TC006_BASE_BLOCK_NOT_OBJECT")?;
+        let block_object =
+            expect_object(block_value, "M3_EDITOR_BRIDGE_TC006_BASE_BLOCK_NOT_OBJECT")?;
         let block = parse_canonical_editor_block(block_object)?;
         if !base_block_ids.insert(block.block_id.clone()) {
             return Err(BlockDocumentError::new(
@@ -2537,7 +2551,12 @@ pub fn derive_rollback_outcome_from_fixture_json(
         let op_object = expect_object(op_value, "M3_EDITOR_BRIDGE_TC006_OPERATION_NOT_OBJECT")?;
         enforce_closed_keys(
             &op_object,
-            &["expected_verdict", "op_id", "operation", "rejection_rule_id"],
+            &[
+                "expected_verdict",
+                "op_id",
+                "operation",
+                "rejection_rule_id",
+            ],
             "M3_EDITOR_BRIDGE_TC006_OPERATION_UNKNOWN_KEY",
             "M3_EDITOR_BRIDGE_TC006_OPERATION_MISSING_KEY",
         )?;
@@ -2570,7 +2589,9 @@ pub fn derive_rollback_outcome_from_fixture_json(
             .into_iter()
             .find(|(k, _)| k == "operation")
             .map(|(_, v)| v)
-            .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_OPERATION_MISSING_KEY"))?;
+            .ok_or_else(|| {
+                BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_OPERATION_MISSING_KEY")
+            })?;
 
         match expected_verdict.as_str() {
             "accept" => {
@@ -2585,7 +2606,9 @@ pub fn derive_rollback_outcome_from_fixture_json(
             }
             "reject" => {
                 let rule = rejection_rule_id.ok_or_else(|| {
-                    BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_OPERATION_REJECT_MISSING_RULE_ID")
+                    BlockDocumentError::new(
+                        "M3_EDITOR_BRIDGE_TC006_OPERATION_REJECT_MISSING_RULE_ID",
+                    )
                 })?;
                 if rule.is_empty() {
                     return Err(BlockDocumentError::new(
@@ -2633,8 +2656,15 @@ fn parse_tc006_owner_scope(text: &str) -> Result<OwnerScope, BlockDocumentError>
 }
 
 fn parse_tc006_operation(value: JsonValue) -> Result<EditOperationKind, BlockDocumentError> {
-    let object = expect_object(value, "M3_EDITOR_BRIDGE_TC006_OPERATION_OPERATION_NOT_OBJECT")?;
-    let kind = take_string(&object, "kind", "M3_EDITOR_BRIDGE_TC006_OPERATION_KIND_NOT_STRING")?;
+    let object = expect_object(
+        value,
+        "M3_EDITOR_BRIDGE_TC006_OPERATION_OPERATION_NOT_OBJECT",
+    )?;
+    let kind = take_string(
+        &object,
+        "kind",
+        "M3_EDITOR_BRIDGE_TC006_OPERATION_KIND_NOT_STRING",
+    )?;
     match kind.as_str() {
         "insert_block" => {
             enforce_closed_keys(
@@ -2647,9 +2677,13 @@ fn parse_tc006_operation(value: JsonValue) -> Result<EditOperationKind, BlockDoc
                 .into_iter()
                 .find(|(k, _)| k == "block")
                 .map(|(_, v)| v)
-                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_INSERT_MISSING_KEY"))?;
-            let block_object =
-                expect_object(block_value, "M3_EDITOR_BRIDGE_TC006_INSERT_BLOCK_NOT_OBJECT")?;
+                .ok_or_else(|| {
+                    BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_INSERT_MISSING_KEY")
+                })?;
+            let block_object = expect_object(
+                block_value,
+                "M3_EDITOR_BRIDGE_TC006_INSERT_BLOCK_NOT_OBJECT",
+            )?;
             let block = parse_canonical_editor_block(block_object)?;
             Ok(EditOperationKind::InsertBlock { block })
         }
@@ -2674,9 +2708,13 @@ fn parse_tc006_operation(value: JsonValue) -> Result<EditOperationKind, BlockDoc
                 .into_iter()
                 .find(|(k, _)| k == "payload")
                 .map(|(_, v)| v)
-                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_UPDATE_MISSING_KEY"))?;
-            let payload_object =
-                expect_object(payload_value, "M3_EDITOR_BRIDGE_TC006_UPDATE_PAYLOAD_NOT_OBJECT")?;
+                .ok_or_else(|| {
+                    BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_UPDATE_MISSING_KEY")
+                })?;
+            let payload_object = expect_object(
+                payload_value,
+                "M3_EDITOR_BRIDGE_TC006_UPDATE_PAYLOAD_NOT_OBJECT",
+            )?;
             let payload = parse_canonical_block_payload(payload_object)?;
             Ok(EditOperationKind::UpdateBlock { block_id, payload })
         }
@@ -2725,14 +2763,18 @@ fn apply_accepted_operation(
             let target = blocks
                 .iter_mut()
                 .find(|b| b.block_id == block_id)
-                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_APPLY_UNKNOWN_BLOCK"))?;
+                .ok_or_else(|| {
+                    BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_APPLY_UNKNOWN_BLOCK")
+                })?;
             target.payload = payload;
         }
         EditOperationKind::DeleteBlock { block_id } => {
             let position = blocks
                 .iter()
                 .position(|b| b.block_id == block_id)
-                .ok_or_else(|| BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_APPLY_UNKNOWN_BLOCK"))?;
+                .ok_or_else(|| {
+                    BlockDocumentError::new("M3_EDITOR_BRIDGE_TC006_APPLY_UNKNOWN_BLOCK")
+                })?;
             blocks.remove(position);
         }
     }

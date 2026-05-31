@@ -8,7 +8,7 @@
 //! fixture JSON artifact is authored.
 
 use eduops_domain::editor_bridge::{
-    validate_block_document_from_fixture_json, ValidationDisposition, ValidationSeverity,
+    ValidationDisposition, ValidationSeverity, validate_block_document_from_fixture_json,
 };
 
 #[test]
@@ -44,7 +44,10 @@ fn tc_005_clean_document_is_accepted() {
     let outcome = validate_block_document_from_fixture_json(fixture)
         .expect("clean document validates without a fixture-authoring error");
     assert_eq!(outcome.document_id, "doc-tc-005-clean");
-    assert!(outcome.findings.is_empty(), "clean document has no findings");
+    assert!(
+        outcome.findings.is_empty(),
+        "clean document has no findings"
+    );
     assert_eq!(outcome.disposition, ValidationDisposition::Accepted);
 }
 
@@ -121,7 +124,10 @@ fn tc_005_unsupported_schema_version_is_rejected() {
         .find(|f| f.rule_id.contains("SCHEMA"))
         .expect("a schema-version finding is present");
     assert_eq!(finding.severity, ValidationSeverity::Error);
-    assert_eq!(finding.target_block_id, None, "schema finding is document-level");
+    assert_eq!(
+        finding.target_block_id, None,
+        "schema finding is document-level"
+    );
 }
 
 #[test]
@@ -180,7 +186,10 @@ fn tc_005_unsupported_block_kind_lossy_warn_is_accepted_with_warnings() {
 
     let outcome = validate_block_document_from_fixture_json(fixture)
         .expect("structurally valid fixture parses");
-    assert_eq!(outcome.disposition, ValidationDisposition::AcceptedWithWarnings);
+    assert_eq!(
+        outcome.disposition,
+        ValidationDisposition::AcceptedWithWarnings
+    );
     let finding = outcome
         .findings
         .iter()

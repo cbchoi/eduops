@@ -73,11 +73,17 @@ fn tc_004_composition_window_suppresses_autosave_and_emits_single_update_at_end(
     let outcome = derive_korean_composition_outcome_from_fixture_json(fixture)
         .expect("happy-path composition session derives without error");
 
-    assert_eq!(outcome.document_id, "doc-tc-004-korean-composition-suppression-baseline");
+    assert_eq!(
+        outcome.document_id,
+        "doc-tc-004-korean-composition-suppression-baseline"
+    );
     assert_eq!(outcome.block_id, "blk-para-ime-1");
 
     // Per spec §5.3: the in-window autosave_tick is recorded as suppressed.
-    assert_eq!(outcome.suppressed_autosave_event_ids, vec!["ev-autosave".to_string()]);
+    assert_eq!(
+        outcome.suppressed_autosave_event_ids,
+        vec!["ev-autosave".to_string()]
+    );
 
     // Per spec §5.2: exactly one update candidate is emitted at composition_end.
     assert_eq!(outcome.operation_candidates.len(), 1);
@@ -86,7 +92,10 @@ fn tc_004_composition_window_suppresses_autosave_and_emits_single_update_at_end(
     let op = &outcome.operation_candidates[0];
     assert_eq!(op.op_id, "ev-end");
     assert_eq!(op.actor_id, "professor-tc004");
-    assert_eq!(op.document_id, "doc-tc-004-korean-composition-suppression-baseline");
+    assert_eq!(
+        op.document_id,
+        "doc-tc-004-korean-composition-suppression-baseline"
+    );
     assert_eq!(op.path_scope, OwnerScope::Knowledge);
     assert_eq!(op.base_revision_id, "rev_000");
     assert_eq!(op.resulting_revision_id, "rev_001");

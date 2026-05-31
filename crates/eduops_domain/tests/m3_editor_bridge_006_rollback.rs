@@ -8,8 +8,8 @@
 //! In-memory rollback-scenario test-bucket shape elected per spec §2 — no new
 //! fixture JSON artifact is authored.
 
-use eduops_domain::editor_bridge::derive_rollback_outcome_from_fixture_json;
 use eduops_domain::BlockPayload;
+use eduops_domain::editor_bridge::derive_rollback_outcome_from_fixture_json;
 
 fn rendered_block_ids(blocks: &[eduops_domain::EditorBlock]) -> Vec<String> {
     blocks.iter().map(|b| b.block_id.clone()).collect()
@@ -92,10 +92,16 @@ fn tc_006_rejected_operation_renders_last_accepted_revision() {
         BlockPayload::Paragraph { text } => assert_eq!(text, "updated"),
         other => panic!("blk-1 should remain a paragraph, got {other:?}"),
     }
-    assert!(outcome.transient_state_discarded, "a rejected candidate discards transient state");
+    assert!(
+        outcome.transient_state_discarded,
+        "a rejected candidate discards transient state"
+    );
     assert_eq!(
         outcome.journal_appended_op_ids,
-        vec!["op-001-insert-b2".to_string(), "op-002-update-b1".to_string()],
+        vec![
+            "op-001-insert-b2".to_string(),
+            "op-002-update-b1".to_string()
+        ],
         "only accepted candidates are journal-appended, in order"
     );
     assert_eq!(outcome.rejected_operations.len(), 1);
@@ -325,8 +331,9 @@ fn tc_006_accept_with_rejection_rule_id_is_a_fixture_authoring_error() {
   "schema_version": "eduops-block-schema/0.1"
 }"#;
 
-    let err = derive_rollback_outcome_from_fixture_json(fixture)
-        .expect_err("an accept candidate with a non-null rejection_rule_id is a fixture-authoring error");
+    let err = derive_rollback_outcome_from_fixture_json(fixture).expect_err(
+        "an accept candidate with a non-null rejection_rule_id is a fixture-authoring error",
+    );
     assert!(
         err.code.starts_with("M3_EDITOR_BRIDGE_TC006_"),
         "got {}",
