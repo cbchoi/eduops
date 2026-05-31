@@ -17,6 +17,7 @@ htmlcov/
 /build/
 /dist/
 apps/desktop-ui/dist/
+apps/desktop/gen/
 *.egg-info/
 target/
 .cache/

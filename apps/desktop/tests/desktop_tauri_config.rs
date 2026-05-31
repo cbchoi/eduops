@@ -78,3 +78,19 @@ fn desktop_tauri_config_window_title_equals_eduops_desktop() {
         "configured window title must equal EduOps Desktop"
     );
 }
+
+#[test]
+fn desktop_tauri_icon_png_exists_for_webview_launch_macro() {
+    let icon_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("icons/icon.png");
+    let bytes =
+        fs::read(&icon_path).expect("Tauri launch macro requires apps/desktop/icons/icon.png");
+    assert!(
+        bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "icon must be a PNG file: {}",
+        icon_path.display()
+    );
+    assert!(
+        bytes.len() > 64,
+        "icon PNG should not be an empty placeholder"
+    );
+}

@@ -1,6 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  buildNotionStyleDemoScenarioPreview,
+  loadNotionStyleDemoScenarioModel,
+} from './render-notion-style-demo-scenario.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const outDir = join(root, 'dist');
@@ -21,37 +25,12 @@ for (const required of [
   }
 }
 
-mkdirSync(outDir, { recursive: true });
-writeFileSync(
-  join(outDir, 'index.html'),
-  `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>EduOps Desktop M1A</title>
-</head>
-<body>
-  <main id="app" data-ui-shell="tauri2-webview2-shell" data-live-external-action="false">
-    <h1>EduOps Desktop</h1>
-    <p>ui_shell=tauri2-webview2-shell</p>
-    <p>adapter_modes=fake,local</p>
-    <p>live_external_action=false</p>
-    <p>direct_ui_filesystem_access=false</p>
-    <p>direct_ui_git_access=false</p>
-    <p>network_request_enabled=false</p>
-    <button type="button">Create local course</button>
-    <section id="slice-a-evidence" aria-label="SLICE-A local evidence">
-      <p>course_id=course_eduops-m0_2026-spring</p>
-      <p>audit_event_id=audit_course_create_req-ui-slice-a-001</p>
-      <p>evidence_path=build/evidence/slice-a/local-skeleton</p>
-      <p>fake_git_status=clean</p>
-      <p>fake_git_checkpoint=local_checkpoint</p>
-      <p>github_mutation_made=false</p>
-      <p>remote.origin.url=&lt;none&gt;</p>
-    </section>
-  </main>
-</body>
-</html>
-`,
+const sourceFixture = 'baseline';
+const html = buildNotionStyleDemoScenarioPreview(
+  loadNotionStyleDemoScenarioModel(sourceFixture),
+  { sourceFixture, editorMode: 'fixture-local-inline-block' },
 );
-console.log('desktop-ui_build=ok');
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, 'index.html'), html);
+console.log('desktop-ui_build=ok webview_entry=notion-style-demo-scenario fixture=baseline editor_mode=fixture-local-inline-block');
