@@ -5,8 +5,9 @@ pub mod fake_receipt;
 
 pub use fake_receipt::{
     FakeBackendReceipt, FakeBackendReceiptStatus, FakeReceiptCandidateEvidence,
-    FakeReceiptDecision, FakeReceiptHoldReason, FakeSubmissionReceiptManifest,
-    SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, evaluate_fake_submission_receipt,
+    FakeReceiptDecision, FakeReceiptHoldReason, FakeReceiptSecretLeakage,
+    FakeSubmissionReceiptManifest, SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION,
+    evaluate_fake_submission_receipt, scan_fake_submission_receipt_text_fields,
 };
 
 use std::collections::BTreeSet;
@@ -1018,12 +1019,12 @@ pub enum ProfessorCsvSecretLeakage {
     DenylistEntry { field: String },
 }
 
-fn cell_contains_pat_prefix(value: &str) -> bool {
+pub(crate) fn cell_contains_pat_prefix(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();
     lower.contains("ghp_") || lower.contains("github_pat_")
 }
 
-fn cell_contains_url_credential_form(value: &str) -> bool {
+pub(crate) fn cell_contains_url_credential_form(value: &str) -> bool {
     let bytes = value.as_bytes();
     let mut i = 0;
     while i + 3 < bytes.len() {
@@ -2430,7 +2431,7 @@ const STUDENT_LOCAL_CHECKOUT_AUTHORIZED_ROLES: &[&str] = &[
     "evaluator",
 ];
 
-fn local_checkout_cell_contains_raw_email(value: &str) -> bool {
+pub(crate) fn local_checkout_cell_contains_raw_email(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.len() < 5 {
         return false;
@@ -2467,7 +2468,7 @@ fn local_checkout_cell_contains_raw_email(value: &str) -> bool {
     false
 }
 
-fn local_checkout_cell_contains_raw_url_form(value: &str) -> bool {
+pub(crate) fn local_checkout_cell_contains_raw_url_form(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();
     lower.contains("https://")
         || lower.contains("http://")
@@ -2475,7 +2476,7 @@ fn local_checkout_cell_contains_raw_url_form(value: &str) -> bool {
         || lower.contains("git@")
 }
 
-fn local_checkout_cell_contains_ssh_pem_blob(value: &str) -> bool {
+pub(crate) fn local_checkout_cell_contains_ssh_pem_blob(value: &str) -> bool {
     value.contains("-----BEGIN OPENSSH PRIVATE KEY-----")
         || value.contains("-----BEGIN RSA PRIVATE KEY-----")
         || value.contains("-----BEGIN EC PRIVATE KEY-----")
