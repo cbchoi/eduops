@@ -52,6 +52,7 @@ HISYS EduOps Platform is a **Windows and Linux desktop** EduTech product concept
 - [Service concept](02-design-planning/service-concept.md)
 - [Git-backed Notion-style assignment concept](02-design-planning/git-backed-notion-assignment-concept.md)
 - [Repository permission and assignment workflow](02-design-planning/repository-permission-workflow.md)
+- [Server-backed submission receipt contract](02-design-planning/server-backed-submission-receipt-contract.md)
 - [Data API and document model](02-design-planning/data-api-document-model.md)
 - [Fast native desktop UI baseline](02-design-planning/fast-native-desktop-ui-baseline.md)
 - [Graph table image rendering profile](02-design-planning/graph-table-image-rendering-profile.md)

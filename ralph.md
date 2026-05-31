@@ -9156,3 +9156,12 @@ Resume checkpoint:
 Resume checkpoint:
 - Current in-progress task: SERVER-BACKED-SUBMISSION-ROADMAP PREP/GATE complete and ready for commit.
 - Next row after commit: `QUEUE-REFILL-PREP-POST-SERVER-BACKED-SUBMISSION-ROADMAP` → likely `SERVER-BACKED-SUBMISSION-RECEIPT-CONTRACT-SPEC-PREP` (docs/control only; no live action).
+
+### 2026-06-01 KST — SERVER-BACKED-SUBMISSION-RECEIPT-CONTRACT-SPEC-PREP/GATE
+
+- Resume authority: continued from the committed server-backed submission roadmap at `52227fd`; selected the first local-safe RLOO increment named by `QUEUE-REFILL-PREP-POST-SERVER-BACKED-SUBMISSION-ROADMAP`: SB-2 non-authoritative backend receipt manifest/transport contract draft.
+- Prepare: kept `EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED` active. The selected increment is docs/control only and does not perform SB-1 policy closure, live backend action, credential lookup, network I/O, repository mutation, official submission, state promotion, deployment, or DEMO/release.
+- Do: authored `docs/02-design-planning/server-backed-submission-receipt-contract.md` v0.1.0 defining `SubmissionReceiptManifest`, `BackendReceipt`, closed reason codes, receipt validation predicates for pushed→confirmed, and transport modes `fake-local`, `mock-http`, and `user-executed-live-http`. Linked it from `docs/README.md` and `docs/INDEX.md`.
+- Claim boundary: non-authoritative SB-2 contract draft only. Fixture-local future tests may use it as a stable design handle; it is not accepted server-backed evidence and cannot make `confirmed` official without later owner/user-gated receipt evidence.
+- Validation result: Markdown local-link spot check over the new contract/README/INDEX links passed; docs JSON parse passed; `git diff --check` passed; added-lines secret scan found 0 findings; `npm run m0:check` passed (`cargo check --workspace`, UI typecheck/build, fixture corpus check).
+- Continue/Stop decision: next safe row is `QUEUE-REFILL-PREP-POST-SERVER-BACKED-SUBMISSION-RECEIPT-CONTRACT-SPEC`, likely selecting a STD/RTM addendum crediting this contract as a non-authoritative SB-2 draft or a fake-local simulator RED/GREEN prep.
