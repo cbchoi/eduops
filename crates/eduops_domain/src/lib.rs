@@ -2,11 +2,19 @@
 
 pub mod editor_bridge;
 pub mod fake_receipt;
+pub mod mock_transport;
 
 pub use fake_receipt::{
     FakeBackendReceipt, FakeBackendReceiptStatus, FakeReceiptCandidateEvidence,
     FakeReceiptDecision, FakeReceiptHoldReason, FakeSubmissionReceiptManifest,
     SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, evaluate_fake_submission_receipt,
+};
+pub use mock_transport::{
+    MOCK_SUBMISSION_TRANSPORT_MODE, MOCK_SUBMISSION_TRANSPORT_SCHEMA_VERSION,
+    MockSubmissionTransportDecision, MockSubmissionTransportEndpoint,
+    MockSubmissionTransportEvidence, MockSubmissionTransportResponse,
+    MockSubmissionTransportResponseKind, MockSubmissionTransportRetryPolicy,
+    MockSubmissionTransportScenario, replay_mock_submission_transport,
 };
 
 use std::collections::BTreeSet;
