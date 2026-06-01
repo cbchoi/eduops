@@ -18,7 +18,7 @@ traceability:
 
 ## 1. Purpose and status
 
-This document is a **PREP/template** for the future SB-5 claim in the [Server-backed submission roadmap](server-backed-submission-roadmap.md): "User-executed live server-backed canary produces a receipt." It gives a human operator a bounded evidence packet shape to fill after running an approved live canary outside Ralph/Hermes.
+This document is a **PREP/template** for the future SB-5 claim in the [Server-backed submission roadmap](server-backed-submission-roadmap.md): "User-executed live server-backed canary produces a receipt." It gives a human operator a bounded evidence packet shape to fill after running an approved live canary outside Ralph/Hermes. The paired [Server-backed submission live canary evidence validation template](server-backed-submission-live-canary-evidence-validation-template.md) defines the later local/passive validation packet for human-provided redacted evidence.
 
 Status: `candidate-for-review`. This document does **not** claim that SB-5 has run, passed, or been accepted. It is not SB-6 evidence and does not close `EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED`.
 

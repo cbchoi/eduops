@@ -1,6 +1,6 @@
 ---
 title: Server-backed Submission Roadmap
-version: 0.1.1
+version: 0.1.2
 status: draft-plan
 created: 2026-06-01
 owner: develop
@@ -83,12 +83,13 @@ Stop condition: if owner-policy authority is not present, Ralph records a contro
 
 ### SB-5 — User-executed live canary packet
 
-The candidate PREP template is [Server-backed submission live canary runbook template](server-backed-submission-live-canary-runbook.md). It is docs/control only and does not mean the canary has run or been accepted.
+The candidate PREP templates are [Server-backed submission live canary runbook template](server-backed-submission-live-canary-runbook.md) and [Server-backed submission live canary evidence validation template](server-backed-submission-live-canary-evidence-validation-template.md). They are docs/control only and do not mean the canary has run, been validated, or been accepted.
 
 1. Produce a user-run command block and evidence template.
 2. Require the user to provide endpoint, credential configuration, and execution environment outside Ralph.
 3. Require redaction of endpoint secrets, tokens, query strings, and credential-bearing URLs.
 4. Accept only evidence that contains a receipt package, manifest hash, server policy version, and human approval boundary.
+5. Validate any human-supplied evidence fail-closed using only local/passive checks; Ralph/Hermes does not run the live canary, perform credential lookup, contact the backend, or accept SB-6 without explicit human evidence and approval.
 
 ### SB-6 — Accepted-constrained server-backed submission receipt evidence
 
