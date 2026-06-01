@@ -15,6 +15,8 @@ const PUSHED_REF: &str = "refs/submissions/stu_0001/asg_lab01-v1";
 const PUSHED_COMMIT: &str = "fake-push-commit-sha-0001";
 const MANIFEST_HASH: &str =
     "sha256:0000000000000000000000000000000000000000000000000000000000000001";
+const STUDENT_ID_HASH: &str =
+    "sha256:1111111111111111111111111111111111111111111111111111111111111111";
 const POLICY_VERSION: &str = "fake-server-policy-v0.1";
 const AUTHORITATIVE_AT: &str = "2026-05-15T02:00:05Z";
 
@@ -63,6 +65,7 @@ fn matching_manifest(submission_id: &str) -> FakeSubmissionReceiptManifest {
         assignment_version_label: VERSION.to_string(),
         pushed_ref_label: PUSHED_REF.to_string(),
         pushed_commit_sha: PUSHED_COMMIT.to_string(),
+        student_id_hash: STUDENT_ID_HASH.to_string(),
         manifest_canonical_hash: MANIFEST_HASH.to_string(),
     }
 }
@@ -161,6 +164,61 @@ fn accepted_receipt_with_matching_envelope_yields_candidate_confirm() {
     assert_eq!(snapshot.len(), 1);
     assert_eq!(snapshot[0].state, SubmissionState::Pushed);
     assert!(snapshot[0].authoritative_received_at.is_none());
+}
+
+#[test]
+fn accepted_receipt_requires_clean_student_id_hash() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let receipt = accepted_receipt(&record.submission_id);
+
+    let decision = evaluate_fake_submission_receipt(&record, &manifest, Some(&receipt));
+
+    match decision {
+        FakeReceiptDecision::CandidateConfirm(evidence) => {
+            assert_eq!(evidence.submission_id, record.submission_id);
+        }
+        other => panic!("expected CandidateConfirm for sha256 student_id_hash, got {other:?}"),
+    }
+}
+
+#[test]
+fn raw_short_student_id_in_hash_field_rejects_fail_closed() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let mut manifest = matching_manifest(&record.submission_id);
+    manifest.student_id_hash = STUDENT.to_string();
+    let receipt = accepted_receipt(&record.submission_id);
+
+    let decision = evaluate_fake_submission_receipt(&record, &manifest, Some(&receipt));
+
+    match decision {
+        FakeReceiptDecision::Reject { reason_code } => {
+            assert_eq!(reason_code, "manifest-raw-student-id-rejected");
+        }
+        other => panic!("expected Reject(manifest-raw-student-id-rejected), got {other:?}"),
+    }
+}
+
+#[test]
+fn visible_student_token_in_hash_field_rejects_fail_closed() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let mut manifest = matching_manifest(&record.submission_id);
+    manifest.student_id_hash = format!(
+        "sha256:{STUDENT}:1111111111111111111111111111111111111111111111111111111111111111"
+    );
+    let receipt = accepted_receipt(&record.submission_id);
+
+    let decision = evaluate_fake_submission_receipt(&record, &manifest, Some(&receipt));
+
+    match decision {
+        FakeReceiptDecision::Reject { reason_code } => {
+            assert_eq!(reason_code, "manifest-raw-student-id-rejected");
+        }
+        other => panic!("expected Reject(manifest-raw-student-id-rejected), got {other:?}"),
+    }
 }
 
 #[test]

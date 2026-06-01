@@ -25,6 +25,7 @@ pub struct FakeSubmissionReceiptManifest {
     pub assignment_version_label: String,
     pub pushed_ref_label: String,
     pub pushed_commit_sha: String,
+    pub student_id_hash: String,
     pub manifest_canonical_hash: String,
 }
 
@@ -138,6 +139,25 @@ fn fake_receipt_leakage(kind: FakeReceiptSecretKind, field: &str) -> FakeReceipt
     }
 }
 
+fn is_lower_hex(value: &str) -> bool {
+    value
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn fake_receipt_manifest_has_valid_student_id_hash(
+    manifest: &FakeSubmissionReceiptManifest,
+) -> bool {
+    let value = manifest.student_id_hash.as_str();
+    if let Some(hex) = value.strip_prefix("sha256:") {
+        return hex.len() == 64 && is_lower_hex(hex);
+    }
+    if let Some(hex) = value.strip_prefix("fnv1a64:") {
+        return hex.len() == 16 && is_lower_hex(hex);
+    }
+    false
+}
+
 /// SB-3 fail-closed denylist scan over every text-bearing String of the fake
 /// submission receipt envelope per server-backed submission receipt contract
 /// §6 predicate 7. Detects PAT prefix, URL credential form, raw URL/SSH form,
@@ -166,6 +186,10 @@ pub fn scan_fake_submission_receipt_text_fields(
         (
             "manifest.pushed_commit_sha",
             manifest.pushed_commit_sha.as_str(),
+        ),
+        (
+            "manifest.student_id_hash",
+            manifest.student_id_hash.as_str(),
         ),
         (
             "manifest.manifest_canonical_hash",
@@ -232,6 +256,12 @@ pub fn evaluate_fake_submission_receipt(
     };
     if record.state != SubmissionState::Pushed {
         return FakeReceiptDecision::HoldNoReceipt(FakeReceiptHoldReason::LocalStateNotPushed);
+    }
+
+    if !fake_receipt_manifest_has_valid_student_id_hash(manifest) {
+        return FakeReceiptDecision::Reject {
+            reason_code: "manifest-raw-student-id-rejected".to_string(),
+        };
     }
 
     // SB-3 fail-closed denylist scan over text-bearing manifest/receipt fields

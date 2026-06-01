@@ -27,6 +27,8 @@ const PUSHED_REF: &str = "refs/submissions/stu_0001/asg_lab01-v1";
 const PUSHED_COMMIT: &str = "fake-push-commit-sha-0001";
 const MANIFEST_HASH: &str =
     "sha256:0000000000000000000000000000000000000000000000000000000000000001";
+const STUDENT_ID_HASH: &str =
+    "sha256:1111111111111111111111111111111111111111111111111111111111111111";
 const POLICY_VERSION: &str = "fake-server-policy-v0.1";
 const AUTHORITATIVE_AT: &str = "2026-05-15T02:00:05Z";
 
@@ -67,6 +69,7 @@ fn matching_manifest(submission_id: &str) -> FakeSubmissionReceiptManifest {
         assignment_version_label: VERSION.to_string(),
         pushed_ref_label: PUSHED_REF.to_string(),
         pushed_commit_sha: PUSHED_COMMIT.to_string(),
+        student_id_hash: STUDENT_ID_HASH.to_string(),
         manifest_canonical_hash: MANIFEST_HASH.to_string(),
     }
 }
