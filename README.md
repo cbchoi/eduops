@@ -51,6 +51,8 @@ npm run desktop:build
 - Controlled document index: [`docs/INDEX.md`](docs/INDEX.md)
 - Implementation milestones: [`docs/06-implementation/implementation-milestones.md`](docs/06-implementation/implementation-milestones.md)
 - Demo scenario MVP plan: [`docs/06-implementation/notion-style-demo-scenario-mvp-plan.md`](docs/06-implementation/notion-style-demo-scenario-mvp-plan.md)
+- Demo MVP presenter checklist: [`docs/06-implementation/demo-mvp-presenter-checklist.md`](docs/06-implementation/demo-mvp-presenter-checklist.md)
+- Native WebView screenshot checkpoint: [`docs/06-implementation/native-webview-notion-style-evidence-checkpoint.md`](docs/06-implementation/native-webview-notion-style-evidence-checkpoint.md)
 - Desktop app development plan: [`docs/06-implementation/desktop-app-development-plan.md`](docs/06-implementation/desktop-app-development-plan.md)
 - Server-backed submission roadmap: [`docs/06-implementation/server-backed-submission-roadmap.md`](docs/06-implementation/server-backed-submission-roadmap.md)
 - SB-5 evidence validation template: [`docs/06-implementation/server-backed-submission-live-canary-evidence-validation-template.md`](docs/06-implementation/server-backed-submission-live-canary-evidence-validation-template.md)
