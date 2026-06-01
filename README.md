@@ -18,13 +18,13 @@ This is not yet a production system and does not claim live server-backed submis
 From the repository root:
 
 ```bash
+npm run demo:mvp
 npm run m0:check
-npm run desktop:smoke
-node apps/desktop-ui/tests/notion-style-demo-scenario-preview.test.mjs
-node apps/desktop-ui/tests/notion-style-demo-scenario-editable-preview.test.mjs
 ```
 
-Useful local preview generation:
+`npm run demo:mvp` bundles the focused presenter-facing checks: Notion-style preview tests, editable preview tests, dry-run desktop smoke evidence, and fixture-local preview generation.
+
+Useful direct local preview generation:
 
 ```bash
 node apps/desktop-ui/scripts/render-notion-style-demo-scenario.mjs --run-id local-mvp --editable

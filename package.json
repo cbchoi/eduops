@@ -11,6 +11,7 @@
     "m0:check": "npm run m0:rust-check && npm run m0:ui-typecheck && npm run m0:ui-build && npm run m0:fixture-check",
     "desktop:prepare": "npm run m0:ui-build",
     "desktop:smoke": "node apps/desktop-ui/scripts/desktop-smoke-template.mjs --dry-run",
+    "demo:mvp": "node scripts/demo-mvp-readiness.mjs",
     "desktop:dev": "node scripts/desktop-dev-preflight.mjs",
     "desktop:build": "node scripts/desktop-build-preflight.mjs"
   }
