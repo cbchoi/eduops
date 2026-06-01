@@ -15,10 +15,11 @@ use eduops_domain::{
     FakeBackendReceipt, FakeBackendReceiptStatus, FakeReceiptHoldReason,
     FakeSubmissionReceiptManifest, MOCK_SUBMISSION_TRANSPORT_MODE,
     MOCK_SUBMISSION_TRANSPORT_SCHEMA_VERSION, MockSubmissionTransportDecision,
-    MockSubmissionTransportEndpoint, MockSubmissionTransportResponse,
-    MockSubmissionTransportResponseKind, MockSubmissionTransportRetryPolicy,
-    MockSubmissionTransportScenario, SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, SubmissionRecord,
-    SubmissionRegistry, SubmissionState, replay_mock_submission_transport,
+    MockSubmissionTransportEndpoint, MockSubmissionTransportEvidence,
+    MockSubmissionTransportResponse, MockSubmissionTransportResponseKind,
+    MockSubmissionTransportRetryPolicy, MockSubmissionTransportScenario,
+    SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, SubmissionRecord, SubmissionRegistry, SubmissionState,
+    replay_mock_submission_transport,
 };
 
 const COURSE: &str = "course_sweng101_2026-spring";
@@ -712,4 +713,83 @@ fn accepted_receipt_when_record_still_queued_holds_local_state_not_pushed() {
         }
         other => panic!("expected HoldNoReceipt(LocalStateNotPushed), got {other:?}"),
     }
+}
+
+#[test]
+fn mock_transport_evidence_has_canonical_json_shape() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let receipt = accepted_receipt(&record.submission_id);
+    let scenario = scenario_with(
+        vec![
+            response(0, MockSubmissionTransportResponseKind::TimeoutFixture),
+            response(
+                1,
+                MockSubmissionTransportResponseKind::AcceptedReceipt(receipt),
+            ),
+        ],
+        deterministic_retry_policy(3),
+    );
+
+    let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
+    match decision {
+        MockSubmissionTransportDecision::CandidateReceipt { evidence, .. } => {
+            assert_eq!(
+                evidence.to_canonical_json(),
+                concat!(
+                    "{",
+                    "\"attempt_count\":2,",
+                    "\"audit_event_id\":\"audit_mock_submission_transport_mock_scenario_submission_intake_v1\",",
+                    "\"authoritative\":false,",
+                    "\"github_mutation_made\":false,",
+                    "\"live_external_action\":false,",
+                    "\"network_request_enabled\":false,",
+                    "\"retry_count\":1,",
+                    "\"scenario_id\":\"mock_scenario_submission_intake_v1\",",
+                    "\"selected_backoff_schedule_ms\":[250],",
+                    "\"terminal_classification\":\"MOCK_TRANSPORT_CANDIDATE_RECEIPT\",",
+                    "\"transport_mode\":\"mock-http\"",
+                    "}"
+                )
+            );
+        }
+        other => panic!("expected CandidateReceipt for canonical evidence JSON, got {other:?}"),
+    }
+}
+
+#[test]
+fn mock_transport_evidence_escapes_json_string_fields() {
+    let evidence = MockSubmissionTransportEvidence {
+        scenario_id: "scenario_\\\"quote\nline\rtab\tcontrol\u{0001}".to_string(),
+        transport_mode: "mock-http".to_string(),
+        attempt_count: 0,
+        retry_count: 0,
+        selected_backoff_schedule_ms: vec![],
+        terminal_classification: "MOCK_TRANSPORT_RETRY_EXHAUSTED".to_string(),
+        authoritative: false,
+        network_request_enabled: false,
+        live_external_action: false,
+        github_mutation_made: false,
+        audit_event_id: "audit_mock_submission_transport_\\slash".to_string(),
+    };
+
+    assert_eq!(
+        evidence.to_canonical_json(),
+        concat!(
+            "{",
+            "\"attempt_count\":0,",
+            "\"audit_event_id\":\"audit_mock_submission_transport_\\\\slash\",",
+            "\"authoritative\":false,",
+            "\"github_mutation_made\":false,",
+            "\"live_external_action\":false,",
+            "\"network_request_enabled\":false,",
+            "\"retry_count\":0,",
+            "\"scenario_id\":\"scenario_\\\\\\\"quote\\nline\\rtab\\tcontrol\\u0001\",",
+            "\"selected_backoff_schedule_ms\":[],",
+            "\"terminal_classification\":\"MOCK_TRANSPORT_RETRY_EXHAUSTED\",",
+            "\"transport_mode\":\"mock-http\"",
+            "}"
+        )
+    );
 }

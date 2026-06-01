@@ -93,6 +93,50 @@ pub struct MockSubmissionTransportEvidence {
     pub audit_event_id: String,
 }
 
+impl MockSubmissionTransportEvidence {
+    /// Return byte-stable sorted-key JSON for fixture-local evidence records.
+    ///
+    /// This writer is intentionally dependency-free and covers only this closed
+    /// evidence shape. It is not a general JSON serializer.
+    #[must_use]
+    pub fn to_canonical_json(&self) -> String {
+        let schedule = self
+            .selected_backoff_schedule_ms
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(
+            concat!(
+                "{{",
+                "\"attempt_count\":{},",
+                "\"audit_event_id\":\"{}\",",
+                "\"authoritative\":{},",
+                "\"github_mutation_made\":{},",
+                "\"live_external_action\":{},",
+                "\"network_request_enabled\":{},",
+                "\"retry_count\":{},",
+                "\"scenario_id\":\"{}\",",
+                "\"selected_backoff_schedule_ms\":[{}],",
+                "\"terminal_classification\":\"{}\",",
+                "\"transport_mode\":\"{}\"",
+                "}}"
+            ),
+            self.attempt_count,
+            escape_json_string(&self.audit_event_id),
+            self.authoritative,
+            self.github_mutation_made,
+            self.live_external_action,
+            self.network_request_enabled,
+            self.retry_count,
+            escape_json_string(&self.scenario_id),
+            schedule,
+            escape_json_string(&self.terminal_classification),
+            escape_json_string(&self.transport_mode),
+        )
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MockSubmissionTransportDecision {
     NetworkBlockedByDefault,
@@ -129,6 +173,22 @@ pub enum MockSubmissionTransportDecision {
         receipt: FakeBackendReceipt,
         evidence: MockSubmissionTransportEvidence,
     },
+}
+
+fn escape_json_string(value: &str) -> String {
+    let mut escaped = String::new();
+    for ch in value.chars() {
+        match ch {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            c if c.is_control() => escaped.push_str(&format!("\\u{:04x}", c as u32)),
+            c => escaped.push(c),
+        }
+    }
+    escaped
 }
 
 const RAW_SECRET_NEEDLES: &[&str] = &[
