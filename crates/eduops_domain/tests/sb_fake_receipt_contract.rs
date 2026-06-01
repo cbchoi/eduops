@@ -183,12 +183,11 @@ fn accepted_receipt_requires_clean_student_id_hash() {
     }
 }
 
-#[test]
-fn raw_short_student_id_in_hash_field_rejects_fail_closed() {
+fn assert_student_id_hash_rejects_fail_closed(student_id_hash: &str) {
     let mut registry = SubmissionRegistry::new();
     let record = fresh_pushed(&mut registry);
     let mut manifest = matching_manifest(&record.submission_id);
-    manifest.student_id_hash = STUDENT.to_string();
+    manifest.student_id_hash = student_id_hash.to_string();
     let receipt = accepted_receipt(&record.submission_id);
 
     let decision = evaluate_fake_submission_receipt(&record, &manifest, Some(&receipt));
@@ -202,22 +201,38 @@ fn raw_short_student_id_in_hash_field_rejects_fail_closed() {
 }
 
 #[test]
+fn raw_short_student_id_in_hash_field_rejects_fail_closed() {
+    assert_student_id_hash_rejects_fail_closed(STUDENT);
+}
+
+#[test]
 fn visible_student_token_in_hash_field_rejects_fail_closed() {
-    let mut registry = SubmissionRegistry::new();
-    let record = fresh_pushed(&mut registry);
-    let mut manifest = matching_manifest(&record.submission_id);
-    manifest.student_id_hash = format!(
+    assert_student_id_hash_rejects_fail_closed(&format!(
         "sha256:{STUDENT}:1111111111111111111111111111111111111111111111111111111111111111"
-    );
-    let receipt = accepted_receipt(&record.submission_id);
+    ));
+}
 
-    let decision = evaluate_fake_submission_receipt(&record, &manifest, Some(&receipt));
+#[test]
+fn uppercase_hex_student_id_hashes_reject_fail_closed() {
+    for student_id_hash in [
+        "sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+        "fnv1a64:0123456789ABCDEF",
+    ] {
+        assert_student_id_hash_rejects_fail_closed(student_id_hash);
+    }
+}
 
-    match decision {
-        FakeReceiptDecision::Reject { reason_code } => {
-            assert_eq!(reason_code, "manifest-raw-student-id-rejected");
-        }
-        other => panic!("expected Reject(manifest-raw-student-id-rejected), got {other:?}"),
+#[test]
+fn malformed_student_id_hash_length_and_prefix_reject_fail_closed() {
+    for student_id_hash in [
+        "sha256:111111111111111111111111111111111111111111111111111111111111111",
+        "sha256:11111111111111111111111111111111111111111111111111111111111111111",
+        "fnv1a64:0123456789abcde",
+        "fnv1a64:0123456789abcdef0",
+        "sha-256:1111111111111111111111111111111111111111111111111111111111111111",
+        "fnv64:0123456789abcdef",
+    ] {
+        assert_student_id_hash_rejects_fail_closed(student_id_hash);
     }
 }
 
