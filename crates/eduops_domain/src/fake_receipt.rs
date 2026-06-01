@@ -7,7 +7,11 @@
 // `EDUOPS-DEC-M5-AUTH-SPEC-DEFERRED` blocker stays in force until an
 // accountable owner closes it.
 
-use crate::{SubmissionRecord, SubmissionState};
+use crate::{
+    SubmissionRecord, SubmissionState, cell_contains_pat_prefix, cell_contains_url_credential_form,
+    local_checkout_cell_contains_raw_email, local_checkout_cell_contains_raw_url_form,
+    local_checkout_cell_contains_ssh_pem_blob,
+};
 
 pub const SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION: &str = "0.1.0";
 
@@ -73,6 +77,150 @@ pub enum FakeReceiptDecision {
     ManualReview { reason_code: String },
 }
 
+/// Typed denylist hit for a single text-bearing field of the SB-3 fake
+/// submission receipt envelope (manifest, backend receipt, or candidate
+/// evidence). The `field` label uses the `manifest.<name>` /
+/// `receipt.<name>` / `evidence.<name>` namespace so callers can pinpoint the
+/// offending field without inspecting raw values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FakeReceiptSecretLeakage {
+    PatPrefix { field: String },
+    UrlCredentialForm { field: String },
+    RawUrlForm { field: String },
+    RawEmail { field: String },
+    PemBlock { field: String },
+}
+
+enum FakeReceiptSecretKind {
+    PatPrefix,
+    UrlCredentialForm,
+    RawUrlForm,
+    RawEmail,
+    PemBlock,
+}
+
+fn classify_fake_receipt_unsafe(value: &str) -> Option<FakeReceiptSecretKind> {
+    if cell_contains_pat_prefix(value) {
+        return Some(FakeReceiptSecretKind::PatPrefix);
+    }
+    if cell_contains_url_credential_form(value) {
+        return Some(FakeReceiptSecretKind::UrlCredentialForm);
+    }
+    if local_checkout_cell_contains_raw_url_form(value) {
+        return Some(FakeReceiptSecretKind::RawUrlForm);
+    }
+    if local_checkout_cell_contains_raw_email(value) {
+        return Some(FakeReceiptSecretKind::RawEmail);
+    }
+    if local_checkout_cell_contains_ssh_pem_blob(value) {
+        return Some(FakeReceiptSecretKind::PemBlock);
+    }
+    None
+}
+
+fn fake_receipt_leakage(kind: FakeReceiptSecretKind, field: &str) -> FakeReceiptSecretLeakage {
+    match kind {
+        FakeReceiptSecretKind::PatPrefix => FakeReceiptSecretLeakage::PatPrefix {
+            field: field.to_string(),
+        },
+        FakeReceiptSecretKind::UrlCredentialForm => FakeReceiptSecretLeakage::UrlCredentialForm {
+            field: field.to_string(),
+        },
+        FakeReceiptSecretKind::RawUrlForm => FakeReceiptSecretLeakage::RawUrlForm {
+            field: field.to_string(),
+        },
+        FakeReceiptSecretKind::RawEmail => FakeReceiptSecretLeakage::RawEmail {
+            field: field.to_string(),
+        },
+        FakeReceiptSecretKind::PemBlock => FakeReceiptSecretLeakage::PemBlock {
+            field: field.to_string(),
+        },
+    }
+}
+
+/// SB-3 fail-closed denylist scan over every text-bearing String of the fake
+/// submission receipt envelope per server-backed submission receipt contract
+/// §6 predicate 7. Detects PAT prefix, URL credential form, raw URL/SSH form,
+/// raw email, and SSH PEM block. Returns the first offending field as a typed
+/// `FakeReceiptSecretLeakage`. The scan is fixture-local and does not perform
+/// any network, GitHub, credential, or live backend action.
+pub fn scan_fake_submission_receipt_text_fields(
+    manifest: &FakeSubmissionReceiptManifest,
+    receipt: Option<&FakeBackendReceipt>,
+    candidate: Option<&FakeReceiptCandidateEvidence>,
+) -> Result<(), FakeReceiptSecretLeakage> {
+    let mut entries: Vec<(&'static str, &str)> = vec![
+        ("manifest.schema_version", manifest.schema_version.as_str()),
+        ("manifest.manifest_id", manifest.manifest_id.as_str()),
+        ("manifest.submission_id", manifest.submission_id.as_str()),
+        ("manifest.course_id", manifest.course_id.as_str()),
+        ("manifest.assignment_id", manifest.assignment_id.as_str()),
+        (
+            "manifest.assignment_version_label",
+            manifest.assignment_version_label.as_str(),
+        ),
+        (
+            "manifest.pushed_ref_label",
+            manifest.pushed_ref_label.as_str(),
+        ),
+        (
+            "manifest.pushed_commit_sha",
+            manifest.pushed_commit_sha.as_str(),
+        ),
+        (
+            "manifest.manifest_canonical_hash",
+            manifest.manifest_canonical_hash.as_str(),
+        ),
+    ];
+    if let Some(r) = receipt {
+        entries.push(("receipt.schema_version", r.schema_version.as_str()));
+        entries.push(("receipt.receipt_id", r.receipt_id.as_str()));
+        entries.push(("receipt.submission_id", r.submission_id.as_str()));
+        entries.push((
+            "receipt.accepted_manifest_hash",
+            r.accepted_manifest_hash.as_str(),
+        ));
+        entries.push((
+            "receipt.authoritative_received_at",
+            r.authoritative_received_at.as_str(),
+        ));
+        entries.push((
+            "receipt.server_policy_version",
+            r.server_policy_version.as_str(),
+        ));
+        if let Some(reason) = r.reason_code.as_deref() {
+            entries.push(("receipt.reason_code", reason));
+        }
+        for audit in &r.audit_event_ids {
+            entries.push(("receipt.audit_event_ids", audit.as_str()));
+        }
+    }
+    if let Some(c) = candidate {
+        entries.push(("evidence.submission_id", c.submission_id.as_str()));
+        entries.push(("evidence.receipt_id", c.receipt_id.as_str()));
+        entries.push((
+            "evidence.accepted_manifest_hash",
+            c.accepted_manifest_hash.as_str(),
+        ));
+        entries.push((
+            "evidence.authoritative_received_at",
+            c.authoritative_received_at.as_str(),
+        ));
+        entries.push((
+            "evidence.server_policy_version",
+            c.server_policy_version.as_str(),
+        ));
+        entries.push(("evidence.transport_mode", c.transport_mode.as_str()));
+        entries.push(("evidence.audit_event_id", c.audit_event_id.as_str()));
+    }
+    for (field, value) in entries {
+        if let Some(kind) = classify_fake_receipt_unsafe(value) {
+            return Err(fake_receipt_leakage(kind, field));
+        }
+    }
+    Ok(())
+}
+
 #[must_use]
 pub fn evaluate_fake_submission_receipt(
     record: &SubmissionRecord,
@@ -84,6 +232,17 @@ pub fn evaluate_fake_submission_receipt(
     };
     if record.state != SubmissionState::Pushed {
         return FakeReceiptDecision::HoldNoReceipt(FakeReceiptHoldReason::LocalStateNotPushed);
+    }
+
+    // SB-3 fail-closed denylist scan over text-bearing manifest/receipt fields
+    // per server-backed submission receipt contract §6 predicate 7. Runs
+    // before the existing schema/ref/hash/required-field checks so that any
+    // raw-secret-shaped value is rejected with the dedicated reason code
+    // rather than masked by a downstream field-level mismatch.
+    if scan_fake_submission_receipt_text_fields(manifest, Some(receipt), None).is_err() {
+        return FakeReceiptDecision::Reject {
+            reason_code: "manifest-raw-secret-rejected".to_string(),
+        };
     }
 
     if receipt.schema_version != SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION
@@ -139,7 +298,7 @@ pub fn evaluate_fake_submission_receipt(
                 .unwrap_or_else(|| "server-policy-manual-review".to_string()),
         },
         FakeBackendReceiptStatus::Accepted => {
-            FakeReceiptDecision::CandidateConfirm(FakeReceiptCandidateEvidence {
+            let candidate = FakeReceiptCandidateEvidence {
                 submission_id: record.submission_id.clone(),
                 receipt_id: receipt.receipt_id.clone(),
                 accepted_manifest_hash: receipt.accepted_manifest_hash.clone(),
@@ -154,7 +313,19 @@ pub fn evaluate_fake_submission_receipt(
                     "audit_fake_submission_receipt_candidate_{}",
                     record.submission_id
                 ),
-            })
+            };
+            // Belt-and-suspenders: re-scan the constructed candidate evidence
+            // alongside the source manifest/receipt. The candidate fields are
+            // derived from inputs we already cleared, but this guards future
+            // refactors that might inject a non-input value into the evidence.
+            if scan_fake_submission_receipt_text_fields(manifest, Some(receipt), Some(&candidate))
+                .is_err()
+            {
+                return FakeReceiptDecision::Reject {
+                    reason_code: "manifest-raw-secret-rejected".to_string(),
+                };
+            }
+            FakeReceiptDecision::CandidateConfirm(candidate)
         }
     }
 }
