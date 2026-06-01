@@ -1,6 +1,6 @@
 ---
 title: Server-backed Submission Roadmap
-version: 0.1.0
+version: 0.1.1
 status: draft-plan
 created: 2026-06-01
 owner: develop
@@ -82,6 +82,8 @@ Stop condition: if owner-policy authority is not present, Ralph records a contro
 4. Preserve no live external action in all automated validations.
 
 ### SB-5 — User-executed live canary packet
+
+The candidate PREP template is [Server-backed submission live canary runbook template](server-backed-submission-live-canary-runbook.md). It is docs/control only and does not mean the canary has run or been accepted.
 
 1. Produce a user-run command block and evidence template.
 2. Require the user to provide endpoint, credential configuration, and execution environment outside Ralph.
