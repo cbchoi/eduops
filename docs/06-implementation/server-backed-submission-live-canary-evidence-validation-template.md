@@ -105,7 +105,7 @@ The packet fails closed if any check below fails:
 6. `backend_receipt_status=accepted` but `accepted_manifest_sha256` is absent, malformed, or locally inconsistent with `manifest_sha256` when both are provided in the same format;
 7. `receipt_validation_result=valid` while receipt status is not `accepted`;
 8. `credential_status` is `expired`, `missing`, or `unknown` without a failure summary and candidate-only boundary;
-9. `human_acceptance_boundary=approved-for-sb6-review` is absent or not explicitly supplied by the human;
+9. `human_acceptance_boundary=approved-for-sb6-review` is claimed without an explicit human approval reference; `candidate-only` remains the valid default for local Ralph/Hermes review packets that do not claim SB-6 readiness;
 10. any packet text claims production rollout, deployment, release, DEMO-1 acceptance, official grading/submission reliance, or automatic `pushed` to `confirmed` promotion.
 
 ## 6. Redaction rules
@@ -150,7 +150,7 @@ sb5_live_canary_evidence_packet:
   manifest_sha256: "sha256:<64-lower-hex>"
   submission_snapshot_sha256: "sha256:<64-lower-hex>"
   workspace_checkpoint_sha256: "sha256:<64-lower-hex>"
-  student_id_hash: "sha256:<64-lower-hex-or-fnv1a64:16-lower-hex>"
+  student_id_hash: "<sha256:64-lower-hex|fnv1a64:16-lower-hex>"
   backend_receipt_id_redacted: "<receipt-id-or-hash>"
   backend_receipt_status: "<accepted|manual_review|rejected>"
   authoritative_received_at_utc: "<timestamp-or-not-collected>"
