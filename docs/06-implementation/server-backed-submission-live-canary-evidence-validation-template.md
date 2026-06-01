@@ -167,6 +167,14 @@ sb5_live_canary_evidence_packet:
 
 ## 9. Ralph/Hermes report-back shape
 
+A fixture-local helper may be used for passive JSON packet validation:
+
+```bash
+node apps/desktop-ui/scripts/sb5-evidence-packet-validate.mjs <path-to-redacted-sb5-evidence-packet.json>
+```
+
+The helper reads only the supplied local JSON file, emits one JSON report line, and does not run live HTTP/network/DNS/socket/GitHub commands, look up credentials, mutate submission state, or promote SB-5/SB-6 claims. It is validated by `apps/desktop-ui/tests/sb5-evidence-packet-validate.test.mjs` and implements bounded structural, redaction, digest, timestamp, receipt-consistency, schema-token, human-attestation, and forbidden-claim checks for already-redacted packets. It does not collect missing live evidence, verify credentials, reconstruct endpoints, or convert candidate evidence into SB-5/SB-6 acceptance.
+
 When Ralph/Hermes reviews a supplied packet, report back in this shape without adding unverified claims:
 
 ```text
