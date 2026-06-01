@@ -831,6 +831,7 @@ fn mock_transport_evidence_has_canonical_json_shape() {
                     "\"scenario_id\":\"mock_scenario_submission_intake_v1\",",
                     "\"selected_backoff_schedule_ms\":[250],",
                     "\"terminal_classification\":\"MOCK_TRANSPORT_CANDIDATE_RECEIPT\",",
+                    "\"terminal_reason_code\":null,",
                     "\"transport_mode\":\"mock-http\"",
                     "}"
                 )
@@ -849,6 +850,7 @@ fn mock_transport_evidence_escapes_json_string_fields() {
         retry_count: 0,
         selected_backoff_schedule_ms: vec![],
         terminal_classification: "MOCK_TRANSPORT_RETRY_EXHAUSTED".to_string(),
+        terminal_reason_code: Some("reason_\\\"quote\nline\rtab\tcontrol\u{0002}".to_string()),
         authoritative: false,
         network_request_enabled: false,
         live_external_action: false,
@@ -870,8 +872,132 @@ fn mock_transport_evidence_escapes_json_string_fields() {
             "\"scenario_id\":\"scenario_\\\\\\\"quote\\nline\\rtab\\tcontrol\\u0001\",",
             "\"selected_backoff_schedule_ms\":[],",
             "\"terminal_classification\":\"MOCK_TRANSPORT_RETRY_EXHAUSTED\",",
+            "\"terminal_reason_code\":\"reason_\\\\\\\"quote\\nline\\rtab\\tcontrol\\u0002\",",
             "\"transport_mode\":\"mock-http\"",
             "}"
         )
     );
+}
+
+#[test]
+fn terminal_client_error_evidence_canonical_json_includes_escaped_reason_and_audit() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let mut scenario = scenario_with(
+        vec![response(
+            0,
+            MockSubmissionTransportResponseKind::ClientErrorTerminal {
+                http_status: 403,
+                reason_code: "scope-\"denied\nmanual\tcheck".to_string(),
+            },
+        )],
+        deterministic_retry_policy(3),
+    );
+    scenario.scenario_id = "mock_terminal_\"audit\nscenario".to_string();
+
+    let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
+    match decision {
+        MockSubmissionTransportDecision::TerminalClientError {
+            reason_code,
+            evidence,
+        } => {
+            assert_eq!(reason_code, "scope-\"denied\nmanual\tcheck");
+            assert_eq!(
+                evidence.to_canonical_json(),
+                concat!(
+                    "{",
+                    "\"attempt_count\":1,",
+                    "\"audit_event_id\":\"audit_mock_submission_transport_mock_terminal_\\\"audit\\nscenario\",",
+                    "\"authoritative\":false,",
+                    "\"github_mutation_made\":false,",
+                    "\"live_external_action\":false,",
+                    "\"network_request_enabled\":false,",
+                    "\"retry_count\":0,",
+                    "\"scenario_id\":\"mock_terminal_\\\"audit\\nscenario\",",
+                    "\"selected_backoff_schedule_ms\":[],",
+                    "\"terminal_classification\":\"MOCK_TRANSPORT_TERMINAL_CLIENT_ERROR\",",
+                    "\"terminal_reason_code\":\"scope-\\\"denied\\nmanual\\tcheck\",",
+                    "\"transport_mode\":\"mock-http\"",
+                    "}"
+                )
+            );
+        }
+        other => panic!("expected TerminalClientError canonical JSON evidence, got {other:?}"),
+    }
+}
+
+#[test]
+fn rejected_response_evidence_canonical_json_includes_reason() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let scenario = scenario_with(
+        vec![response(
+            0,
+            MockSubmissionTransportResponseKind::RejectedResponse {
+                reason_code: "manifest-non-canonical-json".to_string(),
+            },
+        )],
+        deterministic_retry_policy(3),
+    );
+
+    let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
+    match decision {
+        MockSubmissionTransportDecision::Rejected { evidence, .. } => {
+            assert!(evidence.to_canonical_json().contains(
+                "\"terminal_classification\":\"MOCK_TRANSPORT_REJECTED\",\"terminal_reason_code\":\"manifest-non-canonical-json\""
+            ));
+        }
+        other => panic!("expected Rejected canonical JSON evidence, got {other:?}"),
+    }
+}
+
+#[test]
+fn manual_review_and_malformed_evidence_canonical_json_reason_shape_is_stable() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+
+    let manual_review = replay_mock_submission_transport(
+        &record,
+        &manifest,
+        &scenario_with(
+            vec![response(
+                0,
+                MockSubmissionTransportResponseKind::ManualReviewResponse {
+                    reason_code: "server-policy-manual-review".to_string(),
+                },
+            )],
+            deterministic_retry_policy(3),
+        ),
+    );
+    match manual_review {
+        MockSubmissionTransportDecision::ManualReview { evidence, .. } => {
+            assert!(evidence.to_canonical_json().contains(
+                "\"terminal_classification\":\"MOCK_TRANSPORT_MANUAL_REVIEW\",\"terminal_reason_code\":\"server-policy-manual-review\""
+            ));
+        }
+        other => panic!("expected ManualReview canonical JSON evidence, got {other:?}"),
+    }
+
+    let malformed = replay_mock_submission_transport(
+        &record,
+        &manifest,
+        &scenario_with(
+            vec![response(
+                0,
+                MockSubmissionTransportResponseKind::MalformedResponseBody,
+            )],
+            deterministic_retry_policy(3),
+        ),
+    );
+    match malformed {
+        MockSubmissionTransportDecision::MalformedResponse { evidence } => {
+            assert!(evidence.to_canonical_json().contains(
+                "\"terminal_classification\":\"MOCK_TRANSPORT_MALFORMED_RESPONSE\",\"terminal_reason_code\":null"
+            ));
+        }
+        other => panic!("expected MalformedResponse canonical JSON evidence, got {other:?}"),
+    }
 }

@@ -86,6 +86,7 @@ pub struct MockSubmissionTransportEvidence {
     pub retry_count: u32,
     pub selected_backoff_schedule_ms: Vec<u32>,
     pub terminal_classification: String,
+    pub terminal_reason_code: Option<String>,
     pub authoritative: bool,
     pub network_request_enabled: bool,
     pub live_external_action: bool,
@@ -106,6 +107,11 @@ impl MockSubmissionTransportEvidence {
             .map(u32::to_string)
             .collect::<Vec<_>>()
             .join(",");
+        let terminal_reason_code = self
+            .terminal_reason_code
+            .as_deref()
+            .map(|reason| format!("\"{}\"", escape_json_string(reason)))
+            .unwrap_or_else(|| "null".to_string());
         format!(
             concat!(
                 "{{",
@@ -119,6 +125,7 @@ impl MockSubmissionTransportEvidence {
                 "\"scenario_id\":\"{}\",",
                 "\"selected_backoff_schedule_ms\":[{}],",
                 "\"terminal_classification\":\"{}\",",
+                "\"terminal_reason_code\":{},",
                 "\"transport_mode\":\"{}\"",
                 "}}"
             ),
@@ -132,6 +139,7 @@ impl MockSubmissionTransportEvidence {
             escape_json_string(&self.scenario_id),
             schedule,
             escape_json_string(&self.terminal_classification),
+            terminal_reason_code,
             escape_json_string(&self.transport_mode),
         )
     }
@@ -289,6 +297,7 @@ pub fn replay_mock_submission_transport(
                     attempt_count,
                     backoff_schedule.clone(),
                     "MOCK_TRANSPORT_CANDIDATE_RECEIPT",
+                    None,
                 );
                 return translate_accepted_receipt(record, manifest, receipt.clone(), evidence);
             }
@@ -298,6 +307,7 @@ pub fn replay_mock_submission_transport(
                     attempt_count,
                     backoff_schedule,
                     "MOCK_TRANSPORT_MANUAL_REVIEW",
+                    Some(reason_code.as_str()),
                 );
                 return MockSubmissionTransportDecision::ManualReview {
                     reason_code: reason_code.clone(),
@@ -310,6 +320,7 @@ pub fn replay_mock_submission_transport(
                     attempt_count,
                     backoff_schedule,
                     "MOCK_TRANSPORT_REJECTED",
+                    Some(reason_code.as_str()),
                 );
                 return MockSubmissionTransportDecision::Rejected {
                     reason_code: reason_code.clone(),
@@ -322,6 +333,7 @@ pub fn replay_mock_submission_transport(
                     attempt_count,
                     backoff_schedule,
                     "MOCK_TRANSPORT_TERMINAL_CLIENT_ERROR",
+                    Some(reason_code.as_str()),
                 );
                 return MockSubmissionTransportDecision::TerminalClientError {
                     reason_code: reason_code.clone(),
@@ -334,6 +346,7 @@ pub fn replay_mock_submission_transport(
                     attempt_count,
                     backoff_schedule,
                     "MOCK_TRANSPORT_MALFORMED_RESPONSE",
+                    None,
                 );
                 return MockSubmissionTransportDecision::MalformedResponse { evidence };
             }
@@ -353,6 +366,7 @@ pub fn replay_mock_submission_transport(
         attempt_count,
         backoff_schedule,
         "MOCK_TRANSPORT_RETRY_EXHAUSTED",
+        None,
     );
     MockSubmissionTransportDecision::RetryExhausted { evidence }
 }
@@ -374,13 +388,21 @@ fn translate_accepted_receipt(
             MockSubmissionTransportDecision::HoldNoReceipt(reason)
         }
         FakeReceiptDecision::Reject { reason_code } => MockSubmissionTransportDecision::Rejected {
+            evidence: with_classification(
+                base_evidence,
+                "MOCK_TRANSPORT_REJECTED",
+                Some(reason_code.as_str()),
+            ),
             reason_code,
-            evidence: with_classification(base_evidence, "MOCK_TRANSPORT_REJECTED"),
         },
         FakeReceiptDecision::ManualReview { reason_code } => {
             MockSubmissionTransportDecision::ManualReview {
+                evidence: with_classification(
+                    base_evidence,
+                    "MOCK_TRANSPORT_MANUAL_REVIEW",
+                    Some(reason_code.as_str()),
+                ),
                 reason_code,
-                evidence: with_classification(base_evidence, "MOCK_TRANSPORT_MANUAL_REVIEW"),
             }
         }
     }
@@ -389,8 +411,10 @@ fn translate_accepted_receipt(
 fn with_classification(
     mut evidence: MockSubmissionTransportEvidence,
     classification: &str,
+    reason_code: Option<&str>,
 ) -> MockSubmissionTransportEvidence {
     evidence.terminal_classification = classification.to_string();
+    evidence.terminal_reason_code = reason_code.map(str::to_string);
     evidence
 }
 
@@ -399,6 +423,7 @@ fn build_evidence(
     attempt_count: u32,
     backoff_schedule: Vec<u32>,
     classification: &str,
+    reason_code: Option<&str>,
 ) -> MockSubmissionTransportEvidence {
     let retry_count = attempt_count
         .saturating_sub(1)
@@ -410,6 +435,7 @@ fn build_evidence(
         retry_count,
         selected_backoff_schedule_ms: backoff_schedule,
         terminal_classification: classification.to_string(),
+        terminal_reason_code: reason_code.map(str::to_string),
         authoritative: false,
         network_request_enabled: false,
         live_external_action: false,
