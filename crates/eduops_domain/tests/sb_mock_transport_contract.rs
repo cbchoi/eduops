@@ -283,6 +283,85 @@ fn raw_bearer_in_endpoint_ref_is_rejected() {
 }
 
 #[test]
+fn synthetic_pem_block_in_endpoint_ref_is_rejected() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let mut scenario = scenario_with(
+        vec![response(
+            0,
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
+        )],
+        deterministic_retry_policy(3),
+    );
+    // Synthetic/non-real denylist probe: intentionally malformed fixture text.
+    scenario.endpoint.endpoint_ref_id =
+        "fixture-only -----BEGIN EDUOPS SYNTHETIC PRIVATE KEY-----".to_string();
+
+    let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
+    match decision {
+        MockSubmissionTransportDecision::RawSecretRejected { field } => {
+            assert_eq!(field, "endpoint_ref_id");
+        }
+        other => panic!("expected RawSecretRejected(endpoint_ref_id), got {other:?}"),
+    }
+}
+
+#[test]
+fn synthetic_aws_akia_style_key_in_credential_ref_is_rejected() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let mut scenario = scenario_with(
+        vec![response(
+            0,
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
+        )],
+        deterministic_retry_policy(3),
+    );
+    // Synthetic/non-real denylist probe; not an actual AWS access key.
+    scenario.endpoint.credential_ref_id = Some("AKIA000000000000TEST".to_string());
+
+    let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
+    match decision {
+        MockSubmissionTransportDecision::RawSecretRejected { field } => {
+            assert_eq!(field, "credential_ref_id");
+        }
+        other => panic!("expected RawSecretRejected(credential_ref_id), got {other:?}"),
+    }
+}
+
+#[test]
+fn synthetic_slack_token_in_scenario_id_is_rejected() {
+    let mut registry = SubmissionRegistry::new();
+    let record = fresh_pushed(&mut registry);
+    let manifest = matching_manifest(&record.submission_id);
+    let mut scenario = scenario_with(
+        vec![response(
+            0,
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
+        )],
+        deterministic_retry_policy(3),
+    );
+    // Synthetic/non-real denylist probe; not an actual Slack token.
+    scenario.scenario_id = "mock_scenario_xoxb-000000000000-000000000000-TEST".to_string();
+
+    let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
+    match decision {
+        MockSubmissionTransportDecision::RawSecretRejected { field } => {
+            assert_eq!(field, "scenario_id");
+        }
+        other => panic!("expected RawSecretRejected(scenario_id), got {other:?}"),
+    }
+}
+
+#[test]
 fn unsupported_schema_version_is_rejected() {
     let mut registry = SubmissionRegistry::new();
     let record = fresh_pushed(&mut registry);
