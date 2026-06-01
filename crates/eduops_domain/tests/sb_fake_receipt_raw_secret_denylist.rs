@@ -10,10 +10,10 @@
 // active; this lane does not promote any official server-backed confirmation.
 
 use eduops_domain::{
-    FakeBackendReceipt, FakeBackendReceiptStatus, FakeReceiptCandidateEvidence, FakeReceiptDecision,
-    FakeReceiptSecretLeakage, FakeSubmissionReceiptManifest, SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION,
-    SubmissionRecord, SubmissionRegistry, evaluate_fake_submission_receipt,
-    scan_fake_submission_receipt_text_fields,
+    FakeBackendReceipt, FakeBackendReceiptStatus, FakeReceiptCandidateEvidence,
+    FakeReceiptDecision, FakeReceiptSecretLeakage, FakeSubmissionReceiptManifest,
+    SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, SubmissionRecord, SubmissionRegistry,
+    evaluate_fake_submission_receipt, scan_fake_submission_receipt_text_fields,
 };
 
 const COURSE: &str = "course_sweng101_2026-spring";
@@ -40,7 +40,14 @@ const PEM_BLOB_SHAPED: &str = "-----BEGIN OPENSSH PRIVATE KEY-----";
 
 fn fresh_pushed(registry: &mut SubmissionRegistry) -> SubmissionRecord {
     let record = registry
-        .checkpoint(COURSE, ASSIGNMENT, VERSION, STUDENT, CHECKPOINT_SHA, CHECKPOINT_AT)
+        .checkpoint(
+            COURSE,
+            ASSIGNMENT,
+            VERSION,
+            STUDENT,
+            CHECKPOINT_SHA,
+            CHECKPOINT_AT,
+        )
         .expect("checkpoint");
     registry
         .queue(&record.submission_id, QUEUED_AT)
@@ -227,9 +234,9 @@ fn scan_helper_reports_url_credential_form_field_label_for_receipt() {
         FakeReceiptSecretLeakage::UrlCredentialForm { field } => {
             assert_eq!(field, "receipt.authoritative_received_at");
         }
-        other => panic!(
-            "expected UrlCredentialForm on receipt.authoritative_received_at, got {other:?}"
-        ),
+        other => {
+            panic!("expected UrlCredentialForm on receipt.authoritative_received_at, got {other:?}")
+        }
     }
 }
 
@@ -262,9 +269,7 @@ fn scan_helper_reports_raw_email_field_label_for_candidate_evidence() {
         FakeReceiptSecretLeakage::RawEmail { field } => {
             assert_eq!(field, "evidence.server_policy_version");
         }
-        other => panic!(
-            "expected RawEmail on evidence.server_policy_version, got {other:?}"
-        ),
+        other => panic!("expected RawEmail on evidence.server_policy_version, got {other:?}"),
     }
 }
 

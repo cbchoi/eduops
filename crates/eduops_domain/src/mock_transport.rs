@@ -36,11 +36,20 @@ pub struct MockSubmissionTransportRetryPolicy {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MockSubmissionTransportResponseKind {
     AcceptedReceipt(FakeBackendReceipt),
-    ManualReviewResponse { reason_code: String },
-    RejectedResponse { reason_code: String },
-    ServerErrorRetriable { http_status: u16 },
+    ManualReviewResponse {
+        reason_code: String,
+    },
+    RejectedResponse {
+        reason_code: String,
+    },
+    ServerErrorRetriable {
+        http_status: u16,
+    },
     TimeoutFixture,
-    ClientErrorTerminal { http_status: u16, reason_code: String },
+    ClientErrorTerminal {
+        http_status: u16,
+        reason_code: String,
+    },
     MalformedResponseBody,
 }
 
@@ -91,11 +100,19 @@ pub enum MockSubmissionTransportDecision {
     MutationBlocked,
     UnsupportedTransportMode,
     UnsupportedSchemaVersion,
-    RawSecretRejected { field: String },
-    InvalidRetryPolicy { reason_code: String },
+    RawSecretRejected {
+        field: String,
+    },
+    InvalidRetryPolicy {
+        reason_code: String,
+    },
     HoldNoReceipt(FakeReceiptHoldReason),
-    RetryExhausted { evidence: MockSubmissionTransportEvidence },
-    MalformedResponse { evidence: MockSubmissionTransportEvidence },
+    RetryExhausted {
+        evidence: MockSubmissionTransportEvidence,
+    },
+    MalformedResponse {
+        evidence: MockSubmissionTransportEvidence,
+    },
     TerminalClientError {
         reason_code: String,
         evidence: MockSubmissionTransportEvidence,
@@ -133,7 +150,9 @@ const RAW_SECRET_NEEDLES: &[&str] = &[
 ];
 
 fn looks_like_raw_secret(value: &str) -> bool {
-    RAW_SECRET_NEEDLES.iter().any(|needle| value.contains(needle))
+    RAW_SECRET_NEEDLES
+        .iter()
+        .any(|needle| value.contains(needle))
 }
 
 #[must_use]
@@ -237,10 +256,7 @@ pub fn replay_mock_submission_transport(
                     evidence,
                 };
             }
-            MockSubmissionTransportResponseKind::ClientErrorTerminal {
-                reason_code,
-                ..
-            } => {
+            MockSubmissionTransportResponseKind::ClientErrorTerminal { reason_code, .. } => {
                 let evidence = build_evidence(
                     scenario,
                     attempt_count,
@@ -324,7 +340,9 @@ fn build_evidence(
     backoff_schedule: Vec<u32>,
     classification: &str,
 ) -> MockSubmissionTransportEvidence {
-    let retry_count = attempt_count.saturating_sub(1).min(backoff_schedule.len() as u32);
+    let retry_count = attempt_count
+        .saturating_sub(1)
+        .min(backoff_schedule.len() as u32);
     MockSubmissionTransportEvidence {
         scenario_id: scenario.scenario_id.clone(),
         transport_mode: MOCK_SUBMISSION_TRANSPORT_MODE.to_string(),
@@ -336,10 +354,7 @@ fn build_evidence(
         network_request_enabled: false,
         live_external_action: false,
         github_mutation_made: false,
-        audit_event_id: format!(
-            "audit_mock_submission_transport_{}",
-            scenario.scenario_id
-        ),
+        audit_event_id: format!("audit_mock_submission_transport_{}", scenario.scenario_id),
     }
 }
 

@@ -13,13 +13,21 @@ const CHECKPOINT_AT: &str = "2026-05-15T01:00:00Z";
 const QUEUED_AT: &str = "2026-05-15T02:00:00Z";
 const PUSHED_REF: &str = "refs/submissions/stu_0001/asg_lab01-v1";
 const PUSHED_COMMIT: &str = "fake-push-commit-sha-0001";
-const MANIFEST_HASH: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000001";
+const MANIFEST_HASH: &str =
+    "sha256:0000000000000000000000000000000000000000000000000000000000000001";
 const POLICY_VERSION: &str = "fake-server-policy-v0.1";
 const AUTHORITATIVE_AT: &str = "2026-05-15T02:00:05Z";
 
 fn fresh_pushed(registry: &mut SubmissionRegistry) -> SubmissionRecord {
     let record = registry
-        .checkpoint(COURSE, ASSIGNMENT, VERSION, STUDENT, CHECKPOINT_SHA, CHECKPOINT_AT)
+        .checkpoint(
+            COURSE,
+            ASSIGNMENT,
+            VERSION,
+            STUDENT,
+            CHECKPOINT_SHA,
+            CHECKPOINT_AT,
+        )
         .expect("checkpoint");
     registry
         .queue(&record.submission_id, QUEUED_AT)
@@ -31,7 +39,14 @@ fn fresh_pushed(registry: &mut SubmissionRegistry) -> SubmissionRecord {
 
 fn fresh_queued(registry: &mut SubmissionRegistry) -> SubmissionRecord {
     let record = registry
-        .checkpoint(COURSE, ASSIGNMENT, VERSION, STUDENT, CHECKPOINT_SHA, CHECKPOINT_AT)
+        .checkpoint(
+            COURSE,
+            ASSIGNMENT,
+            VERSION,
+            STUDENT,
+            CHECKPOINT_SHA,
+            CHECKPOINT_AT,
+        )
         .expect("checkpoint");
     registry
         .queue(&record.submission_id, QUEUED_AT)
@@ -179,7 +194,9 @@ fn submission_id_mismatch_routes_to_manual_review() {
         FakeReceiptDecision::ManualReview { reason_code } => {
             assert_eq!(reason_code, "submission-ref-conflict-manual-review");
         }
-        other => panic!("expected ManualReview(submission-ref-conflict-manual-review), got {other:?}"),
+        other => {
+            panic!("expected ManualReview(submission-ref-conflict-manual-review), got {other:?}")
+        }
     }
 }
 

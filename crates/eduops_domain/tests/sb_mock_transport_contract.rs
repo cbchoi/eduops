@@ -17,8 +17,8 @@ use eduops_domain::{
     MOCK_SUBMISSION_TRANSPORT_SCHEMA_VERSION, MockSubmissionTransportDecision,
     MockSubmissionTransportEndpoint, MockSubmissionTransportResponse,
     MockSubmissionTransportResponseKind, MockSubmissionTransportRetryPolicy,
-    MockSubmissionTransportScenario, SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION,
-    SubmissionRecord, SubmissionRegistry, SubmissionState, replay_mock_submission_transport,
+    MockSubmissionTransportScenario, SUBMISSION_FAKE_RECEIPT_SCHEMA_VERSION, SubmissionRecord,
+    SubmissionRegistry, SubmissionState, replay_mock_submission_transport,
 };
 
 const COURSE: &str = "course_sweng101_2026-spring";
@@ -30,7 +30,8 @@ const CHECKPOINT_AT: &str = "2026-05-15T01:00:00Z";
 const QUEUED_AT: &str = "2026-05-15T02:00:00Z";
 const PUSHED_REF: &str = "refs/submissions/stu_0001/asg_lab01-v1";
 const PUSHED_COMMIT: &str = "fake-push-commit-sha-0001";
-const MANIFEST_HASH: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000001";
+const MANIFEST_HASH: &str =
+    "sha256:0000000000000000000000000000000000000000000000000000000000000001";
 const POLICY_VERSION: &str = "mock-server-policy-v0.1";
 const AUTHORITATIVE_AT: &str = "2026-05-15T02:00:05Z";
 const ENDPOINT_REF: &str = "endpoint_ref_submission_intake_v1";
@@ -38,7 +39,14 @@ const CREDENTIAL_REF: &str = "credential_ref_submission_intake_v1";
 
 fn fresh_pushed(registry: &mut SubmissionRegistry) -> SubmissionRecord {
     let record = registry
-        .checkpoint(COURSE, ASSIGNMENT, VERSION, STUDENT, CHECKPOINT_SHA, CHECKPOINT_AT)
+        .checkpoint(
+            COURSE,
+            ASSIGNMENT,
+            VERSION,
+            STUDENT,
+            CHECKPOINT_SHA,
+            CHECKPOINT_AT,
+        )
         .expect("checkpoint");
     registry
         .queue(&record.submission_id, QUEUED_AT)
@@ -50,7 +58,14 @@ fn fresh_pushed(registry: &mut SubmissionRegistry) -> SubmissionRecord {
 
 fn fresh_queued(registry: &mut SubmissionRegistry) -> SubmissionRecord {
     let record = registry
-        .checkpoint(COURSE, ASSIGNMENT, VERSION, STUDENT, CHECKPOINT_SHA, CHECKPOINT_AT)
+        .checkpoint(
+            COURSE,
+            ASSIGNMENT,
+            VERSION,
+            STUDENT,
+            CHECKPOINT_SHA,
+            CHECKPOINT_AT,
+        )
         .expect("checkpoint");
     registry
         .queue(&record.submission_id, QUEUED_AT)
@@ -116,8 +131,14 @@ fn scenario_with(
     }
 }
 
-fn response(step: u32, kind: MockSubmissionTransportResponseKind) -> MockSubmissionTransportResponse {
-    MockSubmissionTransportResponse { step_index: step, kind }
+fn response(
+    step: u32,
+    kind: MockSubmissionTransportResponseKind,
+) -> MockSubmissionTransportResponse {
+    MockSubmissionTransportResponse {
+        step_index: step,
+        kind,
+    }
 }
 
 #[test]
@@ -128,14 +149,19 @@ fn network_request_enabled_is_blocked_by_default() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
     scenario.network_request_enabled = true;
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
-    assert_eq!(decision, MockSubmissionTransportDecision::NetworkBlockedByDefault);
+    assert_eq!(
+        decision,
+        MockSubmissionTransportDecision::NetworkBlockedByDefault
+    );
 }
 
 #[test]
@@ -146,14 +172,19 @@ fn live_external_action_flag_is_blocked_by_default() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
     scenario.live_external_action = true;
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
-    assert_eq!(decision, MockSubmissionTransportDecision::LiveExternalActionBlocked);
+    assert_eq!(
+        decision,
+        MockSubmissionTransportDecision::LiveExternalActionBlocked
+    );
 }
 
 #[test]
@@ -164,7 +195,9 @@ fn github_mutation_flag_is_blocked_by_default() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
@@ -182,14 +215,19 @@ fn unsupported_transport_mode_is_rejected() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
     scenario.transport_mode = "user-executed-live-http".to_string();
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
-    assert_eq!(decision, MockSubmissionTransportDecision::UnsupportedTransportMode);
+    assert_eq!(
+        decision,
+        MockSubmissionTransportDecision::UnsupportedTransportMode
+    );
 }
 
 #[test]
@@ -200,7 +238,9 @@ fn raw_pat_in_credential_ref_is_rejected() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
@@ -224,7 +264,9 @@ fn raw_bearer_in_endpoint_ref_is_rejected() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
@@ -247,14 +289,19 @@ fn unsupported_schema_version_is_rejected() {
     let mut scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(3),
     );
     scenario.schema_version = "9.9.9".to_string();
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
-    assert_eq!(decision, MockSubmissionTransportDecision::UnsupportedSchemaVersion);
+    assert_eq!(
+        decision,
+        MockSubmissionTransportDecision::UnsupportedSchemaVersion
+    );
 }
 
 #[test]
@@ -265,7 +312,9 @@ fn invalid_retry_policy_max_attempts_zero_is_rejected() {
     let scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         deterministic_retry_policy(0),
     );
@@ -289,7 +338,9 @@ fn invalid_retry_policy_zero_denominator_is_rejected() {
     let scenario = scenario_with(
         vec![response(
             0,
-            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(&record.submission_id)),
+            MockSubmissionTransportResponseKind::AcceptedReceipt(accepted_receipt(
+                &record.submission_id,
+            )),
         )],
         policy,
     );
@@ -321,7 +372,10 @@ fn empty_response_sequence_exhausts_retries_immediately() {
             assert!(!evidence.network_request_enabled);
             assert!(!evidence.live_external_action);
             assert!(!evidence.github_mutation_made);
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_RETRY_EXHAUSTED");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_RETRY_EXHAUSTED"
+            );
         }
         other => panic!("expected RetryExhausted, got {other:?}"),
     }
@@ -343,7 +397,10 @@ fn single_accepted_receipt_yields_candidate_with_no_retry() {
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
     match decision {
-        MockSubmissionTransportDecision::CandidateReceipt { receipt: r, evidence } => {
+        MockSubmissionTransportDecision::CandidateReceipt {
+            receipt: r,
+            evidence,
+        } => {
             assert_eq!(r, receipt);
             assert_eq!(evidence.attempt_count, 1);
             assert_eq!(evidence.retry_count, 0);
@@ -353,7 +410,10 @@ fn single_accepted_receipt_yields_candidate_with_no_retry() {
             assert!(!evidence.network_request_enabled);
             assert!(!evidence.live_external_action);
             assert!(!evidence.github_mutation_made);
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_CANDIDATE_RECEIPT");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_CANDIDATE_RECEIPT"
+            );
             assert!(
                 evidence
                     .audit_event_id
@@ -396,14 +456,20 @@ fn two_server_errors_then_accepted_records_deterministic_backoff() {
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
     match decision {
-        MockSubmissionTransportDecision::CandidateReceipt { receipt: r, evidence } => {
+        MockSubmissionTransportDecision::CandidateReceipt {
+            receipt: r,
+            evidence,
+        } => {
             assert_eq!(r, receipt);
             assert_eq!(evidence.attempt_count, 3);
             assert_eq!(evidence.retry_count, 2);
             // base=250ms, multiplier=2/1, so backoff before attempts 2 and 3:
             // [base * (2/1)^0, base * (2/1)^1] = [250, 500].
             assert_eq!(evidence.selected_backoff_schedule_ms, vec![250, 500]);
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_CANDIDATE_RECEIPT");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_CANDIDATE_RECEIPT"
+            );
         }
         other => panic!("expected CandidateReceipt after retries, got {other:?}"),
     }
@@ -438,7 +504,10 @@ fn server_errors_beyond_max_attempts_exhaust_retries() {
             assert_eq!(evidence.attempt_count, 2);
             assert_eq!(evidence.retry_count, 1);
             assert_eq!(evidence.selected_backoff_schedule_ms, vec![250]);
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_RETRY_EXHAUSTED");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_RETRY_EXHAUSTED"
+            );
         }
         other => panic!("expected RetryExhausted after 2 attempts, got {other:?}"),
     }
@@ -463,7 +532,10 @@ fn malformed_response_body_is_terminal_classification() {
             assert_eq!(evidence.attempt_count, 1);
             assert_eq!(evidence.retry_count, 0);
             assert!(evidence.selected_backoff_schedule_ms.is_empty());
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_MALFORMED_RESPONSE");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_MALFORMED_RESPONSE"
+            );
         }
         other => panic!("expected MalformedResponse, got {other:?}"),
     }
@@ -494,7 +566,10 @@ fn terminal_client_error_propagates_reason_code() {
             assert_eq!(reason_code, "scope-denied");
             assert_eq!(evidence.attempt_count, 1);
             assert_eq!(evidence.retry_count, 0);
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_TERMINAL_CLIENT_ERROR");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_TERMINAL_CLIENT_ERROR"
+            );
         }
         other => panic!("expected TerminalClientError, got {other:?}"),
     }
@@ -517,7 +592,10 @@ fn rejected_response_propagates_reason_code() {
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
     match decision {
-        MockSubmissionTransportDecision::Rejected { reason_code, evidence } => {
+        MockSubmissionTransportDecision::Rejected {
+            reason_code,
+            evidence,
+        } => {
             assert_eq!(reason_code, "manifest-non-canonical-json");
             assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_REJECTED");
         }
@@ -542,9 +620,15 @@ fn manual_review_response_propagates_reason_code() {
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
     match decision {
-        MockSubmissionTransportDecision::ManualReview { reason_code, evidence } => {
+        MockSubmissionTransportDecision::ManualReview {
+            reason_code,
+            evidence,
+        } => {
             assert_eq!(reason_code, "server-policy-manual-review");
-            assert_eq!(evidence.terminal_classification, "MOCK_TRANSPORT_MANUAL_REVIEW");
+            assert_eq!(
+                evidence.terminal_classification,
+                "MOCK_TRANSPORT_MANUAL_REVIEW"
+            );
         }
         other => panic!("expected ManualReview, got {other:?}"),
     }
@@ -569,7 +653,10 @@ fn timeout_then_accepted_records_one_retry() {
 
     let decision = replay_mock_submission_transport(&record, &manifest, &scenario);
     match decision {
-        MockSubmissionTransportDecision::CandidateReceipt { receipt: r, evidence } => {
+        MockSubmissionTransportDecision::CandidateReceipt {
+            receipt: r,
+            evidence,
+        } => {
             assert_eq!(r, receipt);
             assert_eq!(evidence.attempt_count, 2);
             assert_eq!(evidence.retry_count, 1);
